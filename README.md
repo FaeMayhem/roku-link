@@ -11,6 +11,8 @@ Roku doesn't speak Google Cast, and Pixels don't speak Miracast, so the usual "c
 - **URL** — any direct stream link: `.m3u8`, `.mp4`, `.mp3`, Internet Archive downloads
 - **Remote** — basic Roku remote keys
 
+**A note on the live stations:** they're real broadcasters and nobody here controls what they play. Records and radio dramas from the 1900s–1940s can carry the racism and other prejudices of their time. Petunia's Pirate Radio is hand-curated; the station list is not.
+
 It can't play DRM services (Netflix, Max, Disney+…). Nothing can, except their own Roku apps.
 
 **Two ways to use the phone page**
