@@ -1,9 +1,42 @@
 [
- {"id": "78_corn-on-the-cob_cliff-hess-banta--hess-with-selvins-orchestra_gbia0000417b", "title": "Corn on The Cob", "artist": "Cliff Hess", "year": "1923"},
- {"id": "78_pussy-cat-rag-kitty-kitty-kitty-kitty_gbia0319134b", "title": "Pussy Cat Rag (Kitty, Kitty, Kitty, Kitty)", "artist": "", "year": "1902"},
- {"id": "78_ragtime-goblin-man_arizona-jack-tilzer_gbia3014601b", "title": "Ragtime Goblin Man", "artist": "Arizona Jack", "year": "1913"},
- {"id": "78_the-ragtime-goblin-man_harry-fay-and-stanley-kirkby-von-tilzer_gbia3036781b", "title": "The Ragtime Goblin Man", "artist": "Harry Fay and Stanley Kirkby", "year": "1913"},
- {"id": "78_alexanders-ragtime-band_joe-daniels-his-hot-shots-in-drumnasticks-berlin_gbia0123125b", "title": "Alexander's Ragtime Band", "artist": "Joe Daniels & his Hot Shots", "year": "1925", "private": true, "note": "1930s recording mis-dated on the Archive; not public domain"},
- {"id": "78_i-cant-give-you-anything-but-love-baby_joe-daniels-his-hot-shots-in-drumnastic_gbia0123125a", "title": "I Can't Give You Anything But Love, Baby", "artist": "Joe Daniels & His Hot Shots", "year": "1925", "private": true, "note": "song written 1928; 1930s recording mis-dated on the Archive"},
- {"id": "78_darktown-dandis_olly-oakley_gbia3006051a", "title": "Darktown Dandies", "artist": "Olly Oakley", "year": "1913", "private": true, "note": "held back pending Marie's review of the title"}
+ {
+  "id": "78_corn-on-the-cob_cliff-hess-banta--hess-with-selvins-orchestra_gbia0000417b",
+  "title": "Corn on The Cob",
+  "artist": "Cliff Hess",
+  "year": "1923"
+ },
+ {
+  "id": "78_pussy-cat-rag-kitty-kitty-kitty-kitty_gbia0319134b",
+  "title": "Pussy Cat Rag (Kitty, Kitty, Kitty, Kitty)",
+  "artist": "",
+  "year": "1902"
+ },
+ {
+  "id": "78_ragtime-goblin-man_arizona-jack-tilzer_gbia3014601b",
+  "title": "Ragtime Goblin Man",
+  "artist": "Arizona Jack",
+  "year": "1913"
+ },
+ {
+  "id": "78_the-ragtime-goblin-man_harry-fay-and-stanley-kirkby-von-tilzer_gbia3036781b",
+  "title": "The Ragtime Goblin Man",
+  "artist": "Harry Fay and Stanley Kirkby",
+  "year": "1913"
+ },
+ {
+  "id": "78_alexanders-ragtime-band_joe-daniels-his-hot-shots-in-drumnasticks-berlin_gbia0123125b",
+  "title": "Alexander's Ragtime Band",
+  "artist": "Joe Daniels & his Hot Shots",
+  "year": "1925",
+  "private": true,
+  "note": "1930s recording mis-dated on the Archive; not public domain"
+ },
+ {
+  "id": "78_i-cant-give-you-anything-but-love-baby_joe-daniels-his-hot-shots-in-drumnastic_gbia0123125a",
+  "title": "I Can't Give You Anything But Love, Baby",
+  "artist": "Joe Daniels & His Hot Shots",
+  "year": "1925",
+  "private": true,
+  "note": "song written 1928; 1930s recording mis-dated on the Archive"
+ }
 ]
