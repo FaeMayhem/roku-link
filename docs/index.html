@@ -281,10 +281,17 @@ async function sendStation(ids) { if (!ip) { showTab('setup'); throw 0; } try { 
 
 // ---- Petunia's Pirate Radio ----
 const DEFAULT_STATIONS = [
-  { n: 'Arctic Outpost AM1270 (78s from Svalbard)', u: 'https://radio.streemlion.com:3475/stream' }
+  { n: 'Arctic Outpost AM1270 — 78s from Svalbard, 1902–1958', u: 'https://radio.streemlion.com:3475/stream' },
+  { n: 'Radio Dismuke — pop & jazz 1925–1935', u: 'http://stream2.early1900s.org:8000/' },
+  { n: 'Swing Street Radio — 1920s–40s big band & swing', u: 'https://s1.voscast.com:10413/stream' },
+  { n: 'J-Club Bandstand — 1930s–40s big band', u: 'https://cast1.torontocast.com:2060/stream' },
+  { n: 'The UK 1940s Radio Station — 20s/30s/40s', u: 'http://23.81.33.82:24929/stream' },
+  { n: 'British Home Front Radio — 30s/40s', u: 'http://23.81.35.187:8070/Homefront' },
+  { n: 'WALM Old Time Radio — 1930s–50s shows from 78s', u: 'https://icecast.walmradio.com:8443/otr' },
+  { n: 'The 1920s Radio Network — old time radio service', u: 'http://65.108.105.26:8516/stream' }
 ];
 let stations = DEFAULT_STATIONS.slice(), crate = [];
-try { stations = JSON.parse(localStorage.getItem('stations')) || DEFAULT_STATIONS.slice(); } catch (e) {}
+try { stations = JSON.parse(localStorage.getItem('stations')) || DEFAULT_STATIONS.slice(); if (stations.length === 1 && /Arctic/.test(stations[0].n)) stations = DEFAULT_STATIONS.slice(); } catch (e) {}
 try { crate = JSON.parse(localStorage.getItem('crate')) || []; } catch (e) {}
 function saveRadio() { try { localStorage.setItem('stations', JSON.stringify(stations)); localStorage.setItem('crate', JSON.stringify(crate)); } catch (e) {} }
 function renderStations() {
@@ -331,6 +338,7 @@ function toggleCrate(id, title, who, yr, btn) {
   if (i >= 0) { crate.splice(i, 1); btn.textContent = '+'; btn.classList.remove('alt'); }
   else { crate.push({ id, title, artist: who, year: yr }); btn.textContent = '✓'; btn.classList.add('alt'); }
   saveRadio(); renderCrate();
+  log((i >= 0 ? 'Out of the crate: ' : 'In the crate: ') + title + '  (' + crate.length + ' records)');
 }
 function renderCrate() {
   $('crateCount').textContent = crate.length ? crate.length + ' records in the crate' : 'The crate is empty — dig some records first.';

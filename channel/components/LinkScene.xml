@@ -9,6 +9,7 @@
         m.label = m.top.findNode("label")
         m.sub = m.top.findNode("sub")
         m.now = m.top.findNode("now")
+        m.console = m.top.findNode("console")
         m.video.observeField("contentIndex", "onTrack")
         m.top.setFocus(true)
         di = CreateObject("roDeviceInfo")
@@ -103,6 +104,7 @@
         m.video.visible = true
         m.label.visible = false
         m.sub.visible = false
+        m.console.visible = true
         m.now.visible = true
         m.video.setFocus(true)
         m.video.control = "play"
@@ -130,6 +132,11 @@
         if args.f <> invalid and args.f <> "" then f = args.f
         content.streamformat = f
         if args.n <> invalid and args.n <> "" then content.title = args.n
+        m.console.visible = (f = "mp3")
+        if f = "mp3" then
+            m.now.text = "Now playing:  " + content.title
+            m.now.visible = true
+        end if
         m.video.control = "stop"
         m.video.content = content
         m.video.visible = true
@@ -166,6 +173,7 @@
     sub stopVideo()
         m.stationOn = false
         m.now.visible = false
+        m.console.visible = false
         m.sub.text = m.ipText
         m.video.control = "stop"
         m.video.visible = false
@@ -191,7 +199,8 @@
       <Font role="font" uri="font:MediumSystemFontFile" size="30"/>
     </Label>
     <Video id="video" width="1920" height="1080" visible="false" enableUI="true"/>
-    <Label id="now" text="" width="1840" translation="[40,40]" visible="false" color="0xFFFFFFFF">
+    <Poster id="console" uri="pkg:/images/radio_hd.png" width="1920" height="1080" visible="false"/>
+    <Label id="now" text="" width="1840" translation="[40,1000]" horizAlign="center" visible="false" color="0xE8DCC0FF">
       <Font role="font" uri="font:MediumSystemFontFile" size="28"/>
     </Label>
   </children>
