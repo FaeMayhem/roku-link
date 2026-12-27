@@ -1,0 +1,76 @@
+# Roku Link
+
+Stream from an Android phone (or any phone) to a Roku **without casting, without an app, without ads.**
+
+Roku doesn't speak Google Cast, and Pixels don't speak Miracast, so the usual "cast to Roku" apps work by screen-recording your phone and re-streaming it, badly. Roku Link skips all that: a tiny channel you install on the Roku plays streams directly, and a web page on your phone tells it what to play. Your phone can go to sleep while the Roku pulls the video itself.
+
+**What it plays**
+
+- **Vault** — public-domain films, classic cartoons, serials and old TV from the Internet Archive, browsable by shelf or search
+- **Live TV** — the public iptv-org channel lists (classic, movies, animation, kids, news, by country…)
+- **URL** — any direct stream link: `.m3u8`, `.mp4`, `.mp3`, Internet Archive downloads
+- **Remote** — basic Roku remote keys
+
+It can't play DRM services (Netflix, Max, Disney+…). Nothing can, except their own Roku apps.
+
+**Two ways to use the phone page**
+
+| | Hosted page | Page on the Roku |
+|---|---|---|
+| Address | `https://faemayhem.github.io/roku-link/` | `http://ROKU_IP:8765` |
+| Needs | Roku IP typed once; allow "local network" when Chrome asks | Roku Link channel already open on the TV |
+| Can launch the channel itself | yes | no |
+
+Both are the same page. Start with the hosted one; if your browser refuses to let it reach the Roku, use the one the Roku serves.
+
+---
+
+## Setup (once, about 10 minutes)
+
+You need: a Roku on the same Wi-Fi as your phone, the Roku mobile app (or physical remote), and Chrome.
+
+### 1. Find the Roku's IP address
+
+On the TV: **Settings → Network → About**. Note the IP address, e.g. `192.168.1.229`.
+
+### 2. Turn on Developer Mode
+
+The Roku needs this to accept a sideloaded channel. It's a hidden button sequence on the remote:
+
+> Home, Home, Home, Up, Up, Right, Left, Right, Left, Right
+
+A "Developer Settings" screen appears. Choose **Enable installer and restart**, accept the agreement, and set a password. The Roku reboots.
+
+**Using the Roku app's on-screen remote?** The sequence can be fussy there. Alternative: open the hosted page above, go to Setup, enter the IP, and use the Remote tab's keys — or open Chrome to `http://ROKU_IP:8060/query/device-info` to confirm the phone can see the Roku at all (you should get a page of XML).
+
+### 3. Install the channel
+
+1. Download **`roku-link-channel.zip`** from this repo (don't unzip it).
+2. In Chrome, go to `http://ROKU_IP` (your Roku's IP, no port). Log in: username `rokudev`, password the one you set.
+3. **Upload** → choose the zip → **Install**. Ignore "Convert to squashfs".
+4. The TV shows *Roku Link — on your phone, open http://ROKU_IP:8765*.
+
+### 4. Open the page
+
+- **Hosted:** go to `https://faemayhem.github.io/roku-link/`, open **Setup**, enter the IP, Save. Chrome asks whether the page may access your local network — allow it. Tap **Open Roku Link on the TV**, then pick something in Vault. Add the page to your home screen.
+- **On the Roku:** with the channel open on the TV, go to `http://ROKU_IP:8765` and bookmark it.
+
+---
+
+## Troubleshooting
+
+- **"Could not reach the Roku"** — phone and Roku must be on the same Wi-Fi (not a guest network). Try `http://ROKU_IP:8060/query/device-info` in Chrome: XML means the network is fine.
+- **Chrome bounces `file://` or blocks the page** — don't open the page from a downloaded file; use the hosted address or the one the Roku serves.
+- **Spinner, then nothing** — that stream didn't work. The TV prints the Roku's error code. Public live streams come and go; Internet Archive MP4s are reliable.
+- **Developer mode sequence does nothing** — type it faster, use the D-pad buttons rather than swipe mode, or send the keys from the page's Remote tab.
+- **The Roku app warns about "developer mode"** — that's normal; it only means sideloading is allowed.
+
+## Repo layout
+
+- `channel/` — the Roku channel (BrightScript/SceneGraph). `web/index.html` is the page the Roku serves on port 8765; `components/WebServer.xml` is the little HTTP server behind it.
+- `docs/index.html` — the hosted page (GitHub Pages).
+- `build.sh` — zips `channel/` into `roku-link-channel.zip`.
+
+## Credits
+
+Content comes from the [Internet Archive](https://archive.org) and the [iptv-org](https://github.com/iptv-org/iptv) public lists. Roku Link doesn't host or own any of it.

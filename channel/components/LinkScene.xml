@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="LinkScene" extends="Scene">
+  <interface>
+    <function name="playUrl"/>
+  </interface>
+  <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.video = m.top.findNode("video")
+        m.label = m.top.findNode("label")
+        m.top.setFocus(true)
+        di = CreateObject("roDeviceInfo")
+        ip = "the Roku's IP"
+        ips = di.GetIPAddrs()
+        for each k in ips
+            ip = ips[k]
+        end for
+        m.label.text = "Roku Link" + Chr(10) + Chr(10) + "On your phone, open   http://" + ip + ":8765"
+        m.ipText = m.label.text
+        m.video.observeField("state", "onState")
+        m.video.observeField("bufferingStatus", "onBuffer")
+        m.video.disableScreenSaver = true
+        m.server = CreateObject("roSGNode", "WebServer")
+        m.server.observeField("command", "onCommand")
+        m.server.control = "RUN"
+    end sub
+
+    sub onCommand()
+        cmd = m.server.command
+        if cmd = invalid then return
+        if cmd.stop = true then
+            stopVideo()
+        else
+            playUrl(cmd)
+        end if
+    end sub
+
+    sub playUrl(args as Object)
+        content = CreateObject("roSGNode", "ContentNode")
+        content.url = args.u
+        f = "mp4"
+        if args.f <> invalid and args.f <> "" then f = args.f
+        content.streamformat = f
+        if args.n <> invalid and args.n <> "" then content.title = args.n
+        m.video.control = "stop"
+        m.video.content = content
+        m.video.visible = true
+        m.label.visible = false
+        m.video.setFocus(true)
+        m.video.control = "play"
+    end sub
+
+    sub onState()
+        st = m.video.state
+        if st = "error" then
+            m.label.text = "Roku Link" + Chr(10) + Chr(10) + "Could not play that stream." + Chr(10) + "Error " + Str(m.video.errorCode).Trim() + ": " + m.video.errorMsg + Chr(10) + m.video.errorStr + Chr(10) + Chr(10) + m.ipText
+            m.video.visible = false
+            m.label.visible = true
+            m.top.setFocus(true)
+        else if st = "finished" then
+            stopVideo()
+        end if
+    end sub
+
+    sub onBuffer()
+        b = m.video.bufferingStatus
+        if b <> invalid and b.percentage <> invalid and m.video.state = "buffering" then
+            m.label.text = "Loading " + Str(b.percentage).Trim() + "%"
+        end if
+    end sub
+
+    sub stopVideo()
+        m.label.text = m.ipText
+        m.video.control = "stop"
+        m.video.visible = false
+        m.label.visible = true
+        m.top.setFocus(true)
+    end sub
+
+    function onKeyEvent(key as String, press as Boolean) as Boolean
+        if press and key = "back" and m.video.visible then
+            stopVideo()
+            return true
+        end if
+        return false
+    end function
+  ]]></script>
+  <children>
+    <Rectangle id="bg" width="1920" height="1080" color="0x141216FF"/>
+    <Label id="label" text="Roku Link" width="1920" height="1080" horizAlign="center" vertAlign="center" color="0xC9B7E8FF" wrap="true"/>
+    <Video id="video" width="1920" height="1080" visible="false" enableUI="true"/>
+  </children>
+</component>

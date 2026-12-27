@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="WebServer" extends="Task">
+  <interface>
+    <field id="command" type="assocarray"/>
+  </interface>
+  <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "serve"
+    end sub
+
+    sub serve()
+        m.html = ReadAsciiFile("pkg:/web/index.html")
+        m.url = CreateObject("roUrlTransfer")
+        port = CreateObject("roMessagePort")
+        listen = CreateObject("roStreamSocket")
+        addr = CreateObject("roSocketAddress")
+        addr.SetPort(8765)
+        listen.SetReuseAddr(true)
+        listen.SetAddress(addr)
+        listen.SetMessagePort(port)
+        listen.Listen(4)
+        listen.NotifyReadable(true)
+        clients = {}
+        crlf2 = Chr(13) + Chr(10) + Chr(13) + Chr(10)
+        while true
+            msg = wait(0, port)
+            if type(msg) = "roSocketEvent" then
+                id = msg.GetSocketID()
+                if id = listen.GetID() then
+                    if listen.IsReadable() then
+                        c = listen.Accept()
+                        if c <> invalid then
+                            c.SetMessagePort(port)
+                            c.NotifyReadable(true)
+                            clients[Str(c.GetID()).Trim()] = { sock: c, buf: "" }
+                        end if
+                    end if
+                else
+                    key = Str(id).Trim()
+                    cl = clients[key]
+                    if cl <> invalid and cl.sock.IsReadable() then
+                        data = cl.sock.ReceiveStr(4096)
+                        if data = "" then
+                            cl.sock.Close()
+                            clients.Delete(key)
+                        else
+                            cl.buf = cl.buf + data
+                            if cl.buf.Instr(crlf2) >= 0 then
+                                handle(cl.sock, cl.buf)
+                                cl.sock.Close()
+                                clients.Delete(key)
+                            end if
+                        end if
+                    end if
+                end if
+            end if
+        end while
+    end sub
+
+    sub handle(sock as Object, req as String)
+        line = req.Split(Chr(10))[0]
+        parts = line.Trim().Split(" ")
+        path = "/"
+        if parts.Count() >= 2 then path = parts[1]
+        query = {}
+        q = path.Instr("?")
+        if q >= 0 then
+            qs = path.Mid(q + 1)
+            path = path.Left(q)
+            for each pair in qs.Split("&")
+                e = pair.Instr("=")
+                if e > 0 then
+                    k = pair.Left(e)
+                    v = pair.Mid(e + 1).Replace("+", " ")
+                    query[k] = m.url.Unescape(v)
+                end if
+            end for
+        end if
+        if path = "/" or path = "/index.html" then
+            respond(sock, "200 OK", "text/html; charset=utf-8", m.html)
+        else if path = "/play" and query.u <> invalid then
+            m.top.command = { u: query.u, f: query.f, n: query.n, stop: false }
+            respond(sock, "200 OK", "text/plain", "playing")
+        else if path = "/stop" then
+            m.top.command = { stop: true }
+            respond(sock, "200 OK", "text/plain", "stopped")
+        else if path = "/ping" then
+            respond(sock, "200 OK", "text/plain", "roku-link")
+        else
+            respond(sock, "404 Not Found", "text/plain", "not found")
+        end if
+    end sub
+
+    sub respond(sock as Object, status as String, ctype as String, body as String)
+        ba = CreateObject("roByteArray")
+        ba.FromAsciiString(body)
+        head = "HTTP/1.1 " + status + Chr(13) + Chr(10)
+        head = head + "Content-Type: " + ctype + Chr(13) + Chr(10)
+        head = head + "Content-Length: " + Str(ba.Count()).Trim() + Chr(13) + Chr(10)
+        head = head + "Cache-Control: no-store" + Chr(13) + Chr(10)
+        head = head + "Access-Control-Allow-Origin: *" + Chr(13) + Chr(10)
+        head = head + "Connection: close" + Chr(13) + Chr(10) + Chr(13) + Chr(10)
+        hb = CreateObject("roByteArray")
+        hb.FromAsciiString(head)
+        hb.Append(ba)
+        total = hb.Count()
+        sent = 0
+        tries = 0
+        while sent < total and tries < 400
+            n = sock.Send(hb, sent, total - sent)
+            if n > 0 then
+                sent = sent + n
+            else
+                sleep(5)
+                tries = tries + 1
+            end if
+        end while
+    end sub
+  ]]></script>
+</component>
