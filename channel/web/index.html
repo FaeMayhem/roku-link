@@ -78,7 +78,7 @@
     <option value='countries/ca'>Canada (all)</option>
   </select>
   <input id='lq' placeholder='Filter channels…' oninput='renderLive()'>
-  <p class='muted'>Public streams come and go. If one fails, the TV says so — try another.</p>
+  <p class='muted'>Public streams come and go. Channels marked geo-blocked in the list are hidden. If one still fails, the TV says so — try another.</p>
   <div id='llist' class='list'></div>
 </section>
 
@@ -232,7 +232,8 @@ async function loadLive() {
         let j = i + 1;
         while (j < lines.length && lines[j].startsWith('#')) j++;
         const u = (lines[j] || '').trim();
-        if (u.startsWith('http')) live.push({ name, grp, logo, u });
+        // channels the list marks as geo-blocked are left out entirely (Marie, 27 Dec: if it can't play here, don't show it)
+        if (u.startsWith('http') && !/geo-?blocked|not 24\/7/i.test(lines[i])) live.push({ name, grp, logo, u });
       }
     }
     renderLive();
