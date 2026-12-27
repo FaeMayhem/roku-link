@@ -59,6 +59,8 @@
     <button class='b' onclick='vaultPick("collection:serial_films","Serials")'>Serials</button>
     <button class='b' onclick='vaultPick("collection:classic_tv","Classic TV")'>Classic TV</button>
     <button class='b' onclick='vaultPick("collection:prelinger","Prelinger")'>Prelinger</button>
+    <button class='b' onclick='vaultPick("mediatype:movies AND subject:(horror OR terror OR expressionism OR gothic) AND (language:(German OR French OR Italian OR Spanish OR Swedish OR Danish OR Russian OR Czech OR Japanese OR Mexican) OR subject:(German OR Weimar OR Mexican OR Italian OR French OR Swedish OR Danish OR Japanese)) AND date:[1890-01-01 TO 1960-12-31]","World horror")'>World horror</button>
+    <button class='b' onclick='vaultPick("mediatype:movies AND (language:(Japanese OR Korean OR Chinese OR Cantonese OR Mandarin OR Thai OR Tagalog OR Hindi OR Indonesian) OR subject:(Japan OR Japanese OR kaidan OR yokai OR Korea OR Hong Kong OR Chinese OR Thai OR Filipino OR Bollywood)) AND subject:(horror OR ghost OR ghosts OR kaidan OR yokai OR supernatural OR terror)","Japan & Asia")'>Japan &amp; Asia</button>
     <button class='b' onclick='vaultPick("mediatype:movies AND (subject:(witchcraft OR occult OR occultism OR seance OR spiritualism OR alchemy OR demonology OR satan OR devil OR sorcery OR tarot OR necromancy OR haxan OR golem OR faust) OR title:(witch OR witchcraft OR occult OR seance OR haxan OR golem OR faust OR sorcerer OR demon OR devil))","The occult")'>The occult</button>
   </div>
   <div id='vlist' class='list'><p class='muted'>Pick a shelf or search. Tap a title to play it on the TV.</p></div>
@@ -85,6 +87,7 @@
     <option value='countries/ca'>Canada (all)</option>
   </select>
   <input id='lq' placeholder='Filter channels…' oninput='renderLive()'>
+  <div class='chips'><button class='b' onclick='$("lq").value="horror|terror|fright|scream|fear|chiller|creep|shudder|spook|haunt";renderLive()'>Horror channels</button><button class='b' onclick='$("lq").value="";renderLive()'>All</button></div>
   <p class='muted'>Public streams come and go. Broadcasters closed to the US are left out. Anything else tagged "geo?" may or may not play here; the page watches the TV, and a channel that dies is hidden from then on (✕ hides one by hand).</p>
   <div id='llist' class='list'></div>
 </section>
@@ -287,7 +290,9 @@ async function loadLive() {
 }
 function renderLive() {
   const q = $('lq').value.trim().toLowerCase();
-  const rows = live.filter(c => !q || c.name.toLowerCase().includes(q) || c.grp.toLowerCase().includes(q)).slice(0, 300);
+  const alts = q.split('|').map(s => s.trim()).filter(Boolean);
+  const hit = s => alts.some(a => s.toLowerCase().includes(a));
+  const rows = live.filter(c => !alts.length || hit(c.name) || hit(c.grp)).slice(0, 300);
   $('llist').innerHTML = rows.length ? rows.map((c, i) =>
     '<div class="item" onclick="livePlay(' + live.indexOf(c) + ')">' +
     (c.logo ? '<img loading="lazy" src="' + esc(c.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<img alt="">') +
