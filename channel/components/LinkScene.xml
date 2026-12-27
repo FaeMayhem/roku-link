@@ -50,6 +50,7 @@
     sub startStation(ids as String)
         m.crateUrl = ""
         if Left(ids, 4) = "http" then m.crateUrl = ids else m.crate = ids.Split(",")
+        m.crateAll = m.crate
         m.stationOn = true
         nextRound()
     end sub
@@ -58,6 +59,7 @@
         ' shuffle the crate, resolve a round of up to 40 records, play them, repeat when done
         arr = []
         if m.crateUrl <> "" then m.crate = []
+        if m.crate.Count() = 0 and m.crateAll <> invalid then m.crate = m.crateAll
         for each id in m.crate
             if id.Trim() <> "" then arr.Push(id.Trim())
         end for
@@ -66,9 +68,15 @@
             j = Rnd(i + 1) - 1
             tmp = arr[i]: arr[i] = arr[j]: arr[j] = tmp
         end for
-        if n > 40 then
+        cap = 40
+        if m.stationVideo = true then cap = 12
+        if n > cap then
             pick = []
-            for i = 0 to 39: pick.Push(arr[i]): end for
+            for i = 0 to cap - 1: pick.Push(arr[i]): end for
+            ' keep the rest for the next round
+            rest = []
+            for i = cap to n - 1: rest.Push(arr[i]): end for
+            m.crate = rest
         else
             pick = arr
         end if
@@ -92,10 +100,13 @@
     sub onTracks()
         tracks = m.station.tracks
         if tracks = invalid or tracks.Count() = 0 then
-            m.sub.text = "No playable records in the crate."
+            m.sub.text = "Nothing in that batch would play. Try again." + Chr(10) + m.ipText
             m.stationOn = false
+            setStatus("error", "no playable items")
             return
         end if
+        m.sub.text = "Tuned in: " + Str(tracks.Count()).Trim() + " reels. Starting…"
+        setStatus("loading", "")
         playlist = CreateObject("roSGNode", "ContentNode")
         for each t in tracks
             c = playlist.CreateChild("ContentNode")

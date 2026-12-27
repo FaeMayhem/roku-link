@@ -16,11 +16,7 @@
         src = m.top.ids
         if Left(src, 4) = "http" then
             ' a crate published as JSON: ["id", "id", …] or [{"id": "…"}, …]
-            http = CreateObject("roUrlTransfer")
-            http.SetCertificatesFile("common:/certs/ca-bundle.crt")
-            http.InitClientCertificates()
-            http.SetUrl(src)
-            arr = ParseJson(http.GetToString())
+            arr = ParseJson(fetch(src, 12000))
             list = []
             if arr <> invalid then
                 for each e in arr
@@ -38,8 +34,10 @@
                 tmp = list[i]: list[i] = list[j]: list[j] = tmp
             end for
             ids = []
+            cap = 40
+            if m.top.video then cap = 12
             for i = 0 to n - 1
-                if i < 40 then ids.Push(list[i])
+                if i < cap then ids.Push(list[i])
             end for
         else
             ids = src.Split(",")
@@ -53,6 +51,7 @@
                 m.top.progress = "Tuning in… " + Str(n).Trim() + " of " + Str(ids.Count()).Trim()
                 t = lookup(id)
                 if t <> invalid then tracks.Push(t)
+                sleep(150)
             end if
         end for
         m.top.tracks = tracks
@@ -70,12 +69,30 @@
         return ""
     end function
 
+    function fetch(url as String, timeoutMs as Integer) as String
+        for attempt = 1 to 2
+            port = CreateObject("roMessagePort")
+            http = CreateObject("roUrlTransfer")
+            http.SetCertificatesFile("common:/certs/ca-bundle.crt")
+            http.InitClientCertificates()
+            http.SetMessagePort(port)
+            http.SetUrl(url)
+            http.AddHeader("User-Agent", "RokuLink/1.0 (+https://github.com/FaeMayhem/roku-link)")
+            if http.AsyncGetToString() then
+                msg = wait(timeoutMs, port)
+                if type(msg) = "roUrlEvent" then
+                    if msg.GetResponseCode() = 200 then return msg.GetString()
+                    if msg.GetResponseCode() = 429 or msg.GetResponseCode() >= 500 then sleep(1500)
+                else
+                    http.AsyncCancel()
+                end if
+            end if
+        end for
+        return ""
+    end function
+
     function lookup(id as String) as Object
-        http = CreateObject("roUrlTransfer")
-        http.SetCertificatesFile("common:/certs/ca-bundle.crt")
-        http.InitClientCertificates()
-        http.SetUrl("https://archive.org/metadata/" + id)
-        body = http.GetToString()
+        body = fetch("https://archive.org/metadata/" + id, 9000)
         if body = "" then return invalid
         d = ParseJson(body)
         if d = invalid or d.files = invalid then return invalid
@@ -112,7 +129,8 @@
         end if
         fmt = "mp3"
         if m.top.video then fmt = "mp4"
-        return { url: "https://archive.org/download/" + id + "/" + http.Escape(asStr(best.name)), title: title, artist: artist, year: year, fmt: fmt }
+        esc = CreateObject("roUrlTransfer")
+        return { url: "https://archive.org/download/" + id + "/" + esc.Escape(asStr(best.name)), title: title, artist: artist, year: year, fmt: fmt }
     end function
   ]]></script>
 </component>
