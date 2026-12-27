@@ -21,6 +21,8 @@
         m.ipText = "On your phone, open  http://" + ip + ":8765"
         m.sub.text = m.ipText
         m.video.observeField("state", "onState")
+        m.playUrlNow = ""
+        m.started = 0
         m.video.observeField("bufferingStatus", "onBuffer")
         m.video.disableScreenSaver = true
         m.server = CreateObject("roSGNode", "WebServer")
@@ -123,6 +125,9 @@
     end sub
 
     sub playUrl(args as Object)
+        m.playUrlNow = args.u
+        m.started = 0
+        setStatus("loading", "")
         m.stationOn = false
         m.now.visible = false
         m.video.contentIsPlaylist = false
@@ -146,9 +151,20 @@
         m.video.control = "play"
     end sub
 
+    sub setStatus(st as String, err as String)
+        if m.server <> invalid then m.server.status = FormatJson({ state: st, url: m.playUrlNow, error: err, t: CreateObject("roDateTime").AsSeconds() })
+    end sub
+
     sub onState()
         st = m.video.state
+        if st = "playing" then
+            if m.started = 0 then m.started = CreateObject("roDateTime").AsSeconds()
+            setStatus("playing", "")
+        else if st = "buffering" then
+            setStatus("buffering", "")
+        end if
         if st = "error" then
+            setStatus("error", m.video.errorMsg)
             m.sub.text = "Could not play that stream. Error " + Str(m.video.errorCode).Trim() + ": " + m.video.errorMsg + "   " + m.video.errorStr
             m.video.visible = false
             m.label.visible = true
@@ -159,6 +175,13 @@
                 nextRound()
             else
                 stopVideo()
+                ' a live stream that ends within a few seconds didn't really play (geo-block, dead link)
+                if m.started = 0 or CreateObject("roDateTime").AsSeconds() - m.started < 8 then
+                    setStatus("error", "The stream ended straight away: blocked, or off the air.")
+                    m.sub.text = "That one wouldn't play (blocked here, or off the air)." + Chr(10) + m.ipText
+                else
+                    setStatus("finished", "")
+                end if
             end if
         end if
     end sub
@@ -171,6 +194,7 @@
     end sub
 
     sub stopVideo()
+        setStatus("idle", "")
         m.stationOn = false
         m.now.visible = false
         m.console.visible = false

@@ -2,6 +2,7 @@
 <component name="WebServer" extends="Task">
   <interface>
     <field id="command" type="assocarray"/>
+    <field id="status" type="string" value="{}"/>
   </interface>
   <script type="text/brightscript"><![CDATA[
     sub init()
@@ -87,6 +88,8 @@
         else if path = "/stop" then
             m.top.command = { stop: true }
             respond(sock, "200 OK", "text/plain", "stopped")
+        else if path = "/status" then
+            respond(sock, "200 OK", "application/json", m.top.status)
         else if path = "/ping" then
             respond(sock, "200 OK", "text/plain", "roku-link")
         else

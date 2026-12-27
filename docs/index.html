@@ -80,7 +80,7 @@
     <option value='countries/ca'>Canada (all)</option>
   </select>
   <input id='lq' placeholder='Filter channels…' oninput='renderLive()'>
-  <p class='muted'>Public streams come and go. Channels marked geo-blocked in the list are hidden. If one still fails, the TV says so — try another.</p>
+  <p class='muted'>Public streams come and go. Broadcasters closed to the US are left out. Anything else tagged "geo?" may or may not play here; the page watches the TV, and a channel that dies is hidden from then on (✕ hides one by hand).</p>
   <div id='llist' class='list'></div>
 </section>
 
@@ -246,6 +246,11 @@ async function vaultPlay(id, title) {
 
 // ---- Live TV (iptv-org public lists) ----
 let live = [];
+// Broadcasters that block viewers in the United States outright. Edit freely; it's a plain list of names.
+const BLOCKED = /\b(BBC|CBBC|CBeebies|ITV|ITVX|STV|S4C|Channel 4|4seven|E4|More4|Film4|CBC|Radio-Canada|ICI |CTV|Global News|Global (BC|Toronto|Calgary))\b/i;
+let hidden = {};
+try { hidden = JSON.parse(localStorage.getItem('hiddenLive')) || {}; } catch (e) {}
+function hideLive(u, why) { hidden[u] = why || 1; try { localStorage.setItem('hiddenLive', JSON.stringify(hidden)); } catch (e) {} live = live.filter(c => c.u !== u); renderLive(); }
 async function loadLive() {
   const src = $('lsrc').value;
   if (!src) return;
@@ -262,8 +267,8 @@ async function loadLive() {
         let j = i + 1;
         while (j < lines.length && lines[j].startsWith('#')) j++;
         const u = (lines[j] || '').trim();
-        // channels the list marks as geo-blocked are left out entirely (Marie, 27 Dec: if it can't play here, don't show it)
-        if (u.startsWith('http') && !/geo-?blocked|not 24\/7/i.test(lines[i])) live.push({ name, grp, logo, u });
+        // broadcasters known to be closed to the US are left out; anything else tagged geo-blocked is shown and learned (Marie, 27 Dec)
+        if (u.startsWith('http') && !BLOCKED.test(name) && !hidden[u]) live.push({ name, grp, logo, u, geo: /geo-?blocked/i.test(lines[i]) });
       }
     }
     renderLive();
@@ -275,10 +280,23 @@ function renderLive() {
   $('llist').innerHTML = rows.length ? rows.map((c, i) =>
     '<div class="item" onclick="livePlay(' + live.indexOf(c) + ')">' +
     (c.logo ? '<img loading="lazy" src="' + esc(c.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<img alt="">') +
-    '<div class="t"><b>' + esc(c.name) + '</b><span>' + esc(c.grp) + '</span></div></div>').join('')
+    '<div class="t"><b>' + esc(c.name) + (c.geo ? ' <span style="color:#b89">· geo?</span>' : '') + '</b><span>' + esc(c.grp) + '</span></div>' +
+    '<button class="b alt" title="Didn\'t play — hide it" onclick="event.stopPropagation();hideLive(live[' + live.indexOf(c) + '].u,\'manual\')">✕</button></div>').join('')
     : '<p class="muted">' + (live.length ? 'No match.' : 'Empty list.') + '</p>';
 }
-function livePlay(i) { const c = live[i]; playUrl(c.u, c.name); }
+async function status() { try { const r = await fetch(chan() + '/status?t=' + Date.now(), { mode: 'cors', targetAddressSpace: 'private' }); return await r.json(); } catch (e) { return null; } }
+// after picking a live channel, watch the Roku for ~25 s; if the stream dies, hide the channel for good
+async function livePlay(i) {
+  const c = live[i]; await playUrl(c.u, c.name);
+  let played = false;
+  for (let k = 0; k < 10; k++) {
+    await new Promise(r => setTimeout(r, 2500));
+    const s = await status(); if (!s || s.url !== c.u) return;   // can't read it, or you've moved on
+    if (s.state === 'playing') played = true;
+    if (s.state === 'error' || (s.state === 'idle' && !played)) { hideLive(c.u, s.error || 'failed'); log(c.name + " wouldn't play here — hidden from now on."); return; }
+    if (played && k >= 3) return;
+  }
+}
 async function sendStation(ids) { if (!ip) { showTab('setup'); throw 0; } try { await lan(chan() + '/ping'); } catch (e) { await launch(); } await lan(chan() + '/station?ids=' + encodeURIComponent(ids)); }
 
 // ---- Petunia's Pirate Radio ----
