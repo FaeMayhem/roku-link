@@ -18,7 +18,8 @@
         for each k in ips
             ip = ips[k]
         end for
-        m.ipText = "On your phone, open  http://" + ip + ":8765"
+        ai = CreateObject("roAppInfo")
+        m.ipText = "On your phone, open  http://" + ip + ":8765   ·   build " + ai.GetValue("build_version")
         m.sub.text = m.ipText
         m.video.observeField("state", "onState")
         m.playUrlNow = ""

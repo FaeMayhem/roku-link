@@ -58,6 +58,18 @@
         m.top.tracks = tracks
     end sub
 
+    ' the Archive's catalogue is ragged on the odd stuff: a title or date can be a list, a number, or missing
+    function asStr(v as Dynamic) as String
+        if v = invalid then return ""
+        if type(v) = "roArray" then
+            if v.Count() = 0 then return ""
+            return asStr(v[0])
+        end if
+        if type(v) = "roString" or type(v) = "String" then return v
+        if type(v) = "roInt" or type(v) = "Integer" or type(v) = "roFloat" or type(v) = "Float" then return Str(v).Trim()
+        return ""
+    end function
+
     function lookup(id as String) as Object
         http = CreateObject("roUrlTransfer")
         http.SetCertificatesFile("common:/certs/ca-bundle.crt")
@@ -68,19 +80,24 @@
         d = ParseJson(body)
         if d = invalid or d.files = invalid then return invalid
         best = invalid
+        if type(d.files) <> "roArray" then return invalid
         if m.top.video then
             for each f in d.files
-                nm = LCase(f.name)
+                if f.name = invalid then goto nextf
+                nm = LCase(asStr(f.name))
                 if nm.Right(4) = ".mp4" or nm.Right(4) = ".m4v" then
-                    if best = invalid or (f.format <> invalid and LCase(f.format).Instr("h.264") >= 0 and (best.format = invalid or LCase(best.format).Instr("h.264") < 0)) then best = f
+                    if best = invalid or (LCase(asStr(f.format)).Instr("h.264") >= 0 and LCase(asStr(best.format)).Instr("h.264") < 0) then best = f
                 end if
+                nextf:
             end for
         else
             for each f in d.files
-                nm = LCase(f.name)
+                if f.name = invalid then goto nextg
+                nm = LCase(asStr(f.name))
                 if nm.Right(4) = ".mp3" and nm.Instr("sample") < 0 then
-                    if best = invalid or (f.format <> invalid and f.format.Instr("VBR") >= 0 and best.format <> invalid and best.format.Instr("VBR") < 0) then best = f
+                    if best = invalid or (asStr(f.format).Instr("VBR") >= 0 and asStr(best.format).Instr("VBR") < 0) then best = f
                 end if
+                nextg:
             end for
         end if
         if best = invalid then return invalid
@@ -88,15 +105,14 @@
         artist = ""
         year = ""
         if d.metadata <> invalid then
-            if d.metadata.title <> invalid then title = d.metadata.title
-            if d.metadata.creator <> invalid then
-                if type(d.metadata.creator) = "roArray" then artist = d.metadata.creator[0] else artist = d.metadata.creator
-            end if
-            if d.metadata.date <> invalid then year = Left(d.metadata.date, 4)
+            t = asStr(d.metadata.title)
+            if t <> "" then title = t
+            artist = asStr(d.metadata.creator)
+            year = Left(asStr(d.metadata.date), 4)
         end if
         fmt = "mp3"
         if m.top.video then fmt = "mp4"
-        return { url: "https://archive.org/download/" + id + "/" + http.Escape(best.name), title: title, artist: artist, year: year, fmt: fmt }
+        return { url: "https://archive.org/download/" + id + "/" + http.Escape(asStr(best.name)), title: title, artist: artist, year: year, fmt: fmt }
     end function
   ]]></script>
 </component>
