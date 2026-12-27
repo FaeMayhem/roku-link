@@ -81,6 +81,9 @@
         else if path = "/play" and query.u <> invalid then
             m.top.command = { u: query.u, f: query.f, n: query.n, stop: false }
             respond(sock, "200 OK", "text/plain", "playing")
+        else if path = "/station" and query.ids <> invalid then
+            m.top.command = { station: query.ids, stop: false }
+            respond(sock, "200 OK", "text/plain", "station")
         else if path = "/stop" then
             m.top.command = { stop: true }
             respond(sock, "200 OK", "text/plain", "stopped")

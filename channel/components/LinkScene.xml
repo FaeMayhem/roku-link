@@ -8,6 +8,8 @@
         m.video = m.top.findNode("video")
         m.label = m.top.findNode("label")
         m.sub = m.top.findNode("sub")
+        m.now = m.top.findNode("now")
+        m.video.observeField("contentIndex", "onTrack")
         m.top.setFocus(true)
         di = CreateObject("roDeviceInfo")
         ip = "the Roku's IP"
@@ -30,12 +32,98 @@
         if cmd = invalid then return
         if cmd.stop = true then
             stopVideo()
+        else if cmd.station <> invalid then
+            startStation(cmd.station)
         else
             playUrl(cmd)
         end if
     end sub
 
+    ' ---- Petunia's Pirate Radio: shuffle a crate of archive.org identifiers ----
+    sub startStation(ids as String)
+        m.crateUrl = ""
+        if Left(ids, 4) = "http" then m.crateUrl = ids else m.crate = ids.Split(",")
+        m.stationOn = true
+        nextRound()
+    end sub
+
+    sub nextRound()
+        ' shuffle the crate, resolve a round of up to 40 records, play them, repeat when done
+        arr = []
+        if m.crateUrl <> "" then m.crate = []
+        for each id in m.crate
+            if id.Trim() <> "" then arr.Push(id.Trim())
+        end for
+        n = arr.Count()
+        for i = n - 1 to 1 step -1
+            j = Rnd(i + 1) - 1
+            tmp = arr[i]: arr[i] = arr[j]: arr[j] = tmp
+        end for
+        if n > 40 then
+            pick = []
+            for i = 0 to 39: pick.Push(arr[i]): end for
+        else
+            pick = arr
+        end if
+        m.video.control = "stop"
+        m.video.visible = false
+        m.label.visible = true
+        m.sub.visible = true
+        m.sub.text = "Tuning in…"
+        m.station = CreateObject("roSGNode", "StationTask")
+        m.station.observeField("progress", "onProgress")
+        m.station.observeField("tracks", "onTracks")
+        if m.crateUrl <> "" then m.station.ids = m.crateUrl else m.station.ids = pick.Join(",")
+        m.station.control = "RUN"
+    end sub
+
+    sub onProgress()
+        m.sub.text = m.station.progress
+    end sub
+
+    sub onTracks()
+        tracks = m.station.tracks
+        if tracks = invalid or tracks.Count() = 0 then
+            m.sub.text = "No playable records in the crate."
+            m.stationOn = false
+            return
+        end if
+        playlist = CreateObject("roSGNode", "ContentNode")
+        for each t in tracks
+            c = playlist.CreateChild("ContentNode")
+            c.url = t.url
+            c.streamformat = "mp3"
+            c.title = t.title
+            c.artist = t.artist
+            c.releasedate = t.year
+        end for
+        m.video.control = "stop"
+        m.video.contentIsPlaylist = true
+        m.video.content = playlist
+        m.video.visible = true
+        m.label.visible = false
+        m.sub.visible = false
+        m.now.visible = true
+        m.video.setFocus(true)
+        m.video.control = "play"
+    end sub
+
+    sub onTrack()
+        if m.stationOn <> true or m.video.content = invalid then return
+        i = m.video.contentIndex
+        if i < 0 then return
+        c = m.video.content.getChild(i)
+        if c = invalid then return
+        line = "Petunia's Pirate Radio  ♪  " + c.title
+        if c.artist <> "" then line = line + "  —  " + c.artist
+        if c.releasedate <> "" then line = line + "  (" + c.releasedate + ")"
+        m.now.text = line
+    end sub
+
     sub playUrl(args as Object)
+        m.stationOn = false
+        m.now.visible = false
+        m.video.contentIsPlaylist = false
         content = CreateObject("roSGNode", "ContentNode")
         content.url = args.u
         f = "mp4"
@@ -60,7 +148,11 @@
             m.sub.visible = true
             m.top.setFocus(true)
         else if st = "finished" then
-            stopVideo()
+            if m.stationOn = true then
+                nextRound()
+            else
+                stopVideo()
+            end if
         end if
     end sub
 
@@ -72,6 +164,8 @@
     end sub
 
     sub stopVideo()
+        m.stationOn = false
+        m.now.visible = false
         m.sub.text = m.ipText
         m.video.control = "stop"
         m.video.visible = false
@@ -97,5 +191,8 @@
       <Font role="font" uri="font:MediumSystemFontFile" size="30"/>
     </Label>
     <Video id="video" width="1920" height="1080" visible="false" enableUI="true"/>
+    <Label id="now" text="" width="1840" translation="[40,40]" visible="false" color="0xFFFFFFFF">
+      <Font role="font" uri="font:MediumSystemFontFile" size="28"/>
+    </Label>
   </children>
 </component>

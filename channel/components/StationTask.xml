@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="StationTask" extends="Task">
+  <interface>
+    <field id="ids" type="string"/>
+    <field id="progress" type="string"/>
+    <field id="tracks" type="array"/>
+  </interface>
+  <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "resolve"
+    end sub
+
+    ' Turns a comma-separated list of archive.org identifiers into playable MP3 tracks.
+    sub resolve()
+        src = m.top.ids
+        if Left(src, 4) = "http" then
+            ' a crate published as JSON: ["id", "id", …] or [{"id": "…"}, …]
+            http = CreateObject("roUrlTransfer")
+            http.SetCertificatesFile("common:/certs/ca-bundle.crt")
+            http.InitClientCertificates()
+            http.SetUrl(src)
+            arr = ParseJson(http.GetToString())
+            list = []
+            if arr <> invalid then
+                for each e in arr
+                    if type(e) = "roString" or type(e) = "String" then
+                        list.Push(e)
+                    else if e.id <> invalid then
+                        list.Push(e.id)
+                    end if
+                end for
+            end if
+            ' shuffle and take up to 40
+            n = list.Count()
+            for i = n - 1 to 1 step -1
+                j = Rnd(i + 1) - 1
+                tmp = list[i]: list[i] = list[j]: list[j] = tmp
+            end for
+            ids = []
+            for i = 0 to n - 1
+                if i < 40 then ids.Push(list[i])
+            end for
+        else
+            ids = src.Split(",")
+        end if
+        tracks = []
+        n = 0
+        for each id in ids
+            id = id.Trim()
+            if id <> "" then
+                n = n + 1
+                m.top.progress = "Tuning in… " + Str(n).Trim() + " of " + Str(ids.Count()).Trim()
+                t = lookup(id)
+                if t <> invalid then tracks.Push(t)
+            end if
+        end for
+        m.top.tracks = tracks
+    end sub
+
+    function lookup(id as String) as Object
+        http = CreateObject("roUrlTransfer")
+        http.SetCertificatesFile("common:/certs/ca-bundle.crt")
+        http.InitClientCertificates()
+        http.SetUrl("https://archive.org/metadata/" + id)
+        body = http.GetToString()
+        if body = "" then return invalid
+        d = ParseJson(body)
+        if d = invalid or d.files = invalid then return invalid
+        best = invalid
+        for each f in d.files
+            nm = LCase(f.name)
+            if nm.Right(4) = ".mp3" and nm.Instr("sample") < 0 then
+                if best = invalid or (f.format <> invalid and f.format.Instr("VBR") >= 0 and best.format <> invalid and best.format.Instr("VBR") < 0) then best = f
+            end if
+        end for
+        if best = invalid then return invalid
+        title = id
+        artist = ""
+        year = ""
+        if d.metadata <> invalid then
+            if d.metadata.title <> invalid then title = d.metadata.title
+            if d.metadata.creator <> invalid then
+                if type(d.metadata.creator) = "roArray" then artist = d.metadata.creator[0] else artist = d.metadata.creator
+            end if
+            if d.metadata.date <> invalid then year = Left(d.metadata.date, 4)
+        end if
+        return { url: "https://archive.org/download/" + id + "/" + http.Escape(best.name), title: title, artist: artist, year: year }
+    end function
+  ]]></script>
+</component>

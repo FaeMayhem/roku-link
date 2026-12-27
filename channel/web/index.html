@@ -38,6 +38,7 @@
   <nav>
     <button data-tab='vault' class='on'>Vault</button>
     <button data-tab='live'>Live TV</button>
+    <button data-tab='radio'>Radio</button>
     <button data-tab='url'>URL</button>
     <button data-tab='remote'>Remote</button>
   </nav>
@@ -79,6 +80,40 @@
   <input id='lq' placeholder='Filter channels…' oninput='renderLive()'>
   <p class='muted'>Public streams come and go. If one fails, the TV says so — try another.</p>
   <div id='llist' class='list'></div>
+</section>
+
+<section id='radio'>
+  <h2 style='font-size:1rem;margin:0 0 8px;color:#c9b7e8'>Petunia's Pirate Radio</h2>
+  <p class='muted'>Your own station: a crate of pre-1926 records you've picked, shuffled by the Roku.</p>
+  <button class='b' onclick='playStation()'>▶ Play the station</button>
+  <span class='muted' id='crateCount'></span>
+
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Internet stations</h2>
+  <div id='stations' class='list'></div>
+  <input id='stName' placeholder='Add a station: name'>
+  <input id='stUrl' placeholder='…and its stream URL (.mp3/.aac)'>
+  <button class='b alt' onclick='addStation()'>Add station</button>
+
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Dig for records</h2>
+  <input id='rq' placeholder='Search 78s before 1926 (artist, song, "ragtime", "hawaiian"…)'>
+  <button class='b' onclick='digSearch()'>Search</button>
+  <div class='chips'>
+    <button class='b' onclick='dig("ragtime")'>Ragtime</button>
+    <button class='b' onclick='dig("jazz")'>Early jazz</button>
+    <button class='b' onclick='dig("blues")'>Blues</button>
+    <button class='b' onclick='dig("hawaiian")'>Hawaiian</button>
+    <button class='b' onclick='dig("opera")'>Opera</button>
+    <button class='b' onclick='dig("march")'>Marches</button>
+    <button class='b' onclick='dig("waltz")'>Waltzes</button>
+    <button class='b' onclick='dig("comic OR novelty")'>Novelty</button>
+  </div>
+  <p class='muted'>Tap a record to hear it on the TV; tap + to put it in the crate.</p>
+  <div id='rlist' class='list'></div>
+
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>The crate</h2>
+  <div id='crate' class='list'></div>
+  <button class='b alt' onclick='copyCrate()'>Copy crate as JSON</button>
+  <p class='muted'>The JSON is what the website radio and the Roku both read. Paste it into crate.json in the repo to publish.</p>
 </section>
 
 <section id='url'>
@@ -212,6 +247,79 @@ function renderLive() {
     : '<p class="muted">' + (live.length ? 'No match.' : 'Empty list.') + '</p>';
 }
 function livePlay(i) { const c = live[i]; playUrl(c.u, c.name); }
+async function sendStation(ids) { await fetch('/station?ids=' + encodeURIComponent(ids)); }
+
+// ---- Petunia's Pirate Radio ----
+const DEFAULT_STATIONS = [
+  { n: 'Arctic Outpost AM1270 (78s from Svalbard)', u: 'https://radio.streemlion.com:3475/stream' }
+];
+let stations = DEFAULT_STATIONS.slice(), crate = [];
+try { stations = JSON.parse(localStorage.getItem('stations')) || DEFAULT_STATIONS.slice(); } catch (e) {}
+try { crate = JSON.parse(localStorage.getItem('crate')) || []; } catch (e) {}
+function saveRadio() { try { localStorage.setItem('stations', JSON.stringify(stations)); localStorage.setItem('crate', JSON.stringify(crate)); } catch (e) {} }
+function renderStations() {
+  $('stations').innerHTML = stations.map((s, i) =>
+    '<div class="item"><div class="t" onclick="playUrl(stations[' + i + '].u, stations[' + i + '].n, \'mp3\')"><b>' + esc(s.n) + '</b><span>' + esc(s.u) + '</span></div>' +
+    '<button class="b alt" onclick="stations.splice(' + i + ',1);saveRadio();renderStations()">✕</button></div>').join('');
+}
+function addStation() {
+  const n = $('stName').value.trim(), u = $('stUrl').value.trim();
+  if (!n || !u) { log('Need a name and a stream URL.'); return; }
+  stations.push({ n, u }); saveRadio(); renderStations(); $('stName').value = ''; $('stUrl').value = '';
+}
+function dig(q) { $('rq').value = q; digSearch(); }
+async function digSearch() {
+  const t = $('rq').value.trim();
+  if (!t) return;
+  $('rlist').innerHTML = '<p class="muted">Digging…</p>';
+  const q = 'collection:georgeblood AND date:[1890-01-01 TO 1925-12-31] AND (' + t.replace(/[()]/g, ' ') + ')';
+  const url = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(q) +
+    '&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=date&sort[]=downloads+desc&rows=60&output=json';
+  try {
+    const docs = (await (await fetch(url)).json()).response.docs;
+    if (!docs.length) { $('rlist').innerHTML = '<p class="muted">Nothing found.</p>'; return; }
+    $('rlist').innerHTML = docs.map(x => {
+      const who = Array.isArray(x.creator) ? x.creator[0] : (x.creator || '');
+      const yr = (x.date || '').slice(0, 4);
+      const inCrate = crate.some(c => c.id === x.identifier);
+      return '<div class="item"><div class="t" onclick="previewRecord(\'' + esc(x.identifier) + '\')"><b>' + esc(x.title) + '</b><span>' + esc(who) + (yr ? ' · ' + yr : '') + '</span></div>' +
+        '<button class="b' + (inCrate ? ' alt' : '') + '" onclick="toggleCrate(\'' + esc(x.identifier) + '\',\'' + esc(x.title).replace(/'/g, '&#39;') + '\',\'' + esc(who).replace(/'/g, '&#39;') + '\',\'' + yr + '\',this)">' + (inCrate ? '✓' : '+') + '</button></div>';
+    }).join('');
+  } catch (e) { $('rlist').innerHTML = '<p class="muted">Could not reach archive.org.</p>'; }
+}
+async function previewRecord(id) {
+  log('Finding the MP3…');
+  try {
+    const m = await (await fetch('https://archive.org/metadata/' + id)).json();
+    const f = (m.files || []).find(f => /\.mp3$/i.test(f.name) && !/sample/i.test(f.name));
+    if (!f) { log('No MP3 in that item.'); return; }
+    await playUrl('https://archive.org/download/' + id + '/' + encodeURIComponent(f.name), (m.metadata && m.metadata.title) || id, 'mp3');
+  } catch (e) { log('Could not read that record.'); }
+}
+function toggleCrate(id, title, who, yr, btn) {
+  const i = crate.findIndex(c => c.id === id);
+  if (i >= 0) { crate.splice(i, 1); btn.textContent = '+'; btn.classList.remove('alt'); }
+  else { crate.push({ id, title, artist: who, year: yr }); btn.textContent = '✓'; btn.classList.add('alt'); }
+  saveRadio(); renderCrate();
+}
+function renderCrate() {
+  $('crateCount').textContent = crate.length ? crate.length + ' records in the crate' : 'The crate is empty — dig some records first.';
+  $('crate').innerHTML = crate.map((c, i) =>
+    '<div class="item"><div class="t" onclick="previewRecord(\'' + esc(c.id) + '\')"><b>' + esc(c.title) + '</b><span>' + esc(c.artist || '') + (c.year ? ' · ' + c.year : '') + '</span></div>' +
+    '<button class="b alt" onclick="crate.splice(' + i + ',1);saveRadio();renderCrate()">✕</button></div>').join('');
+}
+async function playStation() {
+  if (!crate.length) { log('The crate is empty.'); return; }
+  const ids = crate.map(c => c.id).join(',');
+  try { await sendStation(ids); log('Station on: shuffling ' + crate.length + ' records on the TV.'); }
+  catch (e) { log('Could not reach the Roku.'); }
+}
+async function copyCrate() {
+  const json = JSON.stringify(crate.map(c => ({ id: c.id, title: c.title, artist: c.artist, year: c.year })), null, 1);
+  try { await navigator.clipboard.writeText(json); log('Crate JSON copied (' + crate.length + ' records).'); }
+  catch (e) { log(json); }
+}
+renderStations(); renderCrate();
 </script>
 </body>
 </html>
