@@ -285,12 +285,11 @@ async function digSearch() {
   try {
     const docs = (await (await fetch(url)).json()).response.docs;
     if (!docs.length) { $('rlist').innerHTML = '<p class="muted">Nothing found.</p>'; return; }
-    $('rlist').innerHTML = docs.map(x => {
-      const who = Array.isArray(x.creator) ? x.creator[0] : (x.creator || '');
-      const yr = (x.date || '').slice(0, 4);
-      const inCrate = crate.some(c => c.id === x.identifier);
-      return '<div class="item"><div class="t" onclick="previewRecord(\'' + esc(x.identifier) + '\')"><b>' + esc(x.title) + '</b><span>' + esc(who) + (yr ? ' · ' + yr : '') + '</span></div>' +
-        '<button class="b' + (inCrate ? ' alt' : '') + '" onclick="toggleCrate(\'' + esc(x.identifier) + '\',\'' + esc(x.title).replace(/'/g, '&#39;') + '\',\'' + esc(who).replace(/'/g, '&#39;') + '\',\'' + yr + '\',this)">' + (inCrate ? '✓' : '+') + '</button></div>';
+    dug = docs.map(x => ({ id: x.identifier, title: x.title || x.identifier, artist: Array.isArray(x.creator) ? x.creator[0] : (x.creator || ''), year: (x.date || '').slice(0, 4) }));
+    $('rlist').innerHTML = dug.map((d, i) => {
+      const inCrate = crate.some(c => c.id === d.id);
+      return '<div class="item"><div class="t" onclick="previewRecord(dug[' + i + '].id)"><b>' + esc(d.title) + '</b><span>' + esc(d.artist) + (d.year ? ' · ' + d.year : '') + '</span></div>' +
+        '<button class="b' + (inCrate ? ' alt' : '') + '" onclick="toggleCrate(' + i + ', this)">' + (inCrate ? '✓' : '+') + '</button></div>';
     }).join('');
   } catch (e) { $('rlist').innerHTML = '<p class="muted">Could not reach archive.org.</p>'; }
 }
@@ -303,12 +302,14 @@ async function previewRecord(id) {
     await playUrl('https://archive.org/download/' + id + '/' + encodeURIComponent(f.name), (m.metadata && m.metadata.title) || id, 'mp3');
   } catch (e) { log('Could not read that record.'); }
 }
-function toggleCrate(id, title, who, yr, btn) {
-  const i = crate.findIndex(c => c.id === id);
+let dug = [];
+function toggleCrate(n, btn) {
+  const d = dug[n];
+  const i = crate.findIndex(c => c.id === d.id);
   if (i >= 0) { crate.splice(i, 1); btn.textContent = '+'; btn.classList.remove('alt'); }
-  else { crate.push({ id, title, artist: who, year: yr }); btn.textContent = '✓'; btn.classList.add('alt'); }
+  else { crate.push({ id: d.id, title: d.title, artist: d.artist, year: d.year }); btn.textContent = '✓'; btn.classList.add('alt'); }
   saveRadio(); renderCrate();
-  log((i >= 0 ? 'Out of the crate: ' : 'In the crate: ') + title + '  (' + crate.length + ' records)');
+  log((i >= 0 ? 'Out of the crate: ' : 'In the crate: ') + d.title + '  (' + crate.length + ' records)');
 }
 function renderCrate() {
   $('crateCount').textContent = crate.length ? crate.length + ' records in the crate' : 'The crate is empty — dig some records first.';
