@@ -57,11 +57,25 @@
     <button class='b' onclick='vaultPick("collection:serial_films","Serials")'>Serials</button>
     <button class='b' onclick='vaultPick("collection:classic_tv","Classic TV")'>Classic TV</button>
     <button class='b' onclick='vaultPick("collection:prelinger","Prelinger")'>Prelinger</button>
+    <button class='b' onclick='vaultPick("collection:(prelinger OR avgeeks OR publicaccess OR nuclearvault OR ephemera) AND mediatype:movies","Oddities")'>Oddities</button>
     <button class='b' onclick='vaultPick("mediatype:movies AND subject:(horror OR terror OR expressionism OR gothic) AND (language:(German OR French OR Italian OR Spanish OR Swedish OR Danish OR Russian OR Czech OR Japanese OR Mexican) OR subject:(German OR Weimar OR Mexican OR Italian OR French OR Swedish OR Danish OR Japanese)) AND date:[1890-01-01 TO 1960-12-31]","World horror")'>World horror</button>
     <button class='b' onclick='vaultPick("mediatype:movies AND (language:(Japanese OR Korean OR Chinese OR Cantonese OR Mandarin OR Thai OR Tagalog OR Hindi OR Indonesian) OR subject:(Japan OR Japanese OR kaidan OR yokai OR Korea OR Hong Kong OR Chinese OR Thai OR Filipino OR Bollywood)) AND subject:(horror OR ghost OR ghosts OR kaidan OR yokai OR supernatural OR terror)","Japan & Asia")'>Japan &amp; Asia</button>
     <button class='b' onclick='vaultPick("mediatype:movies AND (subject:(witchcraft OR occult OR occultism OR seance OR spiritualism OR alchemy OR demonology OR satan OR devil OR sorcery OR tarot OR necromancy OR haxan OR golem OR faust) OR title:(witch OR witchcraft OR occult OR seance OR haxan OR golem OR faust OR sorcerer OR demon OR devil))","The occult")'>The occult</button>
   </div>
   <div id='vlist' class='list'><p class='muted'>Pick a shelf or search. Tap a title to play it on the TV.</p></div>
+
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>The Weird Channel</h2>
+  <p class='muted'>The strangest things the Internet Archive holds, shuffled end to end on the TV: mental-hygiene films, industrial training reels, civil defence, public access, UFO lectures, outsider sermons, found footage. Nobody chose these on purpose.</p>
+  <div class='chips'>
+    <button class='b' onclick='weird("all")'>▶ All of it</button>
+    <button class='b' onclick='weird("hygiene")'>Mental hygiene</button>
+    <button class='b' onclick='weird("industrial")'>Industrial & training</button>
+    <button class='b' onclick='weird("civil")'>Civil defence & atom</button>
+    <button class='b' onclick='weird("access")'>Public access</button>
+    <button class='b' onclick='weird("fringe")'>UFOs & fringe</button>
+    <button class='b' onclick='weird("ads")'>Old adverts</button>
+    <button class='b' onclick='weird("home")'>Home movies</button>
+  </div>
   <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Search my Roku</h2>
   <p class='muted'>Not on the Archive? This opens the Roku's own search across every channel you have installed (Tubi, Pluto, Kanopy, the Roku Channel…).</p>
   <input id='rokuq' placeholder='e.g. occult, witchcraft, Häxan'>
@@ -193,6 +207,36 @@ async function rokuSearch() {
   try { await fetch(ecp + '/search/browse?keyword=' + encodeURIComponent(t) + '&type=movie', { method: 'POST', mode: 'no-cors' }); log('Searching the Roku for ' + t + '…'); }
   catch (e) { log('Roku search blocked by the browser.'); }
 }
+
+// ---- The Weird Channel: a shuffled batch of Archive oddities, played as a TV channel ----
+const WEIRD = {
+  hygiene:    'collection:(prelinger OR avgeeks OR mental_hygiene_films) AND subject:(hygiene OR etiquette OR dating OR manners OR posture OR "social guidance" OR delinquency)',
+  industrial: 'collection:(prelinger OR avgeeks OR industrialfilms OR ephemera) AND subject:(industrial OR training OR safety OR "sponsored film" OR sales OR manufacturing)',
+  civil:      'collection:(prelinger OR avgeeks OR nuclearvault OR civildefense) AND subject:("civil defense" OR atomic OR nuclear OR fallout OR "air raid" OR bomb)',
+  access:     'collection:(publicaccess OR community_media OR cable_access OR avgeeks) AND mediatype:movies',
+  fringe:     'mediatype:movies AND subject:(UFO OR UFOs OR "flying saucer" OR bigfoot OR cryptozoology OR psychic OR ESP OR "ancient astronauts" OR conspiracy) AND NOT collection:(television OR tv)',
+  ads:        'collection:(prelinger OR classic_tv_commercials OR avgeeks) AND subject:(commercial OR commercials OR advertising OR advertisement)',
+  home:       'collection:(prelinger_homemovies OR home_movies) AND mediatype:movies'
+};
+async function weird(kind) {
+  const kinds = kind === 'all' ? Object.keys(WEIRD) : [kind];
+  log('Digging through the strange shelves…');
+  let ids = [];
+  try {
+    for (const k of kinds) {
+      // a random page of each shelf, so the channel is never the same twice
+      const probe = await (await fetch('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(WEIRD[k]) + '&fl[]=identifier&rows=1&output=json')).json();
+      const total = probe.response.numFound || 0; if (!total) continue;
+      const rows = kinds.length > 1 ? 12 : 60, start = Math.max(0, Math.floor(Math.random() * Math.max(1, total - rows)));
+      const d = await (await fetch('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(WEIRD[k]) + '&fl[]=identifier&rows=' + rows + '&start=' + start + '&output=json')).json();
+      ids = ids.concat(d.response.docs.map(x => x.identifier));
+    }
+  } catch (e) { log('The Archive isn’t answering.'); return; }
+  if (!ids.length) { log('Nothing strange found tonight. Try another shelf.'); return; }
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  try { await sendStation(ids.slice(0, 60).join(','), true, 'The Weird Channel'); log('The Weird Channel is on: ' + ids.length + ' reels queued. The TV says what each one is.'); }
+  catch (e) { log('Could not reach the Roku.'); }
+}
 // ---- Internet Archive vault ----
 function vaultPick(q, label) { $('vq').value = ''; vaultQuery(q, label); }
 function vaultSearch() {
@@ -282,7 +326,7 @@ async function livePlay(i) {
     if (played && k >= 3) return;
   }
 }
-async function sendStation(ids) { await fetch('/station?ids=' + encodeURIComponent(ids)); }
+async function sendStation(ids, video, name) { await fetch('/station?ids=' + encodeURIComponent(ids) + (video ? '&v=1' : '') + '&n=' + encodeURIComponent(name || '')); }
 
 // ---- Petunia's Pirate Radio ----
 const DEFAULT_STATIONS = [

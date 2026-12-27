@@ -36,6 +36,9 @@
         if cmd.stop = true then
             stopVideo()
         else if cmd.station <> invalid then
+            m.stationVideo = (cmd.video = true)
+            m.stationName = "Petunia's Pirate Radio"
+            if cmd.name <> invalid and cmd.name <> "" then m.stationName = cmd.name
             startStation(cmd.station)
         else
             playUrl(cmd)
@@ -76,6 +79,7 @@
         m.station = CreateObject("roSGNode", "StationTask")
         m.station.observeField("progress", "onProgress")
         m.station.observeField("tracks", "onTracks")
+        m.station.video = (m.stationVideo = true)
         if m.crateUrl <> "" then m.station.ids = m.crateUrl else m.station.ids = pick.Join(",")
         m.station.control = "RUN"
     end sub
@@ -95,7 +99,7 @@
         for each t in tracks
             c = playlist.CreateChild("ContentNode")
             c.url = t.url
-            c.streamformat = "mp3"
+            c.streamformat = t.fmt
             c.title = t.title
             c.artist = t.artist
             c.releasedate = t.year
@@ -106,7 +110,7 @@
         m.video.visible = true
         m.label.visible = false
         m.sub.visible = false
-        m.console.visible = true
+        m.console.visible = (m.stationVideo <> true)
         m.now.visible = true
         m.video.setFocus(true)
         m.video.control = "play"
@@ -118,7 +122,7 @@
         if i < 0 then return
         c = m.video.content.getChild(i)
         if c = invalid then return
-        line = "Petunia's Pirate Radio  ♪  " + c.title
+        line = m.stationName + "  ♪  " + c.title
         if c.artist <> "" then line = line + "  —  " + c.artist
         if c.releasedate <> "" then line = line + "  (" + c.releasedate + ")"
         m.now.text = line

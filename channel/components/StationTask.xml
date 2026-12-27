@@ -2,6 +2,7 @@
 <component name="StationTask" extends="Task">
   <interface>
     <field id="ids" type="string"/>
+    <field id="video" type="boolean" value="false"/>
     <field id="progress" type="string"/>
     <field id="tracks" type="array"/>
   </interface>
@@ -67,12 +68,21 @@
         d = ParseJson(body)
         if d = invalid or d.files = invalid then return invalid
         best = invalid
-        for each f in d.files
-            nm = LCase(f.name)
-            if nm.Right(4) = ".mp3" and nm.Instr("sample") < 0 then
-                if best = invalid or (f.format <> invalid and f.format.Instr("VBR") >= 0 and best.format <> invalid and best.format.Instr("VBR") < 0) then best = f
-            end if
-        end for
+        if m.top.video then
+            for each f in d.files
+                nm = LCase(f.name)
+                if nm.Right(4) = ".mp4" or nm.Right(4) = ".m4v" then
+                    if best = invalid or (f.format <> invalid and LCase(f.format).Instr("h.264") >= 0 and (best.format = invalid or LCase(best.format).Instr("h.264") < 0)) then best = f
+                end if
+            end for
+        else
+            for each f in d.files
+                nm = LCase(f.name)
+                if nm.Right(4) = ".mp3" and nm.Instr("sample") < 0 then
+                    if best = invalid or (f.format <> invalid and f.format.Instr("VBR") >= 0 and best.format <> invalid and best.format.Instr("VBR") < 0) then best = f
+                end if
+            end for
+        end if
         if best = invalid then return invalid
         title = id
         artist = ""
@@ -84,7 +94,9 @@
             end if
             if d.metadata.date <> invalid then year = Left(d.metadata.date, 4)
         end if
-        return { url: "https://archive.org/download/" + id + "/" + http.Escape(best.name), title: title, artist: artist, year: year }
+        fmt = "mp3"
+        if m.top.video then fmt = "mp4"
+        return { url: "https://archive.org/download/" + id + "/" + http.Escape(best.name), title: title, artist: artist, year: year, fmt: fmt }
     end function
   ]]></script>
 </component>
