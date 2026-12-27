@@ -59,8 +59,13 @@
     <button class='b' onclick='vaultPick("collection:serial_films","Serials")'>Serials</button>
     <button class='b' onclick='vaultPick("collection:classic_tv","Classic TV")'>Classic TV</button>
     <button class='b' onclick='vaultPick("collection:prelinger","Prelinger")'>Prelinger</button>
+    <button class='b' onclick='vaultPick("mediatype:movies AND (subject:(witchcraft OR occult OR occultism OR seance OR spiritualism OR alchemy OR demonology OR satan OR devil OR sorcery OR tarot OR necromancy OR haxan OR golem OR faust) OR title:(witch OR witchcraft OR occult OR seance OR haxan OR golem OR faust OR sorcerer OR demon OR devil))","The occult")'>The occult</button>
   </div>
   <div id='vlist' class='list'><p class='muted'>Pick a shelf or search. Tap a title to play it on the TV.</p></div>
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Search my Roku</h2>
+  <p class='muted'>Not on the Archive? This opens the Roku's own search across every channel you have installed (Tubi, Pluto, Kanopy, the Roku Channel…).</p>
+  <input id='rokuq' placeholder='e.g. occult, witchcraft, Häxan'>
+  <button class='b alt' onclick='rokuSearch()'>Search on the TV</button>
 </section>
 
 <section id='live'>
@@ -210,6 +215,12 @@ async function key(k) {
   catch (e) { log('Could not reach the Roku.'); }
 }
 
+async function rokuSearch() {
+  const t = $('rokuq').value.trim(); if (!t) return;
+  if (!ip) { showTab('setup'); return; }
+  try { await lan(ecp() + '/search/browse?keyword=' + encodeURIComponent(t) + '&type=movie', { method: 'POST' }); log('Searching the Roku for ' + t + '…'); }
+  catch (e) { log('Could not reach the Roku.'); }
+}
 // ---- Internet Archive vault ----
 function vaultPick(q, label) { $('vq').value = ''; vaultQuery(q, label); }
 function vaultSearch() {
