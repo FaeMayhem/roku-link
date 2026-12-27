@@ -232,12 +232,23 @@ async function weird(kind) {
       ids = ids.concat(d.response.docs.map(x => x.identifier));
     }
   } catch (e) { log('The Archive isn’t answering.'); return; }
+  ids = ids.filter(id => !vaultHidden[id] && !VAULT_BLOCK.test(id.replace(/[-_]/g, ' ')));
   if (!ids.length) { log('Nothing strange found tonight. Try another shelf.'); return; }
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
   try { await sendStation(ids.slice(0, 60).join(','), true, 'The Weird Channel'); log('The Weird Channel is on: ' + ids.length + ' reels queued. The TV says what each one is.'); }
   catch (e) { log('Could not reach the Roku.'); }
 }
 // ---- Internet Archive vault ----
+// titles you never want to see: tap ✕ on a result (kept on this phone), plus a short list blocked for everyone
+let vaultDocs = [], vaultHidden = {};
+try { vaultHidden = JSON.parse(localStorage.getItem('hiddenVault')) || {}; } catch (e) {}
+const VAULT_BLOCK = /child molest|molester/i;
+function vaultHide(i) {
+  const x = vaultDocs[i]; vaultHidden[x.identifier] = x.title || 1;
+  try { localStorage.setItem('hiddenVault', JSON.stringify(vaultHidden)); } catch (e) {}
+  vaultDocs.splice(i, 1); const row = $('vlist').children[i]; if (row) row.remove();
+  log('Gone for good: ' + x.title);
+}
 function vaultPick(q, label) { $('vq').value = ''; vaultQuery(q, label); }
 function vaultSearch() {
   const t = $('vq').value.trim();
@@ -252,10 +263,12 @@ async function vaultQuery(q, label) {
     const d = await (await fetch(url)).json();
     const docs = d.response.docs;
     if (!docs.length) { $('vlist').innerHTML = '<p class="muted">Nothing found.</p>'; return; }
-    $('vlist').innerHTML = docs.map(x =>
-      '<div class="item" onclick="vaultPlay(\'' + esc(x.identifier) + '\',\'' + esc(x.title).replace(/'/g, '&#39;') + '\')">' +
-      '<img loading="lazy" src="https://archive.org/services/img/' + esc(x.identifier) + '" alt="">' +
-      '<div class="t"><b>' + esc(x.title) + '</b><span>' + esc(x.year || '') + '</span></div></div>').join('');
+    vaultDocs = docs.filter(x => !vaultHidden[x.identifier] && !VAULT_BLOCK.test(x.title || ''));
+    if (!vaultDocs.length) { $('vlist').innerHTML = '<p class="muted">Nothing left after your ✕ list.</p>'; return; }
+    $('vlist').innerHTML = vaultDocs.map((x, i) =>
+      '<div class="item"><img loading="lazy" src="https://archive.org/services/img/' + esc(x.identifier) + '" alt="" onclick="vaultPlay(vaultDocs[' + i + '].identifier, vaultDocs[' + i + '].title)">' +
+      '<div class="t" onclick="vaultPlay(vaultDocs[' + i + '].identifier, vaultDocs[' + i + '].title)"><b>' + esc(x.title) + '</b><span>' + esc(x.year || '') + '</span></div>' +
+      '<button class="b alt" title="Never show this again" onclick="vaultHide(' + i + ')">✕</button></div>').join('');
   } catch (e) { $('vlist').innerHTML = '<p class="muted">Could not reach archive.org.</p>'; }
 }
 async function vaultPlay(id, title) {
