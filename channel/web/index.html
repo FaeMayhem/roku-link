@@ -58,6 +58,7 @@
     <button class='b' onclick='vaultPick("collection:classic_tv","Classic TV")'>Classic TV</button>
     <button class='b' onclick='vaultPick("collection:prelinger","Prelinger")'>Prelinger</button>
     <button class='b' onclick='vaultPick("collection:(prelinger OR avgeeks OR publicaccess OR nuclearvault OR ephemera) AND mediatype:movies","Oddities")'>Oddities</button>
+    <button class='b' onclick='vaultPick("mediatype:movies AND (date:[1888-01-01 TO 1901-12-31] OR subject:(Victorian OR Dickens OR \"Sherlock Holmes\" OR \"Queen Victoria\"))","Victorian")'>Victorian</button>
     <button class='b' onclick='vaultPick("mediatype:movies AND subject:(horror OR terror OR expressionism OR gothic) AND (language:(German OR French OR Italian OR Spanish OR Swedish OR Danish OR Russian OR Czech OR Japanese OR Mexican) OR subject:(German OR Weimar OR Mexican OR Italian OR French OR Swedish OR Danish OR Japanese)) AND date:[1890-01-01 TO 1960-12-31]","World horror")'>World horror</button>
     <button class='b' onclick='vaultPick("mediatype:movies AND (language:(Japanese OR Korean OR Chinese OR Cantonese OR Mandarin OR Thai OR Tagalog OR Hindi OR Indonesian) OR subject:(Japan OR Japanese OR kaidan OR yokai OR Korea OR Hong Kong OR Chinese OR Thai OR Filipino OR Bollywood)) AND subject:(horror OR ghost OR ghosts OR kaidan OR yokai OR supernatural OR terror)","Japan & Asia")'>Japan &amp; Asia</button>
     <button class='b' onclick='vaultPick("mediatype:movies AND (subject:(witchcraft OR occult OR occultism OR seance OR spiritualism OR alchemy OR demonology OR satan OR devil OR sorcery OR tarot OR necromancy OR haxan OR golem OR faust) OR title:(witch OR witchcraft OR occult OR seance OR haxan OR golem OR faust OR sorcerer OR demon OR devil))","The occult")'>The occult</button>
@@ -67,14 +68,24 @@
   <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>The Weird Channel</h2>
   <p class='muted'>The strangest things the Internet Archive holds, shuffled end to end on the TV: mental-hygiene films, industrial training reels, civil defence, public access, UFO lectures, outsider sermons, found footage. Nobody chose these on purpose.</p>
   <div class='chips'>
-    <button class='b' onclick='weird("all")'>▶ All of it</button>
-    <button class='b' onclick='weird("hygiene")'>Mental hygiene</button>
-    <button class='b' onclick='weird("industrial")'>Industrial & training</button>
-    <button class='b' onclick='weird("civil")'>Civil defence & atom</button>
-    <button class='b' onclick='weird("access")'>Public access</button>
-    <button class='b' onclick='weird("fringe")'>UFOs & fringe</button>
-    <button class='b' onclick='weird("ads")'>Old adverts</button>
-    <button class='b' onclick='weird("home")'>Home movies</button>
+    <button class='b' onclick='station("weird","all","The Weird Channel")'>▶ All of it</button>
+    <button class='b' onclick='station("weird","hygiene","The Weird Channel · Mental hygiene")'>Mental hygiene</button>
+    <button class='b' onclick='station("weird","industrial","The Weird Channel · Industrial &amp; training")'>Industrial & training</button>
+    <button class='b' onclick='station("weird","civil","The Weird Channel · Civil defence &amp; atom")'>Civil defence & atom</button>
+    <button class='b' onclick='station("weird","access","The Weird Channel · Public access")'>Public access</button>
+    <button class='b' onclick='station("weird","fringe","The Weird Channel · UFOs &amp; fringe")'>UFOs & fringe</button>
+    <button class='b' onclick='station("weird","ads","The Weird Channel · Old adverts")'>Old adverts</button>
+    <button class='b' onclick='station("weird","home","The Weird Channel · Home movies")'>Home movies</button>
+  </div>
+
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>The Victorian Channel</h2>
+  <p class='muted'>The Victorians on film: the first reels ever shot (1890s–1901), Dickens and Holmes as the silents did them, gothic set in gaslight, and documentaries about the age. Shuffled end to end on the TV.</p>
+  <div class='chips'>
+    <button class='b' onclick='station("vic","all","The Victorian Channel")'>▶ All of it</button>
+    <button class='b' onclick='station("vic","actuality","The Victorian Channel · 1890s")'>Filmed in the 1890s</button>
+    <button class='b' onclick='station("vic","dickens","The Victorian Channel · Dickens &amp; Holmes")'>Dickens &amp; Holmes</button>
+    <button class='b' onclick='station("vic","gothic","The Victorian Channel · gaslight gothic")'>Gaslight gothic</button>
+    <button class='b' onclick='station("vic","docs","The Victorian Channel · documentaries")'>Documentaries</button>
   </div>
   <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Search my Roku</h2>
   <p class='muted'>Not on the Archive? This opens the Roku's own search across every channel you have installed (Tubi, Pluto, Kanopy, the Roku Channel…).</p>
@@ -236,6 +247,34 @@ async function weird(kind) {
   if (!ids.length) { log('Nothing strange found tonight. Try another shelf.'); return; }
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
   try { await sendStation(ids.slice(0, 60).join(','), true, 'The Weird Channel'); log('The Weird Channel is on: ' + ids.length + ' reels queued. The TV says what each one is.'); }
+  catch (e) { log('Could not reach the Roku.'); }
+}
+
+// ---- The Victorian Channel ----
+const VICTORIAN = {
+  actuality: 'mediatype:movies AND date:[1888-01-01 TO 1901-12-31] AND NOT subject:(cartoon OR animation)',
+  dickens:   'mediatype:movies AND date:[1900-01-01 TO 1935-12-31] AND (subject:(Dickens OR "Sherlock Holmes" OR Conan Doyle OR "Oliver Twist" OR Scrooge OR "Christmas Carol" OR Pickwick) OR title:(Dickens OR Holmes OR Twist OR Scrooge OR Copperfield OR Pickwick OR "Christmas Carol" OR "Great Expectations"))',
+  gothic:    'mediatype:movies AND date:[1900-01-01 TO 1935-12-31] AND (subject:(Jekyll OR Hyde OR "Dorian Gray" OR "Phantom of the Opera" OR "Jack the Ripper" OR Dracula OR Frankenstein OR gothic OR Victorian) OR title:(Jekyll OR "Dorian Gray" OR Phantom OR Ripper OR "Lodger"))',
+  docs:      'mediatype:movies AND subject:("Victorian era" OR Victorian OR "19th century" OR "Queen Victoria" OR Edwardian OR "Great Exhibition" OR "Crystal Palace") AND NOT subject:(cartoon)'
+};
+const STATIONS_SRC = { weird: WEIRD, vic: VICTORIAN };
+async function station(src, kind, name) {
+  const Q = STATIONS_SRC[src], kinds = kind === 'all' ? Object.keys(Q) : [kind];
+  log('Winding the reels…');
+  let ids = [];
+  try {
+    for (const k of kinds) {
+      const probe = await (await fetch('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(Q[k]) + '&fl[]=identifier&rows=1&output=json')).json();
+      const total = probe.response.numFound || 0; if (!total) continue;
+      const rows = kinds.length > 1 ? 15 : 60, start = Math.max(0, Math.floor(Math.random() * Math.max(1, total - rows)));
+      const d = await (await fetch('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(Q[k]) + '&fl[]=identifier&rows=' + rows + '&start=' + start + '&output=json')).json();
+      ids = ids.concat(d.response.docs.map(x => x.identifier));
+    }
+  } catch (e) { log('The Archive isn’t answering.'); return; }
+  ids = ids.filter(id => !vaultHidden[id] && !VAULT_BLOCK.test(id.replace(/[-_]/g, ' ')));
+  if (!ids.length) { log('Nothing found tonight. Try another shelf.'); return; }
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  try { await sendStation(ids.slice(0, 60).join(','), true, name); log(name + ' is on: ' + Math.min(60, ids.length) + ' reels queued. The TV says what each one is.'); }
   catch (e) { log('Could not reach the Roku.'); }
 }
 // ---- Internet Archive vault ----
