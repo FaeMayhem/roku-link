@@ -132,6 +132,14 @@
   <input id='stUrl' placeholder='…and its stream URL (.mp3/.aac)'>
   <button class='b alt' onclick='addStation()'>Add station</button>
 
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Sleep sounds</h2>
+  <div class='list'>
+    <div class='item'><div class='t' onclick='playUrl("https://purenature-mynoise.radioca.st/stream","Pure Nature","mp3")'><b>Pure Nature</b><span>myNoise — nature soundscapes</span></div></div>
+    <div class='item'><div class='t' onclick='playUrl("https://ice1.somafm.com/dronezone-128-mp3","Drone Zone","mp3")'><b>Drone Zone</b><span>SomaFM — slow, drifting ambient</span></div></div>
+    <div class='item'><div class='t' onclick='playUrl("https://ice1.somafm.com/deepspaceone-128-mp3","Deep Space One","mp3")'><b>Deep Space One</b><span>SomaFM — darker, spacier ambient</span></div></div>
+  </div>
+  <button class='b alt' onclick='stop()'>Stop</button>
+
   <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Dig for records</h2>
   <input id='rq' placeholder='Search 78s before 1926 (artist, song, "ragtime", "hawaiian"…)'>
   <button class='b' onclick='digSearch()'>Search</button>
