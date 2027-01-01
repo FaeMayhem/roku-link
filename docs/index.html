@@ -7,7 +7,7 @@
 <meta name='description' content='Ad-free phone-to-Roku streaming: Internet Archive films and cartoons, public live TV, or any stream URL.'>
 <style>
   :root { color-scheme: dark; }
-  body { font-family: system-ui, sans-serif; background:#141216; color:#eee; margin:0; max-width:560px; }
+  body { font-family: system-ui, sans-serif; background:#141216; color:#eee; margin:0; max-width:560px; padding-bottom:90px; }
   header { position:sticky; top:0; background:#141216; padding:12px 14px 0; z-index:2; border-bottom:1px solid #2a2630; }
   h1 { font-size:1.15rem; margin:0 0 8px; display:flex; justify-content:space-between; align-items:center; }
   h1 small { font-size:.75rem; color:#888; font-weight:normal; }
@@ -30,7 +30,9 @@
   #url .item .t span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-width:240px; margin:8px 0; }
   .pad button { margin:0; }
-  #log { position:sticky; bottom:0; font-family:monospace; font-size:.78rem; background:#0d0c10; padding:8px 14px; color:#9ad; white-space:pre-wrap; border-top:1px solid #2a2630; }
+  #bar { position:fixed; bottom:0; left:0; width:100%; max-width:560px; box-sizing:border-box; z-index:3; display:flex; gap:10px; align-items:center; background:#0d0c10; border-top:1px solid #2a2630; padding:8px 14px calc(8px + env(safe-area-inset-bottom)); }
+  #log { flex:1; min-width:0; max-height:3.9em; overflow:hidden; font-family:monospace; font-size:.78rem; color:#9ad; white-space:pre-wrap; overflow-wrap:anywhere; }
+  #bar button { flex:none; margin:0; padding:12px 18px; background:#a3313f; font-weight:600; }
   .muted { color:#888; font-size:.85rem; }
 </style>
 </head>
@@ -199,7 +201,7 @@
   <p class='muted'>Chrome will ask once whether this page may reach devices on your network — allow it. The first time, install the Roku Link channel on your Roku: see the <a href='https://github.com/FaeMayhem/roku-link#readme' style='color:#c9b7e8'>setup guide</a>.</p>
 </section>
 
-<div id='log'>Ready.</div>
+<div id='bar'><div id='log'>Ready.</div><button class='b' onclick='stop()'>■ Stop</button></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -253,6 +255,7 @@ async function playUrl(u, name, fmt) {
   } catch (e) { log('Could not reach the Roku. Same Wi-Fi? Is the channel installed?'); }
 }
 async function stop() {
+  if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
   try { await lan(chan() + '/stop'); log('Stopped.'); } catch (e) { log('Could not reach the Roku.'); }
 }
 async function key(k) {
