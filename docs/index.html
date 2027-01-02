@@ -80,7 +80,7 @@
   <h2>On screen while audio plays</h2>
   <div class='row pick' id='looks'><button class='b alt' data-look='mix'>Take turns</button><button class='b alt' data-look='fire'>Fireside</button><button class='b alt' data-look='dial'>Dial glow</button><button class='b alt' data-look='radio'>Radio</button></div>
   <h2>Visitors on those screens</h2>
-  <div class='row'><button class='b alt' onclick='callOn("cat")'>Call the cat</button><button class='b alt' onclick='callOn("ghost")'>Send a ghost</button><button class='b alt' id='guestBtn' onclick='guests()'>Visitors: on</button></div>
+  <div class='row'><button class='b alt' onclick='callOn("tommy")'>Call Tommy</button><button class='b alt' onclick='callOn("supper")'>Feed Tommy</button><button class='b alt' onclick='callOn("vesalius")'>Call Vesalius</button><button class='b alt' onclick='callOn("ghost")'>Send a ghost</button><button class='b alt' id='guestBtn' onclick='guests()'>Visitors: on</button></div>
   <h2>Pick up where you left off</h2>
   <div id='hrecent' class='list'></div>
   <h2>Favorites</h2>
@@ -100,7 +100,7 @@
 </section>
 
 <section id='play'>
-  <img src='game.jpg' alt='A parlor at night: Petunia’s ghost chases floating specimens while a tabby rides Gerald the robot vacuum' style='width:100%;border-radius:12px;display:block' loading='lazy'>
+  <img src='game.jpg' alt='A parlor at night: Petunia’s ghost chases floating specimens while Tommy the tabby rides Gerald the robot vacuum' style='width:100%;border-radius:12px;display:block' loading='lazy'>
   <h2>Mind the Gerald</h2>
   <p class='muted'>The specimens are loose. Catch them before Gerald the robot vacuum eats them, and keep off his floor. Ten a night, and the nights get quicker.</p>
   <div class='row'><button class='b' onclick='game("on")'>▶ Open on the TV</button><button class='b alt' onclick='game("off")'>Put it away</button></div>
@@ -745,14 +745,14 @@ async function sleepIn(m) { if (await tell('sleep', m)) log(m ? 'Stopping in ' +
 document.querySelectorAll('[data-look]').forEach(b => b.onclick = async () => { if (await tell('look', b.dataset.look)) log('On screen: ' + b.textContent); });
 // ---- visitors, cartoons and the game ----
 let guestsOn = true;
-async function newer(path, said) {
+async function newer(path, said, need) {
   if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return false; }
-  try { await awake(); if (await tooOld(15)) return false; await lan(chan() + path); if (said) log(said); peek(); return true; } catch (e) { return false; }
+  try { await awake(); if (await tooOld(need || 15)) return false; await lan(chan() + path); if (said) log(said); peek(); return true; } catch (e) { return false; }
 }
 async function callOn(w) {
   const s = await status();
   if (s && !/playing|buffering|paused/.test(s.state)) { log('They only turn up while radio or a book is playing.'); return; }
-  newer('/call?v=' + w, w === 'cat' ? 'The cat has heard you. Whether he comes is up to him.' : 'Somebody is on the way.');
+  newer('/call?v=' + w, w === 'ghost' ? 'Somebody is on the way.' : w === 'tommy' ? 'Tommy has heard you.' : w === 'supper' ? (s && s.look === 'fire' ? 'Supper for Tommy 2 Bites.' : 'His dish is by the fire. If nothing happens, switch to Fireside.') : 'Vesalius has heard you. He may take his time.', 16);
 }
 function guests() { newer('/guests?v=' + (guestsOn ? 'off' : 'on'), guestsOn ? 'No more visitors.' : 'Visitors welcome.'); }
 function game(v) { newer('/game?v=' + v, v === 'on' ? 'Look at the TV. Left and right choose your ghost.' : 'Put away.'); }
@@ -800,7 +800,7 @@ async function look() {
   $('sleepLeft').textContent = s && s.sleepat > s.t ? 'Stops in ' + Math.ceil((s.sleepat - s.t) / 60) + ' min' : '';
   document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', !!s && s.look === b.dataset.look));
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
-  if (s && !(+s.build >= 15)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cat, the cartoons and the game.';
+  if (s && !(+s.build >= 16)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for Tommy, Vesalius, the cartoons and the game.';
   if (s) peeking = setTimeout(look, 6000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });

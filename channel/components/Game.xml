@@ -31,11 +31,18 @@
             m.vacs.Push({ on: false, x: 0, dir: 1, nap: 0, faces: faces, mood: "ok", t: 0 })
         end for
         m.cat = { on: false, x: 0, dir: 1, t: 0, ride: -1, wait: 18 }
-        m.catWalk = { r: [], l: [] }
-        for each d in ["r", "l"]
-            for i = 0 to 7: m.catWalk[d].Push(pic("cat_" + d + Str(i).Trim() + ".png", 281, 180)): end for
+        m.both = []
+        for each who in ["cat", "ves"]
+            w = { r: [], l: [], sit: invalid }
+            for each d in ["r", "l"]
+                for i = 0 to 7: w[d].Push(pic(who + "_" + d + Str(i).Trim() + ".png", 281, 180)): end for
+            end for
+            w.sit = pic(who + "_up1.png", 281, 140)
+            m.both.Push(w)
         end for
-        m.catSit = pic("cat_up1.png", 281, 140)
+        m.catWalk = m.both[0]
+        m.catSit = m.both[0].sit
+        m.catName = "Tommy"
         m.faces = {}
         m.me = { x: 960, y: 500, dx: 0, dy: 0, mood: "normal", moodT: 0, safe: 0, t: 0 }
         m.lives = []
@@ -473,6 +480,12 @@
             c.wait = c.wait - dt
             if c.wait <= 0 then
                 c.on = true
+                n = Rnd(3)
+                if n < 3 then n = 1 else n = 2
+                m.catWalk = m.both[n - 1]
+                m.catSit = m.catWalk.sit
+                m.catName = "Tommy"
+                if n = 2 then m.catName = "Vesalius"
                 c.ride = -1
                 c.rode = false
                 c.t = 0
@@ -514,7 +527,7 @@
                     c.ride = i
                     c.rode = true
                     v.nap = 8
-                    say("The cat is riding Gerald. You're safe for now.")
+                    say(m.catName + " is riding Gerald. You're safe for now.")
                     exit for
                 end if
             end for
