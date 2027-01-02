@@ -46,6 +46,7 @@
   .star.on { color:#f2c35a; }
   .shelf { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; } .shelf button { all:unset; cursor:pointer; display:block; border-radius:12px; overflow:hidden; background:#221c2b; } .shelf button:focus-visible { outline:3px solid #e0a542; } .shelf button.on { outline:3px solid #e0a542; } .shelf img { width:100%; aspect-ratio:16/9; display:block; } .shelf b { display:block; padding:8px 10px 0; font-size:.98rem; } .shelf span { display:block; padding:2px 10px 10px; font-size:.82rem; color:#a79fb3; line-height:1.3; }
   #fState { margin:12px 0 4px; padding:12px 14px; border-radius:12px; background:#1f1a26; border:1px solid #4a3d5c; min-height:1.3em; } [data-fate] { background:#2f2938 !important; border:2px solid #6a3fb0 !important; } [data-fate]:active, [data-fate].on { background:#e0a542 !important; color:#1b1208 !important; border-color:#e0a542 !important; }
+  #fLay { scroll-margin-top:calc(115px * var(--z,1)); } #lCards { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:10px; margin-top:14px; } #lCards button { all:unset; cursor:pointer; display:block; border-radius:10px; padding:5px; background:#2a2333; font-size:.82rem; line-height:1.25; } #lCards button:focus-visible { outline:3px solid #fff; } #lCards button.on { background:#e0a542; color:#1b1208; } #lCards img { display:block; width:100%; aspect-ratio:3/5; border-radius:6px; margin-bottom:5px; } #lCards img.rev { transform:rotate(180deg); } #lBig { display:grid; grid-template-columns:minmax(110px,40%) 1fr; gap:12px; } #lays .b { padding:14px 16px; } textarea { width:100%; box-sizing:border-box; background:#1f1b25; color:#fff; border:1px solid #444; border-radius:10px; font:inherit; padding:12px; margin-bottom:10px; }
   #fChat { display:flex; flex-direction:column; gap:8px; } #fChat p { margin:0; } #fChat .me, #fChat .her { scroll-margin:120px 0 170px; padding:10px 13px; border-radius:14px; max-width:84%; white-space:pre-line; overflow-wrap:anywhere; } #fChat .me { align-self:flex-end; background:#4b3470; } #fChat .her { align-self:flex-start; background:#efe3c4; color:#2a1408; } #fChat .her small { display:block; color:#8d2434; margin-bottom:3px; } #fChat .care { background:#dfeee6; }
   header, section, #bar { zoom:var(--z,1); } #aa { flex:none; margin-left:12px; background:#2a2630; color:#fff; border:0; border-radius:10px; font-size:1rem; padding:10px 13px; } h1 small { margin-left:auto; } .shelf em { font-style:normal; color:#e0a542; }
   .roomy button.b, .roomy a.b { padding:16px 18px; } .roomy .row, .roomy .shelf { gap:16px; } .roomy .item { padding:16px 6px; } .roomy nav button { padding:14px 16px; } .roomy button.b { margin-bottom:12px; }
@@ -130,8 +131,22 @@
 
 <section id='fate'>
   <img id='fImg' alt='Madame Verdigris, a doll-faced fortune teller with piled-up blonde curls and a teal gown, in a wooden cabinet, with three tarot cards' style='width:100%;border-radius:12px;display:block;margin-bottom:12px'>
-  <div class='row' style='margin-top:0'><button class='b' data-fate='fortune'>My fortune</button><button class='b' data-fate='one'>One card</button><button class='b' data-fate='three'>Three cards</button><button class='b' data-fate='stars'>My stars</button></div>
+  <div class='row' style='margin-top:0'><button class='b' data-fate='fortune'>My fortune</button><button class='b' data-fate='one'>One card</button><button class='b' data-fate='three'>Three cards</button><button class='b' data-fate='stars'>My stars</button><button class='b alt' id='fAway'>Send her away</button></div>
   <p id='fState' role='status'>Tap one and watch the TV.</p>
+  <div id='fLay' class='card' style='display:none'><b id='lTitle'></b><p class='muted' id='lNow' role='status' style='margin:6px 0 10px'></p>
+    <div class='row' id='lBtns'><button class='b' data-turn='next' style='flex:1 1 100%;padding:18px'>Next card</button><button class='b alt' data-turn='back'>Back</button><button class='b alt' data-turn='all'>See them all</button><button class='b alt' data-turn='away'>Put them away</button></div>
+    <div id='lCards'></div></div>
+  <h2>Tarot spreads</h2>
+  <p class='muted'>She lays the cards out on the TV and reads them one at a time. Nothing moves on until you tap.</p>
+  <div id='lays' class='list'></div>
+  <details class='card' id='lOwn'><summary style='cursor:pointer'><b>Make your own spread</b></summary>
+    <label for='oName' class='muted' style='display:block;margin-top:12px'>What's it called, or what's the question?</label><input id='oName' maxlength='34' placeholder='Should I paint the hall?'>
+    <label for='oPos' class='muted'>What each card is for, one to a line (up to 12)</label><textarea id='oPos' rows='5' placeholder='Yes&#10;No&#10;What the cats think'></textarea>
+    <div class='row'><button class='b' id='oDeal'>Deal it</button><button class='b alt' id='oSave'>Save it to the list</button></div><p class='muted' id='oSay' role='status'></p></details>
+  <details class='card' id='lSet'><summary style='cursor:pointer'><b>How she reads</b></summary>
+    <p class='muted' id='s_revs' style='margin:12px 0 6px'>Upside-down cards, which have their own meanings</p><div class='row pick' role='group' aria-labelledby='s_revs'><button class='b alt' data-read='revs:on'>Use them</button><button class='b alt' data-read='revs:off'>Always upright</button></div>
+    <p class='muted' id='s_turns' style='margin:14px 0 6px'>Turning the cards in a spread</p><div class='row pick' role='group' aria-labelledby='s_turns'><button class='b alt' data-read='turns:off'>I'll tap for each one</button><button class='b alt' data-read='turns:on'>She turns them herself</button></div></details>
+  <h2>About you, and her voice</h2>
   <div class='row'><label for='fSign' class='muted'>Your sign</label><select id='fSign' style='width:auto;margin:0'><option value=''>Choose</option><option value='0'>Aries</option><option value='1'>Taurus</option><option value='2'>Gemini</option><option value='3'>Cancer</option><option value='4'>Leo</option><option value='5'>Virgo</option><option value='6'>Libra</option><option value='7'>Scorpio</option><option value='8'>Sagittarius</option><option value='9'>Capricorn</option><option value='10'>Aquarius</option><option value='11'>Pisces</option></select><button class='b alt' id='fVoice'>Her voice: on</button></div>
   <div id='fSound' style='display:none'><div class='row'><label for='fWho' class='muted'>Voice</label><select id='fWho' style='width:auto;max-width:60%;margin:0'></select></div>
     <div class='row pick' role='group' aria-label='How fast she talks'><button class='b alt' data-speed='normal'>Normal speed</button><button class='b alt' data-speed='slow'>Slow</button><button class='b alt' data-speed='slower'>Slower</button></div></div>
@@ -505,7 +520,7 @@ async function playUrl(u, name, fmt, x) {
     if (yt) { await lan(ecp() + '/launch/837?contentID=' + yt + '&mediaType=video', { method: 'POST' }); log("Sent to the Roku's YouTube channel: " + (name || yt)); return; }
     const q = '/play?u=' + encodeURIComponent(u) + '&f=' + (fmt || guessFormat(u)) + '&n=' + encodeURIComponent(name || '') +
       (x.audio ? '&a=1' : '') + (x.r ? '&r=' + x.r : '') + (viaScan && scanTv ? '&tv=1' : '');
-    await awake(); await lan(chan() + q);
+    await awake(); await aside(); await lan(chan() + q);
     log('Playing: ' + (name || u)); peek();
   } catch (e) { log('Could not reach the Roku. Same Wi-Fi? Is the channel installed?'); }
 }
@@ -730,7 +745,9 @@ async function livePlay(i) {
     if (played && k >= 3) return;
   }
 }
-async function sendStation(ids, video, name) { if (!ip) { showTab('setup'); throw 0; } await awake(); await lan(chan() + '/station?ids=' + encodeURIComponent(ids) + (video ? '&v=1' : '') + '&n=' + encodeURIComponent(name || '')); }
+// Madame Verdigris and the Game Room's menu step aside when there's something new to hear (older channels need telling)
+async function aside() { try { const s = await status(), g = s && s.game && JSON.parse(s.game); if (g && (g.id === 'oracle' || g.id === 'room')) { await lan(chan() + '/game?v=off'); await nap(300); } } catch (e) {} }
+async function sendStation(ids, video, name) { if (!ip) { showTab('setup'); throw 0; } await awake(); await aside(); await lan(chan() + '/station?ids=' + encodeURIComponent(ids) + (video ? '&v=1' : '') + '&n=' + encodeURIComponent(name || '')); }
 
 // ---- Petunia's Pirate Radio ----
 const DEFAULT_STATIONS = [
@@ -879,7 +896,7 @@ async function tell(what, v) {
 async function sleepIn(m) { if (await tell('sleep', m)) log(m ? 'Stopping in ' + m + ' minutes, even if your phone is off.' : 'Sleep timer off.'); }
 const onTv = s => { if (!s || !s.fx) return; document.querySelectorAll('[data-tube]').forEach(b => b.classList.toggle('on', (s.tv ? 'on' : 'off') === b.dataset.tube)); document.querySelectorAll('[data-fx]').forEach(b => b.classList.toggle('on', s.fx === b.dataset.fx)); };
 ['tube', 'fx'].forEach(w => document.querySelectorAll('[data-' + w + ']').forEach(b => b.onclick = async () => { if (await newer('/' + w + '?v=' + b.dataset[w], b.textContent + ' for anything you watch.', 18)) onTv(await status()); }));
-document.querySelectorAll('[data-look]').forEach(b => b.onclick = async () => { if (await tell('look', b.dataset.look)) log('On screen: ' + b.textContent); });
+document.querySelectorAll('[data-look]').forEach(b => b.onclick = async () => { await aside(); if (await tell('look', b.dataset.look)) log('On screen: ' + b.textContent); });
 // ---- visitors, cartoons and the game ----
 let guestsOn = true;
 async function newer(path, said, need) {
@@ -989,13 +1006,13 @@ let fRun = 0;
 const fTell = t => { $('fState').textContent = t; };
 // the button lights up while she's working on it; tapping another one changes her mind
 function fBegin(v) { document.querySelectorAll('[data-fate]').forEach(b => { const on = b.dataset.fate === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return ++fRun; }
-async function fSend(v, phase) {
+async function fSend(v, phase, need = 21) {
   const run = fRun; let s = null;
   fTell('Calling the TV…');
   if (!await here()) { fTell('Opening Roku Link on the TV. This takes about ten seconds…'); try { await launch(); } catch (e) { if (run === fRun) fTell($('log').textContent); return null; } }
   s = await status(); if (run !== fRun) return null;
   if (!s) { fTell('The TV didn’t answer. Is Roku Link open on it?'); return null; }
-  if (isOld(s, 21)) { fTell('She isn’t on your TV yet. It’s running build ' + (s.build || 'unknown') + ', and she needs 21 or later. Install the newest channel file, then open Roku Link on the TV again.'); return null; }
+  if (isOld(s, need)) { fTell((need > 21 ? 'The spreads aren’t' : 'She isn’t') + ' on your TV yet. It’s running build ' + (s.build || 'unknown') + ', and ' + (need > 21 ? 'they need ' : 'she needs ') + need + ' or later. Install the newest channel file, then open Roku Link on the TV again.'); return null; }
   let was = null; try { was = JSON.parse(s.game); } catch (e) {}
   const from = was && was.id === 'oracle' ? was.n : 1;
   try { await lan(chan() + '/oracle?v=' + encodeURIComponent(v)); } catch (e) { fTell('The TV stopped answering. Try once more.'); return null; }
@@ -1010,7 +1027,7 @@ async function fSend(v, phase) {
   return null;
 }
 const fTag = g => (g.cards || []).map(c => c.name + (c.rev ? ', upside down' : '')).join('  ·  ');
-function fHear(g) { fBegin(''); if (!g) return; fSounds(g); fSays('her', g.line, fTag(g)); fTalk.push({ role: 'assistant', content: g.line }); fTell('She’s answered. Tap another whenever you like.'); log('Madame Verdigris is on the TV.'); }
+function fHear(g) { fBegin(''); if (!g) return; fSounds(g); lShow(g); if (g.lay) { log('Madame Verdigris is on the TV.'); $('fLay').scrollIntoView({ block: 'start', behavior: ease.still ? 'auto' : 'smooth' }); fTell('The cards are down. Take your time.'); return; } fSays('her', g.line, fTag(g)); fTalk.push({ role: 'assistant', content: g.line }); fTell('She’s answered. Tap another whenever you like.'); log('Madame Verdigris is on the TV.'); }
 async function fDo(v, q) {
   if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
   if (v === 'stars' && fSign === '' && !born) { $('fSign').focus(); fTell('Choose your sign first, just below.'); return; }
@@ -1036,6 +1053,7 @@ async function fAskHer(q) {
     fSays('her care', 'This is the app talking, not Madame Verdigris. It hasn’t been sent to the TV.\n\nWhat you wrote matters, and you deserve a real person with you right now. In the US you can call or text 988, day or night. If you might act on it, call 911 or get to somebody near you.');
     return;
   }
+  for (const [k, w] of [['celtic', /celtic/], ['horseshoe', /horseshoe/], ['roads', /two roads|crossroads/], ['body', /anatomy lesson/], ['week', /week ahead|my week/], ['year', /year ahead|my year/], ['pair', /you and them/]]) if (w.test(q.toLowerCase())) return lDeal(k);
   if (/\b(tarot|three cards|read my cards|card reading|(a|my) reading)\b/i.test(q)) return fDo('three', q);
   if (/\b(horoscope|my stars|astrolog\w*)\b/i.test(q)) return fDo('stars', q);
   if (!fKey()) { fBegin(''); fBusy = true; try { const g = await fSend('ask:' + q); fTalk.push({ role: 'user', content: q }); fHear(g); } finally { fBusy = false; } return; }
@@ -1089,6 +1107,50 @@ function fSounds(g) {
 async function fTry(v) { fBegin(''); const g = await fSend(v); if (g) { fSounds(g); fVoice = true; $('fVoice').textContent = 'Her voice: on'; fTell('That’s how she sounds now.'); } }
 $('fWho').onchange = e => fTry('as:' + e.target.value);
 document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => fTry('speed:' + b.dataset.speed));
+$('fAway').onclick = async () => { fBegin(''); lShow(null); fTell(await newer('/game?v=off', '', 21) ? 'She’s gone. Anything that was playing is still playing.' : 'Could not reach the TV.'); };
+// ---- tarot spreads ----
+const LAYS = [['roads', 'Two Roads', 5, 'For choosing between two things'], ['cross', 'The Cross', 5, 'One problem, looked at from all sides'], ['pair', 'You and Them', 5, 'For any two people, or a person and a cat'], ['body', 'The Anatomy Lesson', 6, 'Head, tongue, heart, hands, guts and feet'], ['house', 'The House', 6, 'From the attic down to the tunnels'], ['horseshoe', 'The Horseshoe', 7, 'The old all-purpose one'], ['week', 'The Week Ahead', 7, 'A card for each day, starting today'], ['celtic', 'The Celtic Cross', 10, 'The famous one. Good for big questions'], ['year', 'The Year Ahead', 12, 'A card for each month, starting with this one']];
+let mine = load('spreads', []), lNow = null, lTick = 0, lBusy = false;
+function lList() {
+  const row = (k, n, c, t, x) => `<div class='item'><div class='t'><b>${esc(n)}</b><span>${c} card${c === 1 ? '' : 's'}${t ? '. ' + esc(t) : ''}</span></div>${x}<button class='b' data-lay='${esc(k)}' aria-label='Deal ${esc(n)}'>Deal</button></div>`;
+  $('lays').innerHTML = LAYS.map(l => row(...l, '')).join('') + mine.map((m, i) => row('own|' + [m.n, ...m.p].join('|'), m.n || 'Your own spread', m.p.length, 'Yours', `<button class='b alt' data-drop='${i}' aria-label='Remove ${esc(m.n)}'>✕</button>`)).join('');
+  $('lays').querySelectorAll('[data-lay]').forEach(b => b.onclick = () => lDeal(b.dataset.lay));
+  $('lays').querySelectorAll('[data-drop]').forEach(b => b.onclick = () => { mine.splice(+b.dataset.drop, 1); keepL('spreads', mine); lList(); });
+}
+async function lDeal(k) { if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; } window.scrollTo({ top: 0, behavior: ease.still ? 'auto' : 'smooth' }); fBegin(''); lShow(null); const g = await fSend('lay:' + k, '', 26); if (g) fHear(g); }
+function lMine() {
+  const clean = t => t.replace(/[|\n]/g, ' ').trim(), p = $('oPos').value.split('\n').map(clean).filter(Boolean).map(t => t.slice(0, 40)).slice(0, 12), n = clean($('oName').value).slice(0, 34);
+  if (!p.length) { $('oSay').textContent = 'Write at least one line, so she knows what a card is for.'; return null; }
+  $('oSay').textContent = ''; return { n: n || 'Your own spread', p };
+}
+$('oDeal').onclick = () => { const m = lMine(); if (m) lDeal('own|' + [m.n, ...m.p].join('|')); };
+$('oSave').onclick = () => { const m = lMine(); if (m) { mine = mine.filter(x => x.n !== m.n).concat(m); keepL('spreads', mine); lList(); $('oSay').textContent = 'Saved on this phone, at the bottom of the list.'; } };
+// the spread as it stands: what's turned over so far, and the one she's on
+let lSeen = -1, lSame = '';
+function lShow(g) {
+  clearTimeout(lTick); const l = g && g.lay; $('fLay').style.display = l ? '' : 'none'; lNow = l ? g : null; if (g) document.querySelectorAll('[data-read]').forEach(b => { const [k, v] = b.dataset.read.split(':'), on = g[k] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  if (!l) { lSame = ''; return; }
+  const c = g.cards, id = l.title + c.map(x => x.id).join(), end = l.i >= c.length;
+  if (id !== lSame) { lSame = id; lSeen = -1; } lSeen = Math.max(lSeen, Math.min(l.i, c.length - 1)); if (end) lSeen = c.length - 1;
+  const x = c[l.i], pic = x => `<img src='tarot/${x.id}.jpg' class='${x.rev ? 'rev' : ''}' alt='' loading='lazy'>`;
+  $('lTitle').textContent = l.title;
+  $('lNow').innerHTML = end ? esc(g.line) : `<span id='lBig'><span>${pic(x)}</span><span><b style='color:#f2c35a'>${l.i + 1} of ${c.length}. ${esc(x.place)}</b>${x.what ? '<br>' + esc(x.what) : ''}<br><br><b>${esc(x.name)}${x.rev ? ', upside down' : ''}</b><br>${esc(x.text)}</span></span>`;
+  $('lNow').querySelectorAll('img').forEach(i => i.style.cssText = 'width:100%;border-radius:8px;display:block' + (i.className ? ';transform:rotate(180deg)' : ''));
+  $('lCards').innerHTML = c.map((x, i) => { const up = i <= lSeen; return `<button data-card='${i}' class='${i === l.i ? 'on' : ''}' aria-label='${esc((i + 1) + ', ' + x.place + (up ? ', ' + x.name + (x.rev ? ', upside down' : '') : ', not turned over yet'))}'>${up ? pic(x) : "<img src='tarot/back.jpg' alt=''>"}${i + 1}. ${esc(x.place)}</button>`; }).join('');
+  $('lCards').querySelectorAll('button').forEach(b => b.onclick = () => lTurn('card:' + b.dataset.card));
+  const nx = document.querySelector('[data-turn=next]'); nx.style.display = end ? 'none' : ''; nx.textContent = l.i === c.length - 1 ? 'Last words' : 'Next card'; document.querySelector('[data-turn=back]').style.display = l.i > 0 ? '' : 'none'; document.querySelector('[data-turn=all]').style.display = end ? 'none' : '';
+  lTick = setTimeout(lLook, 3000);   // in case she's turning them herself, or somebody has the remote
+}
+async function lLook() { clearTimeout(lTick); if (!lNow || lBusy || document.hidden || !$('fate').classList.contains('on')) return; const n = lNow.n, g = await fInfo(); if (lBusy) return; if (g && g.n !== n) lShow(g); else if (!g && await here()) lShow(null); else lTick = setTimeout(lLook, 3000); }
+async function lTurn(v) {
+  if (lBusy) return; lBusy = true; clearTimeout(lTick); const from = lNow ? lNow.n : 0;
+  try { await lan(chan() + '/oracle?v=' + encodeURIComponent(v)); for (let i = 0; i < 8; i++) { await nap(i ? 400 : 200); const g = await fInfo(); if (g && g.n > from) { lShow(g); fTell(g.lay ? 'The cards are down. Take your time.' : 'Tap one and watch the TV.'); break; } } } catch (e) { fTell('The TV stopped answering. Try once more.'); }
+  lBusy = false; if (lNow) { clearTimeout(lTick); lTick = setTimeout(lLook, 3000); }
+}
+document.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => lTurn(b.dataset.turn));
+document.querySelectorAll('[data-read]').forEach(b => b.onclick = async () => { if (await newer('/oracle?v=' + b.dataset.read, '', 26)) { const [k] = b.dataset.read.split(':'); document.querySelectorAll(`[data-read^='${k}:']`).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); fTell('She’ll remember that.'); } else fTell('She isn’t listening. Open her on the TV first, with build 26 or later.'); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lLook(); });
+lList();
 // ---- a birth chart ----
 let born = load('born', null), bSpot = born ? born.spot : null;
 // clock time somewhere, on some date, to real time: ask what that zone's clock said and correct for it (twice, for the daylight-saving edges)
@@ -1124,7 +1186,7 @@ $('bSave').onclick = async () => {
 };
 $('bForget').onclick = async () => { try { localStorage.removeItem('born'); } catch (e) {} born = null; bSpot = null; $('bDate').value = $('bTime').value = $('bPlace').value = ''; $('bNone').checked = false; bShow(); $('bSay').textContent = await newer('/oracle?v=born:', '', 24) ? 'Forgotten, here and on the Roku.' : 'Forgotten here. Open Roku Link on the TV and tap it again to clear it there.'; };
 bShow();
-async function fMeet() { const g = await fInfo(); if (!g) return; fSounds(g); fVoice = g.voice !== false; $('fVoice').textContent = 'Her voice: ' + (fVoice ? 'on' : 'off'); if (fSign === '' && g.sign >= 0) { fSign = String(g.sign); $('fSign').value = fSign; } }
+async function fMeet() { const g = await fInfo(); if (!g) return; fSounds(g); lShow(g); fVoice = g.voice !== false; $('fVoice').textContent = 'Her voice: ' + (fVoice ? 'on' : 'off'); if (fSign === '' && g.sign >= 0) { fSign = String(g.sign); $('fSign').value = fSign; } }
 fShow();
 
 const SITE = 'https://petuniaspeculiarium.com/', SITE_RAW = 'https://raw.githubusercontent.com/FaeMayhem/petunias-peculiarium/main/';
@@ -1172,7 +1234,7 @@ async function look() {
   document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', !!s && s.look === b.dataset.look));
   onTv(s);
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
-  if (isOld(s, 24)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the fortune teller and the new games.';
+  if (isOld(s, 26)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the fortune teller, her tarot spreads and the new games.';
   if (s) peeking = setTimeout(look, 6000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
@@ -1222,7 +1284,7 @@ async function openBook(x) {
 }
 async function playBook(x, ch) {
   if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
-  try { await awake(); if (await tooOld()) return; await lan(chan() + '/book?id=' + encodeURIComponent(x.id) + '&n=' + encodeURIComponent(x.n) + (ch >= 0 ? '&ch=' + ch : '')); remember(x); log((ch >= 0 ? 'Chapter ' + (ch + 1) + ' of ' : 'Reading ') + x.n); peek(); }
+  try { await awake(); if (await tooOld()) return; await aside(); await lan(chan() + '/book?id=' + encodeURIComponent(x.id) + '&n=' + encodeURIComponent(x.n) + (ch >= 0 ? '&ch=' + ch : '')); remember(x); log((ch >= 0 ? 'Chapter ' + (ch + 1) + ' of ' : 'Reading ') + x.n); peek(); }
   catch (e) { log('Could not reach the Roku.'); }
 }
 

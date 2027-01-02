@@ -41,6 +41,7 @@ sub init()
     m.foot2 = writing(m.top, "", 960, 1030, 900, 27, "center", "0x8A7C66FF")
     m.cards = []
     m.drawn = []
+    m.lay = invalid
     m.kind = ""
     m.full = ""
     m.shown = 0.0
@@ -115,7 +116,10 @@ sub sfx(n as String)
 end sub
 
 sub hints()
-    if m.pick then
+    if m.lay <> invalid then
+        m.foot.text = "OK or Right  next card      Left  back      Up  see them all"
+        m.foot2.text = "Down  put them away"
+    else if m.pick then
         m.foot.text = "Left and right to find yours, then OK"
         m.foot2.text = ""
     else
@@ -146,6 +150,16 @@ sub speak(t as String, kind as String)
         if t.Len() > 170 then size = 36
         if t.Len() > 300 then size = 31
         if t.Len() > 420 then size = 27
+    else if kind = "lay" then
+        top = 650
+        tall = 280
+        size = 50
+        if t.Len() > 90 then size = 44
+        if t.Len() > 130 then size = 40
+    else if kind = "all" then
+        top = 800
+        tall = 140
+        size = 34
     else if kind = "sky" then
         top = 462
         tall = 480
@@ -184,9 +198,18 @@ end sub
 sub tellPhone()
     c = []
     for each d in m.drawn
-        c.Push({ name: d.name, rev: d.rev })
+        x = { name: d.name, rev: d.rev, id: d.id }
+        if d.place <> invalid then
+            x.place = d.place
+            x.what = d.what
+            x.text = meaning(d)
+        end if
+        c.Push(x)
     end for
     o = { id: "oracle", name: "Madame Verdigris", phase: m.mode, score: 0, best: 0, lives: 0, line: m.full, n: m.serial, kind: m.kind, cards: c, voice: m.loud, sign: m.sign, born: (m.chart <> invalid), voices: m.voice.voices, voicename: setting("voicename", ""), speed: setting("speed", "slow") }
+    o.revs = setting("revs", "on")
+    o.turns = setting("turns", "off")
+    if m.lay <> invalid then o.lay = { key: m.lay.key, title: m.lay.title, i: m.lay.i }
     if m.mode = "wait" or m.kind = "sky" then o.sky = skyWords()
     m.top.info = FormatJson(o)
     m.nap.control = "stop"
@@ -216,11 +239,20 @@ sub ponder(what as String, arg as String)
 end sub
 
 sub clearTable()
+    wipe()
+    m.cards = []
+    m.drawn = []
+    if m.lay <> invalid then
+        m.lay = invalid
+        m.nap.duration = 420
+        hints()
+    end if
+end sub
+
+sub wipe()
     while m.table.getChildCount() > 0
         m.table.removeChild(m.table.getChild(0))
     end while
-    m.cards = []
-    m.drawn = []
 end sub
 
 ' a birth: day number, seconds, latitude, longitude, whether the time's known. It never leaves this Roku.
@@ -239,6 +271,16 @@ sub onAsk()
     a = m.top.ask
     if a = "fortune" or a = "one" or a = "three" or a = "deal3" or a = "stars" then
         ponder(a, "")
+    else if a.Left(4) = "lay:" then
+        ponder("lay", a.Mid(4))
+    else if a = "next" or a = "back" or a = "all" or a = "away" then
+        turn(a)
+    else if a.Left(5) = "card:" then
+        if m.lay <> invalid then turnTo(Int(Val(a.Mid(5))))
+    else if a.Left(5) = "revs:" or a.Left(6) = "turns:" then
+        m.prefs.Write(a.Left(a.Instr(":")), a.Mid(a.Instr(":") + 1))
+        m.prefs.Flush()
+        tellPhone()
     else if a.Left(4) = "ask:" then
         ponder("ask", a.Mid(4))
     else if a.Left(4) = "say:" then
@@ -329,6 +371,13 @@ sub onKey()
         end if
         return
     end if
+    if m.lay <> invalid then
+        if k = "OK" or k = "play" or k = "right" then turn("next")
+        if k = "left" then turn("back")
+        if k = "up" then turn("all")
+        if k = "down" then turn("away")
+        return
+    end if
     if k = "OK" or k = "play" then
         ponder("fortune", "")
     else if k = "left" then
@@ -384,6 +433,8 @@ sub perform(what as String, arg as String)
     else if what = "three" then
         deal(3)
         speak(threeWords(), "cards")
+    else if what = "lay" then
+        layOut(arg)
     else if what = "deal3" then
         deal(3)
         m.mode = "wait"
@@ -419,8 +470,7 @@ function fresh(a as Object) as String
 end function
 
 ' ---- the cards ----
-sub deal(n as Integer)
-    clearTable()
+sub draw(n as Integer)
     got = {}
     for i = 0 to n - 1
         c = Rnd(78) - 1
@@ -430,7 +480,16 @@ sub deal(n as Integer)
         got[num(c)] = true
         w = m.words.cards[c]
         d = { id: c, name: w[0], up: w[1], down: w[2], lean: w[3], rev: (Rnd(3) = 1) }
+        if setting("revs", "on") = "off" then d.rev = false
         m.drawn.Push(d)
+    end for
+end sub
+
+sub deal(n as Integer)
+    clearTable()
+    draw(n)
+    for i = 0 to n - 1
+        d = m.drawn[i]
         cx = 1410
         if n = 3 then cx = 1410 + (i - 1) * 262
         g = m.table.CreateChild("Group")
@@ -464,6 +523,9 @@ function cardFace(parent as Object, d as Object) as Object
     l.vertAlign = "center"
     p = pict(f, "", 240, 400, 0, 0)
     p.loadSync = false
+    p.loadWidth = 300
+    p.loadHeight = 500
+    p.loadDisplayMode = "scaleToFit"
     p.uri = "https://faemayhem.github.io/roku-link/tarot/" + num(d.id) + ".jpg"
     return f
 end function
@@ -494,6 +556,260 @@ end function
 function threeWords() as String
     return "Behind you, " + called(m.drawn[0]) + ". " + meaning(m.drawn[0]) + Chr(10) + "Now, " + called(m.drawn[1]) + ". " + meaning(m.drawn[1]) + Chr(10) + "And ahead, " + called(m.drawn[2]) + ". " + meaning(m.drawn[2])
 end function
+
+' ---- the spreads: laid out together, then read one card at a time, and nobody's hurried ----
+' "celtic", or your own: "own|its name|first place|second place|..."
+sub layOut(arg as String)
+    clearTable()
+    L = { key: arg, title: "", at: [], i: -1, rest: 0, down: 0 }
+    where = []
+    if arg.Left(4) = "own|" then
+        a = arg.Split("|")
+        L.key = "own"
+        L.title = a[1].Left(34)
+        if L.title = "" then L.title = "Your own spread"
+        for i = 2 to a.Count() - 1
+            t = a[i].Trim().Left(40)
+            if t <> "" and where.Count() < 12 then where.Push([t, ""])
+        end for
+        if where.Count() = 0 then
+            speak("A spread needs at least one card, dear. Tell me what each one's for.", "talk")
+            return
+        end if
+        L.at = rowsOf(where.Count())
+    else
+        for each x in m.words.spreads
+            if x.key = arg then
+                L.title = x.name
+                L.at = x.at
+                for each q in x.places: where.Push(q): end for
+            end if
+        end for
+        if L.title = "" then
+            speak(spreadList(), "talk")
+            return
+        end if
+        if arg = "week" then where = days()
+        if arg = "year" then where = months()
+    end if
+    draw(where.Count())
+    for i = 0 to where.Count() - 1
+        m.drawn[i].place = where[i][0]
+        m.drawn[i].what = where[i][1]
+    end for
+    m.lay = L
+    m.nap.duration = 2400
+    hints()
+    title(L.title)
+    L.face = spots(L.at, 1020, 150, 780, 770, -1)
+    for each g in L.face: g.visible = false: end for
+    m.body.text = ""
+    m.kind = "lay"
+    m.mode = "laying"
+end sub
+
+function rowsOf(n as Integer) as Object
+    wide = 4
+    if n < 4 then wide = n
+    if n = 5 or n = 6 or n = 9 then wide = 3
+    if n = 4 then wide = 2
+    a = []
+    i = 0
+    y = 0.5
+    while i < n
+        k = n - i
+        if k > wide then k = wide
+        for q = 0 to k - 1
+            a.Push([(wide - k) / 2 + q + 0.5, y])
+        end for
+        i = i + k
+        y = y + 1
+    end while
+    return a
+end function
+
+function days() as Object
+    d = CreateObject("roDateTime")
+    d.ToLocalTime()
+    w = d.GetDayOfWeek()
+    n = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    a = []
+    for i = 0 to 6
+        t = ""
+        if i = 0 then t = "today"
+        if i = 1 then t = "tomorrow"
+        a.Push([n[(w + i) mod 7], t])
+    end for
+    return a
+end function
+
+function months() as Object
+    d = CreateObject("roDateTime")
+    d.ToLocalTime()
+    w = d.GetMonth() - 1
+    n = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    a = []
+    for i = 0 to 11
+        t = ""
+        if i = 0 then t = "this month"
+        a.Push([n[(w + i) mod 12], t])
+    end for
+    return a
+end function
+
+function spreadList() as String
+    t = ""
+    for each x in m.words.spreads
+        if t <> "" then t = t + ", "
+        t = t + x.name
+    end for
+    return "I know these: " + t + ". Choose one on your phone, or make up your own."
+end function
+
+sub title(t as String)
+    writing(m.table, t, 1020, 86, 780, 44, "center", "0x8D2434FF")
+end sub
+
+' every card of the spread in a box, face up as far as "seen" has got, each with its number
+function spots(at as Object, x0 as Dynamic, y0 as Dynamic, w as Dynamic, h as Dynamic, seen as Integer) as Object
+    l = 99.0
+    r = 0.0
+    t = 99.0
+    b = 0.0
+    for each q in at
+        half = 0.5
+        if q.Count() > 2 then half = 0.8
+        if q[0] - half < l then l = q[0] - half
+        if q[0] + half > r then r = q[0] + half
+        if q[1] - 0.5 < t then t = q[1] - 0.5
+        if q[1] + 0.5 > b then b = q[1] + 0.5
+    end for
+    ' a place is a little bigger than the card in it
+    k = w / ((r - l) * 272)
+    if h / ((b - t) * 430) < k then k = h / ((b - t) * 430)
+    if k > 0.72 then k = 0.72
+    out = []
+    for i = 0 to at.Count() - 1
+        q = at[i]
+        x = x0 + w / 2 + (q[0] - (l + r) / 2) * 272 * k
+        y = y0 + h / 2 + (q[1] - (t + b) / 2) * 430 * k
+        g = m.table.CreateChild("Group")
+        g.scaleRotateCenter = [120, 200]
+        g.scale = [k, k]
+        g.translation = [x - 120, y - 200]
+        if q.Count() > 2 then g.rotation = 1.5708
+        if i = seen then
+            e = g.CreateChild("Rectangle")
+            e.translation = [-16, -16]
+            e.width = 272
+            e.height = 432
+            e.color = "0xC2263AFF"
+        end if
+        if i <= seen then
+            cardFace(g, m.drawn[i])
+        else
+            pict(g, "o_cardback", 240, 400, 0, 0)
+        end if
+        e = g.CreateChild("Rectangle")
+        u = 30 / k
+        if u > 84 then u = 84
+        e.width = u * 1.15
+        e.height = u
+        e.color = "0x2A1408FF"
+        n = writing(g, num(i + 1), 0, 0, u * 1.15, 30, "center", "0xFFF3D0FF")
+        n.height = u
+        n.vertAlign = "center"
+        q = CreateObject("roSGNode", "Font")
+        q.uri = "font:BoldSystemFontFile"
+        q.size = Int(u * 0.72)
+        n.font = q
+        out.Push(g)
+    end for
+    return out
+end function
+
+' the reading of one card: the spread small on the left, this card big on the right, and what it means
+sub turnTo(i as Integer)
+    L = m.lay
+    if i < 0 then i = 0
+    if i >= m.drawn.Count() then
+        showAll()
+        return
+    end if
+    L.i = i
+    if i > L.down then L.down = i
+    wipe()
+    title(L.title)
+    spots(L.at, 1000, 146, 440, 420, i)
+    g = m.table.CreateChild("Group")
+    g.scaleRotateCenter = [0, 0]
+    g.scale = [1.05, 1.05]
+    g.translation = [1500, 146]
+    d = m.drawn[i]
+    cardFace(g, d)
+    t = num(i + 1) + ".  " + d.place
+    if d.what <> "" then t = t + ": " + d.what
+    size = 38
+    if t.Len() > 44 then size = 32
+    writing(m.table, t, 1010, 586, 800, size, "center", "0x8D2434FF")
+    t = d.place
+    if d.what <> "" then t = t + ": " + d.what
+    sfx("tap")
+    n = proper(called(d)) + ". " + meaning(d)
+    speak(n, "lay")
+    if m.loud then m.voice.say = t + ". " + n
+end sub
+
+sub showAll()
+    L = m.lay
+    L.i = m.drawn.Count()
+    wipe()
+    title(L.title)
+    spots(L.at, 1010, 146, 800, 640, 99)
+    speak(closing(), "all")
+end sub
+
+' what the whole table has in common
+function closing() as String
+    n = m.drawn.Count()
+    c = [0, 0, 0, 0, 0]
+    r = 0
+    for each d in m.drawn
+        k = 4
+        if d.id > 21 then k = (d.id - 22) \ 14
+        c[k] = c[k] + 1
+        if d.rev then r = r + 1
+    end for
+    w = m.words.close
+    if n > 2 then
+        if c[4] * 2 >= n then return w.majors
+        for k = 0 to 3
+            if c[k] * 2 >= n then return w.suit[k]
+        end for
+        if r * 5 >= n * 3 then return w.rev
+    end if
+    return fresh(w.mix)
+end function
+
+sub turn(a as String)
+    if m.lay = invalid then return
+    if a = "away" then
+        m.voice.say = ""
+        clearTable()
+        m.drawn = []
+        speak("All tidied away. Another, whenever you like.", "talk")
+    else if m.mode = "laying" then
+        ' in a hurry: the rest go down at once
+        for each g in m.lay.face: g.visible = true: end for
+        turnTo(0)
+    else if a = "next" then
+        if m.lay.i < m.drawn.Count() then turnTo(m.lay.i + 1)
+    else if a = "back" then
+        turnTo(m.lay.i - 1)
+    else if a = "all" then
+        showAll()
+    end if
+end sub
 
 ' ---- the stars ----
 function rightNow() as Object
@@ -648,7 +964,17 @@ sub answer(q as String)
             return
         end if
     end for
-    if hears(t, ["three cards", "tarot", "read my cards", "card reading", "a reading", "my reading", "spread"]) then
+    for each e in [["celtic", "celtic"], ["horseshoe", "horseshoe"], ["two roads", "roads"], ["crossroads", "roads"], ["anatomy", "body"], ["week ahead", "week"], ["my week", "week"], ["year ahead", "year"], ["my year", "year"], ["you and them", "pair"]]
+        if hears(t, [e[0]]) then
+            layOut(e[1])
+            return
+        end if
+    end for
+    if hears(t, ["spread"]) then
+        speak(spreadList(), "talk")
+        return
+    end if
+    if hears(t, ["three cards", "tarot", "read my cards", "card reading", "a reading", "my reading"]) then
         perform("three", "")
         return
     else if hears(t, ["a card", "one card", "pick a card", "another card"]) then
@@ -752,6 +1078,22 @@ sub onTick()
                 m.idle.Mark()
             end if
         end if
+    else if m.mode = "laying" then
+        if m.t mod 6 = 0 then
+            n = m.lay.down
+            if n < m.lay.face.Count() then
+                m.lay.face[n].visible = true
+                m.lay.down = n + 1
+                sfx("tap")
+            else
+                m.lay.rest = m.lay.rest + 1
+                if m.lay.rest > 4 then
+                    m.lay.rest = 0
+                    m.lay.down = 0
+                    turnTo(0)
+                end if
+            end if
+        end if
     else if m.mode = "think" then
         m.hold = m.hold - 1
         if m.hold <= 0 then
@@ -768,7 +1110,10 @@ sub onTick()
                 speak("I've lost my thread. Ask me again, dear.", "talk")
             end if
         end if
-    else if not m.pick and m.idle.TotalSeconds() > 75 and m.kind <> "care" then
+    else if m.lay <> invalid then
+        ' she only turns them herself if she's been asked to, and leaves time to finish listening
+        if setting("turns", "off") = "on" and m.lay.i < m.drawn.Count() and m.idle.TotalSeconds() > 5 + m.full.Len() \ 22 then turn("next")
+    else if not m.pick and m.idle.TotalSeconds() > 75 and m.kind <> "care" and (m.kind <> "cards" or m.idle.TotalSeconds() > 300) then
         clearTable()
         mutter(fresh(m.words.idle))
     end if

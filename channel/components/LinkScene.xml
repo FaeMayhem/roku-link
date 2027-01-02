@@ -105,7 +105,7 @@
             fullFrame()
             m.keepKey = ""
             m.stationVideo = (cmd.video = true)
-            if m.stationVideo then closeGame()
+            if m.stationVideo then closeGame() else stepAside()
             m.stationName = "Petunia's Pirate Radio"
             if cmd.name <> invalid and cmd.name <> "" then m.stationName = cmd.name
             startStation(cmd.station)
@@ -129,6 +129,7 @@
                 m.look = v
                 m.prefs.Write("look", v)
                 m.prefs.Flush()
+                stepAside()
                 if m.audio then showArt()
             end if
         else if what = "seek" then
@@ -401,6 +402,7 @@
     ' ---- audiobooks ----
     sub startBook(cmd as Object)
         keep(true)
+        stepAside()
         m.keepKey = ""
         m.stationOn = false
         m.reelOn = false
@@ -654,6 +656,11 @@
         m.now.text = line
     end sub
 
+    ' something new to listen to: a game stays up over it, but Madame Verdigris and the Game Room's menu make way for the fire
+    sub stepAside()
+        if m.game <> invalid and (m.roomOpen or m.lastGame = "oracle") then closeGame()
+    end sub
+
     ' a new film puts the game away; new music doesn't
     sub closeIfFilm(args as Object)
         if m.game = invalid then return
@@ -667,6 +674,7 @@
         m.stationOn = false
         m.reelOn = false
         closeIfFilm(args)
+        stepAside()
         m.chap = 0
         m.playUrlNow = args.u
         content = CreateObject("roSGNode", "ContentNode")
