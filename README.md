@@ -9,6 +9,10 @@ Roku doesn't speak Google Cast, and Pixels don't speak Miracast, so the usual "c
 - **Vault** — public-domain films, classic cartoons, serials and old TV from the Internet Archive, browsable by shelf or search
 - **Live TV** — the public iptv-org channel lists (classic, movies, animation, kids, news, by country…)
 - **URL** — any direct stream link: `.m3u8`, `.mp4`, `.mp3`, Internet Archive downloads
+- **Books** — free LibriVox audiobooks and old radio dramas, chapter by chapter; the Roku keeps your place
+- **Scanner** — random finds: numbers stations, world radio, TV from elsewhere, strange films and recordings
+- **Web** — open sites like webshare.tv in the Android app and send their video to the TV
+- **Home** — favorites, now playing, a sleep timer, and the screen shown while audio plays (fireside, dial glow, radio)
 - **Remote** — basic Roku remote keys
 
 **A note on the live stations:** they're real broadcasters and nobody here controls what they play. Records and radio dramas from the 1900s–1940s can carry the racism and other prejudices of their time. Petunia's Pirate Radio is hand-curated; the station list is not.
@@ -24,6 +28,14 @@ It can't play DRM services (Netflix, Max, Disney+…). Nothing can, except their
 | Can launch the channel itself | yes | no |
 
 Both are the same page. Start with the hosted one; if your browser refuses to let it reach the Roku, use the one the Roku serves.
+
+---
+
+## The Android app (optional)
+
+Download [`roku-link.apk`](https://github.com/FaeMayhem/roku-link/releases/latest/download/roku-link.apk) on your phone and open it. Android will ask you to allow installs from your browser. The app shows the same page, plus a mini browser: start a video on a site and tap **Play on TV**. Locked (DRM) services won't work. GitHub builds it from the `android/` folder.
+
+To move your favorites from Chrome into the app, use **Setup → Share my lists → Make a link** in Chrome, then paste the link into Setup in the app.
 
 ---
 

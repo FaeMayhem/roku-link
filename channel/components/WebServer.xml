@@ -80,11 +80,17 @@
         if path = "/" or path = "/index.html" then
             respond(sock, "200 OK", "text/html; charset=utf-8", m.html)
         else if path = "/play" and query.u <> invalid then
-            m.top.command = { u: query.u, f: query.f, n: query.n, stop: false }
+            m.top.command = { u: query.u, f: query.f, n: query.n, r: query.r, a: query.a, ref: query.ref, ua: query.ua, stop: false }
             respond(sock, "200 OK", "text/plain", "playing")
         else if path = "/station" and query.ids <> invalid then
             m.top.command = { station: query.ids, video: (query.v = "1"), name: query.n, stop: false }
             respond(sock, "200 OK", "text/plain", "station")
+        else if path = "/book" and query.id <> invalid then
+            m.top.command = { book: query.id, ch: query.ch, n: query.n, stop: false }
+            respond(sock, "200 OK", "text/plain", "book")
+        else if (path = "/sleep" or path = "/look" or path = "/seek" or path = "/skip") and query.v <> invalid then
+            m.top.command = { act: path.Mid(1), v: query.v, stop: false }
+            respond(sock, "200 OK", "text/plain", "ok")
         else if path = "/stop" then
             m.top.command = { stop: true }
             respond(sock, "200 OK", "text/plain", "stopped")
@@ -112,7 +118,7 @@
         total = hb.Count()
         sent = 0
         tries = 0
-        while sent < total and tries < 400
+        while sent < total and tries < 2000
             n = sock.Send(hb, sent, total - sent)
             if n > 0 then
                 sent = sent + n

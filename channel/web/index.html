@@ -4,14 +4,17 @@
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 <title>Roku Link</title>
+<meta name='description' content='Ad-free phone-to-Roku streaming: Internet Archive films and cartoons, public live TV, or any stream URL.'>
+<link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#141216'><link rel='icon' href='icon-192.png'><link rel='apple-touch-icon' href='icon-192.png'>
 <style>
   :root { color-scheme: dark; }
-  body { font-family: system-ui, sans-serif; background:#141216; color:#eee; margin:0; max-width:560px; }
+  body { font-family: system-ui, sans-serif; background:#141216; color:#eee; margin:0; max-width:560px; padding-bottom:90px; }
   header { position:sticky; top:0; background:#141216; padding:12px 14px 0; z-index:2; border-bottom:1px solid #2a2630; }
   h1 { font-size:1.15rem; margin:0 0 8px; display:flex; justify-content:space-between; align-items:center; }
   h1 small { font-size:.75rem; color:#888; font-weight:normal; }
-  nav { display:flex; gap:4px; }
-  nav button { flex:1; background:none; color:#aaa; border:0; border-bottom:3px solid transparent; padding:10px 4px; font-size:.95rem; }
+  nav { display:flex; gap:2px; overflow-x:auto; scrollbar-width:none; margin:0 -14px; padding:0 10px; }
+  nav::-webkit-scrollbar { display:none; }
+  nav button { flex:none; white-space:nowrap; background:none; color:#aaa; border:0; border-bottom:3px solid transparent; padding:10px 11px; font-size:.95rem; }
   nav button.on { color:#fff; border-color:#8a5cd8; }
   section { display:none; padding:14px; }
   section.on { display:block; }
@@ -26,25 +29,97 @@
   .item .t { flex:1; min-width:0; }
   .item .t b { display:block; font-weight:600; font-size:.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .item .t span { font-size:.78rem; color:#999; }
+  #url .item .t span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-width:240px; margin:8px 0; }
   .pad button { margin:0; }
-  #log { position:sticky; bottom:0; font-family:monospace; font-size:.78rem; background:#0d0c10; padding:8px 14px; color:#9ad; white-space:pre-wrap; border-top:1px solid #2a2630; }
+  #bar { position:fixed; bottom:0; left:0; width:100%; max-width:560px; box-sizing:border-box; z-index:3; display:flex; gap:10px; align-items:center; background:#0d0c10; border-top:1px solid #2a2630; padding:8px 14px calc(8px + env(safe-area-inset-bottom)); }
+  #log { flex:1; min-width:0; max-height:3.9em; overflow:hidden; font-family:monospace; font-size:.78rem; color:#9ad; white-space:pre-wrap; overflow-wrap:anywhere; }
+  #bar button { flex:none; margin:0; padding:12px 18px; background:#a3313f; font-weight:600; }
+  h2 { font-size:1rem; margin:20px 0 8px; color:#c9b7e8; }
+  .card { background:#1f1a26; border:1px solid #33293f; border-radius:12px; padding:14px; margin-bottom:12px; }
+  .card b { font-size:1.05rem; overflow-wrap:anywhere; }
+  .card .track { height:6px; border-radius:3px; background:#3a3146; margin:10px 0 4px; overflow:hidden; } .card .track i { display:block; height:100%; width:0; background:#e0a542; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; align-items:center; } .row .b { margin:0; }
+  .pick button.on { background:#e0a542; color:#1b1208; }
+  .item .b { flex:none; margin:0; padding:10px 12px; }
+  .star.on { color:#f2c35a; }
+  .scanwin { text-align:center; padding:22px 14px; } .scanwin .from { color:#e0a542; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; }
+  button:focus-visible, .t:focus-visible, input:focus-visible { outline:2px solid #e0a542; outline-offset:2px; }
+  a.b { display:inline-block; padding:11px 14px; border-radius:8px; background:#6a3fb0; color:#fff; text-decoration:none; }
   .muted { color:#888; font-size:.85rem; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Roku Link <small>served by your Roku</small></h1>
+  <h1>Roku Link <small id='ipTag'>no Roku set</small></h1>
   <nav>
-    <button data-tab='vault' class='on'>Vault</button>
+    <button data-tab='hub' class='on'>Home</button>
+    <button data-tab='scan'>Scanner</button>
+    <button data-tab='vault'>Vault</button>
     <button data-tab='live'>Live TV</button>
+    <button data-tab='books'>Books</button>
     <button data-tab='radio'>Radio</button>
     <button data-tab='url'>URL</button>
+    <button data-tab='web'>Web</button>
     <button data-tab='remote'>Remote</button>
+    <button data-tab='setup'>Setup</button>
   </nav>
 </header>
 
-<section id='vault' class='on'>
+<section id='hub' class='on'>
+  <div class='card' id='nowCard'>
+    <b id='npTitle'>Nothing playing</b><div class='muted' id='npSub'>Pick something from any tab.</div>
+    <div id='npMore' style='display:none'><div class='track'><i id='npBar'></i></div><div class='muted' id='npTime'></div>
+      <div class='row'><button class='b alt' id='npPrev' onclick='tell("skip",-1)' aria-label='Previous'>⏮</button><button class='b alt' onclick='tell("seek",-30)'>−30s</button><button class='b alt' onclick='key("Play")'>⏯</button><button class='b alt' onclick='tell("seek",30)'>+30s</button><button class='b alt' id='npNext' onclick='tell("skip",1)' aria-label='Next'>⏭</button></div></div>
+  </div>
+  <h2>Sleep timer</h2>
+  <div class='row'><button class='b alt' onclick='sleepIn(15)'>15 min</button><button class='b alt' onclick='sleepIn(30)'>30</button><button class='b alt' onclick='sleepIn(60)'>60</button><button class='b alt' onclick='sleepIn(90)'>90</button><button class='b alt' onclick='sleepIn(0)'>Off</button><span class='muted' id='sleepLeft'></span></div>
+  <h2>On screen while audio plays</h2>
+  <div class='row pick' id='looks'><button class='b alt' data-look='mix'>Take turns</button><button class='b alt' data-look='fire'>Fireside</button><button class='b alt' data-look='dial'>Dial glow</button><button class='b alt' data-look='radio'>Radio</button></div>
+  <h2>Pick up where you left off</h2>
+  <div id='hrecent' class='list'></div>
+  <h2>Favorites</h2>
+  <div id='hfavs' class='list'></div>
+  <h2>Add your own</h2>
+  <input id='an' placeholder='Name'>
+  <input id='au' placeholder='Address: a stream, a website, or a YouTube link' inputmode='url'>
+  <select id='ak'><option value=''>Work it out for me</option><option value='audio'>Radio or audio</option><option value='video'>Video or live TV</option><option value='site'>A website</option></select>
+  <button class='b' onclick='addOwn()'>Add to favorites</button>
+</section>
+
+<section id='scan'>
+  <div class='card scanwin'><div class='from' id='sFrom'>The scanner</div><b id='sTitle'>Nobody knows what's out there.</b><div class='muted' id='sSub' style='margin-top:6px'>Choose some bands, then scan.</div>
+    <div class='row' id='sBtns' style='justify-content:center;display:none'></div></div>
+  <button class='b' onclick='scanStop();scanOnce()'>Scan</button>
+  <button class='b alt' id='surfBtn' onclick='surf()'>Surf on the TV</button>
+  <p class='muted'>Surf plays each find on the TV for 40 seconds, then moves on. It runs while this page is open on your phone.</p>
+  <h2>Bands</h2>
+  <div class='row pick' id='bands'></div>
+  <p class='muted'>These are strangers' uploads and broadcasts from everywhere, and nobody here has checked them. Old or odd material can be offensive.</p>
+  <h2>Found earlier</h2>
+  <div id='slog' class='list'></div>
+</section>
+
+<section id='books'>
+  <input id='bq' placeholder='Search audiobooks: title, author or subject' onkeydown='if(event.key=="Enter")bookSearch()'>
+  <button class='b' onclick='bookSearch()'>Search</button>
+  <button class='b alt' onclick='bookLucky()'>Surprise me</button>
+  <select id='blang' aria-label='Language'><option value='English'>In English</option><option value=''>Any language</option></select>
+  <div class='chips' id='bchips'></div>
+  <p class='muted'>Free public-domain books read by LibriVox volunteers, plus old radio dramas. Books of their time can carry the prejudices of their time.</p>
+  <div id='bopen'></div>
+  <div id='blist' class='list'></div>
+</section>
+
+<section id='web'>
+  <input id='wa' placeholder='webshare.tv, or any address' inputmode='url' onkeydown='if(event.key=="Enter")openSite($("wa").value)'>
+  <button class='b' onclick='openSite($("wa").value)'>Open</button>
+  <div class='card' id='getApp'><b>Play websites on the TV</b><p class='muted'>That part needs the Roku Link app for Android. It opens a site inside itself, spots the video, and sends it to the Roku. From here, sites just open in a new tab.</p><a class='b' id='apkLink' href='https://github.com/FaeMayhem/roku-link/releases/latest/download/roku-link.apk'>Download the app</a></div>
+  <p class='muted' id='webHow' style='display:none'>Start a video on the site, then tap <b>Play on TV</b> at the bottom. Netflix, Max and other locked services won't work.</p>
+  <div id='wlist' class='list'></div>
+</section>
+
+<section id='vault'>
   <input id='vq' placeholder='Search the Internet Archive (films, cartoons, serials…)'>
   <button class='b' onclick='vaultSearch()'>Search</button>
   <div class='chips'>
@@ -128,6 +203,17 @@
   <input id='stUrl' placeholder='…and its stream URL (.mp3/.aac)'>
   <button class='b alt' onclick='addStation()'>Add station</button>
 
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Sleep sounds</h2>
+  <div class='list'>
+    <div class='item'><div class='t' onclick='playUrl("https://boxradio-edge-00.streamafrica.net/rain","Rain &amp; Thunderstorms","mp3")'><b>Rain &amp; Thunderstorms</b><span>Box Radio — rain and thunder</span></div><span class='starhere' data-u='https://boxradio-edge-00.streamafrica.net/rain' data-n='Rain &amp; Thunderstorms'></span></div>
+    <div class='item'><div class='t' onclick='playUrl("https://stream.willstare.com:8850/;","Sleepscapes Rain","mp3")'><b>Sleepscapes Rain</b><span>Willstare — rain with some thunder</span></div><span class='starhere' data-u='https://stream.willstare.com:8850/;' data-n='Sleepscapes Rain'></span></div>
+    <div class='item'><div class='t' onclick='playUrl("https://maggie.torontocast.com:2020/stream/natureradiorain","Nature Radio Rain","mp3")'><b>Nature Radio Rain</b><span>Radio Suite Network — rain</span></div><span class='starhere' data-u='https://maggie.torontocast.com:2020/stream/natureradiorain' data-n='Nature Radio Rain'></span></div>
+    <div class='item'><div class='t' onclick='playUrl("https://purenature-mynoise.radioca.st/stream","Pure Nature","mp3")'><b>Pure Nature</b><span>myNoise — nature soundscapes</span></div><span class='starhere' data-u='https://purenature-mynoise.radioca.st/stream' data-n='Pure Nature'></span></div>
+    <div class='item'><div class='t' onclick='playUrl("https://ice1.somafm.com/dronezone-128-mp3","Drone Zone","mp3")'><b>Drone Zone</b><span>SomaFM — slow, drifting ambient</span></div><span class='starhere' data-u='https://ice1.somafm.com/dronezone-128-mp3' data-n='Drone Zone'></span></div>
+    <div class='item'><div class='t' onclick='playUrl("https://ice1.somafm.com/deepspaceone-128-mp3","Deep Space One","mp3")'><b>Deep Space One</b><span>SomaFM — darker, spacier ambient</span></div><span class='starhere' data-u='https://ice1.somafm.com/deepspaceone-128-mp3' data-n='Deep Space One'></span></div>
+  </div>
+  <button class='b alt' onclick='stop()'>Stop</button>
+
   <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Dig for records</h2>
   <input id='rq' placeholder='Search 78s before 1926 (artist, song, "ragtime", "hawaiian"…)'>
   <button class='b' onclick='digSearch()'>Search</button>
@@ -153,8 +239,15 @@
 <section id='url'>
   <input id='u' placeholder='Paste a stream URL (.m3u8, .mp4, .mp3…)'>
   <input id='n' placeholder='Name (optional)'>
-  <button class='b' onclick='playUrl($("u").value, $("n").value)'>Play on Roku</button>
+  <select id='uk' aria-label='Kind'><option value=''>Work it out for me</option><option value='audio'>Radio or audio</option><option value='video'>Video or live TV</option></select>
+  <button class='b' onclick='playTyped()'>Play on Roku</button>
   <button class='b alt' onclick='stop()'>Stop</button>
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Saved</h2>
+  <div id='usaved' class='list'></div>
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Recent</h2>
+  <div id='urecent' class='list'></div>
+  <button class='b alt' id='uclear' onclick='clearRecent()'>Clear recent</button>
+  <p class='muted'>Tap one to play it. ☆ saves it, ✎ renames it, ✕ removes it. Kept in this browser on this phone.</p>
 </section>
 
 <section id='remote'>
@@ -171,12 +264,47 @@
   <button class='b alt' onclick="key('Home')">Home</button>
 </section>
 
-<div id='log'>Ready.</div>
+<section id='setup'>
+  <p class='muted'>Your Roku's IP address (on the TV: Settings → Network → About).</p>
+  <input id='ip' placeholder='192.168.1.xx' inputmode='decimal'>
+  <button class='b' onclick='saveIp()'>Save</button>
+  <button class='b alt' onclick='launch()'>Open Roku Link on the TV</button>
+  <p class='muted'>Chrome will ask once whether this page may reach devices on your network — allow it. The first time, install the Roku Link channel on your Roku: see the <a href='https://github.com/FaeMayhem/roku-link#readme' style='color:#c9b7e8'>setup guide</a>.</p>
+  <button class='b alt' id='findBtn' style='display:none' onclick='findRoku()'>Find my Roku</button>
+  <h2>Share my lists</h2>
+  <p class='muted'>Copies your favorites, stations, saved streams and crate to another phone, a computer, or from Chrome into the app. Open the link there, or paste it below. Anyone with the link can see those lists.</p>
+  <button class='b' onclick='shareLists()'>Make a link</button>
+  <input id='inl' placeholder='Paste a lists link here'>
+  <button class='b alt' onclick='takeLists($("inl").value)'>Add these lists</button>
+</section>
+
+<div id='bar'><div id='log'>Ready.</div><button class='b' onclick='stop()'>■ Stop</button></div>
 
 <script>
 const $ = id => document.getElementById(id);
 const log = m => { $('log').textContent = m; };
-const ecp = 'http://' + location.hostname + ':8060';
+let ip = '';
+const APP = window.RokuApp || null;                      // set when this page runs inside the Android app
+const ONROKU = location.port === '8765';                 // set when the Roku itself serves this page
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const keepL = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+try { ip = localStorage.getItem('rokuIp') || ''; } catch (e) {}
+if (ONROKU) ip = location.hostname;
+function ecp() { return 'http://' + ip + ':8060'; }
+function chan() { return 'http://' + ip + ':8765'; }
+function showIp() { $('ipTag').textContent = ip ? 'Roku at ' + ip : 'no Roku set'; $('ip').value = ip; }
+function saveIp() { ip = $('ip').value.trim(); try { localStorage.setItem('rokuIp', ip); } catch (e) {} showIp(); log(ip ? 'Saved ' + ip : 'Cleared.'); }
+// Chrome needs this hint to let an https page talk to a device on the local network
+const calls = {}; let callN = 0;
+window.rokuAnswer = (id, ok, body) => { const c = calls[id]; delete calls[id]; if (c) ok ? c[0]({ ok: true, text: async () => body, json: async () => JSON.parse(body) }) : c[1](new Error(body)); };
+const lan = (url, opts) => APP
+  ? new Promise((y, n) => { calls[++callN] = [y, n]; APP.request((opts && opts.method) || 'GET', url, callN); })
+  : fetch(url, Object.assign({ mode: 'no-cors', targetAddressSpace: 'private' }, opts || {}));
+async function launch() {
+  if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
+  try { await lan(ecp() + '/launch/dev', { method: 'POST' }); log('Opening Roku Link on the TV…'); await new Promise(r => setTimeout(r, 2500)); }
+  catch (e) { log('Could not reach the Roku. Same Wi-Fi? Did you allow local network access?'); throw e; }
+}
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // tabs
@@ -185,8 +313,13 @@ function showTab(t) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t));
   try { localStorage.setItem('tab', t); } catch (e) {}
+  const b = document.querySelector('nav button.on'); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' });
+  window.scrollTo(0, 0);
+  if (t === 'hub') peek();
 }
-try { const t = localStorage.getItem('tab'); if (t && $(t)) showTab(t); } catch (e) {}
+// (the last tab is reopened at the end, once everything is defined)
+showIp();
+
 
 // ---- talking to the Roku ----
 function guessFormat(u) {
@@ -194,29 +327,41 @@ function guessFormat(u) {
   if (p.endsWith('.m3u8')) return 'hls';
   if (p.endsWith('.mpd')) return 'dash';
   if (p.endsWith('.mp3')) return 'mp3';
+  if (p.endsWith('.aac')) return 'aac';
   if (p.endsWith('.mkv')) return 'mkv';
   if (p.endsWith('.mp4') || p.endsWith('.m4v') || p.endsWith('.mov')) return 'mp4';
   return 'hls';
 }
-async function playUrl(u, name, fmt) {
-  u = (u || '').trim();
+const ytId = u => (String(u).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/) || [])[1];
+async function awake() { try { await lan(chan() + '/ping'); } catch (e) { await launch(); } }
+async function playUrl(u, name, fmt, x) {
+  u = (u || '').trim(); x = x || {};
   if (!u) { log('No URL.'); return; }
-  const q = '/play?u=' + encodeURIComponent(u) + '&f=' + (fmt || guessFormat(u)) + '&n=' + encodeURIComponent(name || '');
-  try { const r = await fetch(q); log((r.ok ? 'Playing: ' : 'Roku said ' + r.status + ': ') + (name || u)); }
-  catch (e) { log('Could not reach the Roku. Is Roku Link open on the TV?'); }
+  if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
+  const yt = ytId(u);
+  try {
+    if (yt) { await lan(ecp() + '/launch/837?contentID=' + yt + '&mediaType=video', { method: 'POST' }); log("Sent to the Roku's YouTube channel: " + (name || yt)); return; }
+    const q = '/play?u=' + encodeURIComponent(u) + '&f=' + (fmt || guessFormat(u)) + '&n=' + encodeURIComponent(name || '') +
+      (x.audio ? '&a=1' : '') + (x.r ? '&r=' + x.r : '');
+    await awake(); await lan(chan() + q);
+    log('Playing: ' + (name || u)); peek();
+  } catch (e) { log('Could not reach the Roku. Same Wi-Fi? Is the channel installed?'); }
 }
 async function stop() {
-  try { await fetch('/stop'); log('Stopped.'); } catch (e) { log('Could not reach the Roku.'); }
+  if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
+  try { await lan(chan() + '/stop'); log('Stopped.'); peek(); } catch (e) { log('Could not reach the Roku.'); }
 }
 async function key(k) {
-  try { await fetch(ecp + '/keypress/' + k, { method: 'POST', mode: 'no-cors' }); log('Sent ' + k); }
-  catch (e) { log('Remote keys blocked by the browser; Play/Stop still work.'); }
+  if (!ip) { showTab('setup'); return; }
+  try { await lan(ecp() + '/keypress/' + k, { method: 'POST' }); log('Sent ' + k); }
+  catch (e) { log('Could not reach the Roku.'); }
 }
 
 async function rokuSearch() {
   const t = $('rokuq').value.trim(); if (!t) return;
-  try { await fetch(ecp + '/search/browse?keyword=' + encodeURIComponent(t) + '&type=movie', { method: 'POST', mode: 'no-cors' }); log('Searching the Roku for ' + t + '…'); }
-  catch (e) { log('Roku search blocked by the browser.'); }
+  if (!ip) { showTab('setup'); return; }
+  try { await lan(ecp() + '/search/browse?keyword=' + encodeURIComponent(t) + '&type=movie', { method: 'POST' }); log('Searching the Roku for ' + t + '…'); }
+  catch (e) { log('Could not reach the Roku.'); }
 }
 
 // ---- The Weird Channel: a shuffled batch of Archive oddities, played as a TV channel ----
@@ -307,10 +452,12 @@ async function vaultQuery(q, label) {
     $('vlist').innerHTML = vaultDocs.map((x, i) =>
       '<div class="item"><img loading="lazy" src="https://archive.org/services/img/' + esc(x.identifier) + '" alt="" onclick="vaultPlay(vaultDocs[' + i + '].identifier, vaultDocs[' + i + '].title)">' +
       '<div class="t" onclick="vaultPlay(vaultDocs[' + i + '].identifier, vaultDocs[' + i + '].title)"><b>' + esc(x.title) + '</b><span>' + esc(x.year || '') + '</span></div>' +
+      star({ t: 'film', id: x.identifier, n: x.title }) +
       '<button class="b alt" title="Never show this again" onclick="vaultHide(' + i + ')">✕</button></div>').join('');
   } catch (e) { $('vlist').innerHTML = '<p class="muted">Could not reach archive.org.</p>'; }
 }
-async function vaultPlay(id, title) {
+async function vaultPlay(id, title, over) {
+  if (Array.isArray(title)) title = title[0];
   log('Finding a playable file for ' + title + '…');
   try {
     const m = await (await fetch('https://archive.org/metadata/' + id)).json();
@@ -319,9 +466,45 @@ async function vaultPlay(id, title) {
     mp4s.sort((a, b) => (b.h - a.h) || (b.s - a.s));
     const f = mp4s[0];
     const u = 'https://archive.org/download/' + id + '/' + encodeURIComponent(f.n).replace(/%2F/g, '/');
-    await playUrl(u, title, 'mp4');
+    await playUrl(u, title, 'mp4', { r: surfing ? '' : over ? '0' : '1' });
+    if (!surfing) remember({ t: 'film', id, n: title });
   } catch (e) { log('Could not read that item from archive.org.'); }
 }
+
+// ---- URL tab: saved streams and recent history (kept in this browser) ----
+let urls = [];   // newest first: { u, n, s: saved }
+try { const v = JSON.parse(localStorage.getItem('urlHistory')); if (Array.isArray(v)) urls = v.filter(x => x && x.u); } catch (e) {}
+function saveUrls() {
+  let r = 0; urls = urls.filter(x => x.s || ++r <= 25);   // saved ones never drop off
+  try { localStorage.setItem('urlHistory', JSON.stringify(urls)); } catch (e) {}
+  renderUrls(); if (window.ready) renderHub();
+}
+function urlName(x) { if (x.n) return x.n; try { return new URL(x.u).hostname; } catch (e) { return x.u; } }
+function playTyped() {
+  const u = $('u').value.trim(), n = $('n').value.trim();
+  if (!u) { log('No URL.'); return; }
+  const i = urls.findIndex(x => x.u === u), x = i < 0 ? { u, n: '', s: 0 } : urls.splice(i, 1)[0];
+  if (n) x.n = n;
+  x.k = $('uk').value || x.k || '';
+  urls.unshift(x); saveUrls(); playItem(urlItem(x));
+}
+function urlItem(x) { return { t: 'url', u: x.u, n: urlName(x), f: kindFmt(x.u, x.k), audio: x.k === 'audio' }; }
+function playSaved(i) { const x = urls.splice(i, 1)[0]; urls.unshift(x); saveUrls(); playItem(urlItem(x)); }
+function starUrl(i) { urls[i].s = urls[i].s ? 0 : 1; saveUrls(); }
+function renameUrl(i) { const n = prompt('Name for this stream', urlName(urls[i])); if (n !== null) { urls[i].n = n.trim(); saveUrls(); } }
+function dropUrl(i) { urls.splice(i, 1); saveUrls(); }
+function clearRecent() { urls = urls.filter(x => x.s); saveUrls(); }
+function renderUrls() {
+  const row = (x, i) => '<div class="item"><div class="t" onclick="playSaved(' + i + ')"><b>' + esc(urlName(x)) + '</b><span>' + esc(x.u) + '</span></div>' +
+    '<button class="b alt" aria-label="' + (x.s ? 'Unsave' : 'Save') + '" onclick="starUrl(' + i + ')">' + (x.s ? '★' : '☆') + '</button>' +
+    '<button class="b alt" aria-label="Rename" onclick="renameUrl(' + i + ')">✎</button>' +
+    '<button class="b alt" aria-label="Remove" onclick="dropUrl(' + i + ')">✕</button></div>';
+  const list = f => urls.map((x, i) => !!x.s === f ? row(x, i) : '').join('');
+  $('usaved').innerHTML = list(true) || '<p class="muted">Nothing saved yet.</p>';
+  $('urecent').innerHTML = list(false) || '<p class="muted">Streams you play here will show up in this list.</p>';
+  $('uclear').style.display = urls.some(x => !x.s) ? '' : 'none';
+}
+renderUrls();
 
 // ---- Live TV (iptv-org public lists) ----
 let live = [];
@@ -362,10 +545,17 @@ function renderLive() {
     '<div class="item" onclick="livePlay(' + live.indexOf(c) + ')">' +
     (c.logo ? '<img loading="lazy" src="' + esc(c.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<img alt="">') +
     '<div class="t"><b>' + esc(c.name) + (c.geo ? ' <span style="color:#b89">· geo?</span>' : '') + '</b><span>' + esc(c.grp) + '</span></div>' +
+    star({ t: 'url', u: c.u, n: c.name, f: '' }) +
     '<button class="b alt" title="Didn\'t play — hide it" onclick="event.stopPropagation();hideLive(live[' + live.indexOf(c) + '].u,\'manual\')">✕</button></div>').join('')
     : '<p class="muted">' + (live.length ? 'No match.' : 'Empty list.') + '</p>';
 }
-async function status() { try { return await (await fetch('/status?t=' + Date.now())).json(); } catch (e) { return null; } }
+async function status() {
+  try {
+    const o = await (await lan(chan() + '/status?t=' + Date.now(), { mode: 'cors' })).json(), r = {};
+    for (const k in o) r[k.toLowerCase()] = o[k];       // BrightScript lower-cases its keys
+    return r;
+  } catch (e) { return null; }
+}
 // after picking a live channel, watch the Roku for ~25 s; if the stream dies, hide the channel for good
 async function livePlay(i) {
   const c = live[i]; await playUrl(c.u, c.name);
@@ -378,7 +568,7 @@ async function livePlay(i) {
     if (played && k >= 3) return;
   }
 }
-async function sendStation(ids, video, name) { await fetch('/station?ids=' + encodeURIComponent(ids) + (video ? '&v=1' : '') + '&n=' + encodeURIComponent(name || '')); }
+async function sendStation(ids, video, name) { if (!ip) { showTab('setup'); throw 0; } try { await lan(chan() + '/ping'); } catch (e) { await launch(); } await lan(chan() + '/station?ids=' + encodeURIComponent(ids) + (video ? '&v=1' : '') + '&n=' + encodeURIComponent(name || '')); }
 
 // ---- Petunia's Pirate Radio ----
 const DEFAULT_STATIONS = [
@@ -398,6 +588,7 @@ function saveRadio() { try { localStorage.setItem('stations', JSON.stringify(sta
 function renderStations() {
   $('stations').innerHTML = stations.map((s, i) =>
     '<div class="item"><div class="t" onclick="playUrl(stations[' + i + '].u, stations[' + i + '].n, \'mp3\')"><b>' + esc(s.n) + '</b><span>' + esc(s.u) + '</span></div>' +
+    star({ t: 'url', u: s.u, n: s.n, f: 'mp3' }) +
     '<button class="b alt" onclick="stations.splice(' + i + ',1);saveRadio();renderStations()">✕</button></div>').join('');
 }
 function addStation() {
@@ -459,7 +650,236 @@ async function copyCrate() {
   try { await navigator.clipboard.writeText(json); log('Crate JSON copied (' + crate.length + ' records).'); }
   catch (e) { log(json); }
 }
-renderStations(); renderCrate();
+
+// ======== The hub: favorites, now playing, sleep, scanner, books, web ========
+// an item: {t:'film'|'sound'|'book', id, n}  {t:'url', u, n, f, audio}  {t:'site', u, n}
+let favs = load('favs', []), recents = load('recents', []), found = [];
+const REG = [];
+const ikey = x => x.t + ':' + (x.id || x.u);
+const KIND = { film: 'Film', sound: 'Recording', book: 'Audiobook', url: 'Stream', site: 'Website' };
+const first = v => Array.isArray(v) ? String(v[0]) : String(v == null ? '' : v);
+function kindFmt(u, k) { const g = guessFormat(u); return k === 'audio' && g === 'hls' && !/\.m3u8/i.test(u) ? 'mp3' : g; }
+function reg(x) { x.n = first(x.n); return REG.push(x) - 1; }
+const isFav = x => favs.some(f => ikey(f) === ikey(x));
+function star(x) { const on = isFav(x); return '<button class="b alt star' + (on ? ' on' : '') + '" aria-label="Favorite" aria-pressed="' + on + '" onclick="toggleFav(' + reg(x) + ',this)">' + (on ? '★' : '☆') + '</button>'; }
+function toggleFav(i, btn) {
+  const x = REG[i], at = favs.findIndex(f => ikey(f) === ikey(x));
+  if (at >= 0) favs.splice(at, 1); else favs.unshift(x);
+  keepL('favs', favs); log((at >= 0 ? 'Off the shelf: ' : 'In favorites: ') + x.n);
+  if (btn) { btn.textContent = at >= 0 ? '☆' : '★'; btn.classList.toggle('on', at < 0); btn.setAttribute('aria-pressed', at < 0); }
+  renderHub();
+}
+function remember(x) { recents = [x].concat(recents.filter(r => ikey(r) !== ikey(x))).slice(0, 12); keepL('recents', recents); renderHub(); }
+async function playItem(x, over) {
+  if (!x) return;
+  if (x.t === 'site') return openSite(x.u);
+  if (x.t === 'film') return vaultPlay(x.id, x.n, over);
+  if (x.t === 'sound') return previewRecord(x.id);
+  if (x.t === 'book') return playBook(x, over ? 0 : -1);
+  const long = /\.(mp4|m4v|mov|mkv|mp3)(\?|$)/i.test(x.u);
+  return playUrl(x.u, x.n, x.f || '', { audio: x.audio, r: long && !surfing ? (over ? '0' : '1') : '' });
+}
+const line = (x, more) => '<div class="item"><div class="t" role="button" tabindex="0" onclick="playItem(REG[' + reg(x) + '])"><b>' + esc(x.n) + '</b><span>' + esc(x.d || KIND[x.t] || '') + '</span></div>' + (more || '') + '</div>';
+function renderHub() {
+  const all = favs.concat(urls.filter(u => u.s).map(urlItem).filter(x => !isFav(x)));
+  $('hfavs').innerHTML = all.map(x => line(x, isFav(x) ? star(x) : '')).join('') || '<p class="muted">Tap ☆ on anything, in any tab, and it lands here.</p>';
+  $('hrecent').innerHTML = recents.map((x, i) => line(x, '<button class="b alt" aria-label="Start over" onclick="playItem(recents[' + i + '],true)">↺</button><button class="b alt" aria-label="Remove" onclick="recents.splice(' + i + ',1);keepL(\'recents\',recents);renderHub()">✕</button>')).join('') || '<p class="muted">Books and films you start show up here. The Roku keeps your place, and ↺ starts over.</p>';
+}
+function addOwn() {
+  let u = $('au').value.trim(), n = $('an').value.trim(), k = $('ak').value;
+  if (!u) { log('It needs an address.'); return; }
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  let host; try { host = new URL(u).hostname; } catch (e) { log("That address doesn't look right."); return; }
+  const media = /\.(m3u8|mp4|m4v|mov|mkv|mp3|aac|mpd)(\?|$)/i.test(u) || ytId(u) || /(^|[./])(stream|live|listen|ice|radio)[^/]*[:/;]/i.test(u.slice(8)) && /:\d+\//.test(u);
+  const x = (k === 'site' || (!k && !media)) ? { t: 'site', u, n: n || host } : { t: 'url', u, n: n || host, f: kindFmt(u, k), audio: k === 'audio' };
+  favs = [x].concat(favs.filter(f => ikey(f) !== ikey(x))); keepL('favs', favs); renderHub();
+  $('au').value = $('an').value = ''; $('ak').value = ''; log('Added as a ' + KIND[x.t].toLowerCase() + ': ' + x.n);
+}
+
+// ---- now playing ----
+const hm = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), c = ('0' + s % 60).slice(-2); return h ? h + ':' + ('0' + m).slice(-2) + ':' + c : m + ':' + c; };
+// books, the sleep timer and the new screens need channel build 14 or later
+async function tooOld() { const s = await status(); if (s && !s.build) { log('Your Roku has an older Roku Link. Reinstall the channel (see Setup) for this.'); return true; } return false; }
+async function tell(what, v) {
+  if (!ip) { showTab('setup'); return false; }
+  try { if (await tooOld()) return false; await lan(chan() + '/' + what + '?v=' + encodeURIComponent(v)); peek(); return true; } catch (e) { log('Could not reach the Roku. Is Roku Link open on the TV?'); return false; }
+}
+async function sleepIn(m) { if (await tell('sleep', m)) log(m ? 'Stopping in ' + m + ' minutes, even if your phone is off.' : 'Sleep timer off.'); }
+document.querySelectorAll('[data-look]').forEach(b => b.onclick = async () => { if (await tell('look', b.dataset.look)) log('On screen: ' + b.textContent); });
+let peeking = 0;
+function peek() { clearTimeout(peeking); peeking = setTimeout(look, 900); }
+async function look() {
+  clearTimeout(peeking);
+  if (!ip || document.hidden || !$('hub').classList.contains('on')) return;   // nobody looking, nothing running
+  const s = await status(), on = s && /playing|buffering|loading|paused/.test(s.state || '');
+  $('npTitle').textContent = on ? (s.title || 'Playing') : 'Nothing playing';
+  $('npSub').textContent = !s ? "Roku Link isn't open on the TV." : on ? (s.chtitle ? s.chtitle + '  (' + (s.ch + 1) + ' of ' + s.chs + ')' : s.state) : 'Pick something from any tab.';
+  $('npMore').style.display = on ? '' : 'none';
+  if (on) { $('npBar').style.width = s.dur > 0 ? Math.min(100, s.at / s.dur * 100) + '%' : '0'; $('npTime').textContent = s.dur > 0 ? hm(s.at) + ' of ' + hm(s.dur) : 'Live'; }
+  $('sleepLeft').textContent = s && s.sleepat > s.t ? 'Stops in ' + Math.ceil((s.sleepat - s.t) / 60) + ' min' : '';
+  document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', !!s && s.look === b.dataset.look));
+  if (s && !s.build) $('npSub').textContent = 'The channel on your Roku is an older version. Reinstall it for books, the sleep timer and the new screens.';
+  if (s) peeking = setTimeout(look, 6000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+
+// ---- audiobooks ----
+const BOOKS = [
+  ['Ghosts & horror', 'collection:librivoxaudio AND subject:(ghost OR ghosts OR horror OR supernatural)'], ['Gothic', 'collection:librivoxaudio AND (subject:gothic OR title:(Dracula OR Frankenstein OR Udolpho OR Otranto OR Carmilla OR Jekyll))'],
+  ['Mystery', 'collection:librivoxaudio AND subject:(mystery OR detective OR crime)'], ['Poe', 'collection:librivoxaudio AND creator:Poe'], ['Dickens', 'collection:librivoxaudio AND creator:Dickens'],
+  ['Sci-fi', 'collection:librivoxaudio AND subject:("science fiction")'], ['Folklore & fairy tales', 'collection:librivoxaudio AND subject:(folklore OR fairy OR mythology OR legends)'], ['Short stories', 'collection:librivoxaudio AND subject:("short stories")'],
+  ['Medicine & odd science', 'collection:librivoxaudio AND subject:(medicine OR medical OR surgery OR anatomy OR psychology OR occult OR spiritualism)'], ['New England', 'collection:librivoxaudio AND subject:(Boston OR Massachusetts OR Salem OR "New England")'],
+  ['Humor', 'collection:librivoxaudio AND subject:(humor OR comedy OR satire)'], ['Old radio dramas', 'collection:oldtimeradio AND subject:(horror OR mystery OR suspense OR drama)']];
+$('bchips').innerHTML = BOOKS.map((b, i) => '<button class="b" onclick="bookQuery(BOOKS[' + i + '][1],BOOKS[' + i + '][0])">' + esc(b[0]) + '</button>').join('');
+const ia = async (q, rows, start, fl, sort) => (await (await fetch('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(q) + (fl || ['identifier', 'title']).map(f => '&fl[]=' + f).join('') + '&rows=' + rows + '&start=' + (start || 0) + (sort ? '&sort[]=' + sort : '') + '&output=json')).json()).response;
+const bookLang = q => $('blang').value && !/oldtimeradio/.test(q) ? '(' + q + ') AND language:(eng OR English)' : q;
+function bookSearch() { const t = $('bq').value.replace(/[()":\[\]{}^~*?\\/]/g, ' ').trim(); if (t) bookQuery('collection:librivoxaudio AND (title:(' + t + ') OR creator:(' + t + ') OR subject:(' + t + '))', t); }
+const BF = ['identifier', 'title', 'creator', 'runtime'];
+const bookItem = d => ({ t: 'book', id: d.identifier, n: first(d.title), d: [first(d.creator), first(d.runtime)].filter(Boolean).join(' · ') });
+async function bookQuery(q, label) {
+  $('bopen').innerHTML = ''; $('blist').innerHTML = '<p class="muted">Looking for ' + esc(label) + '…</p>';
+  try {
+    const r = await ia(bookLang(q), 60, 0, BF, 'downloads+desc');
+    $('blist').innerHTML = r.docs.map(d => { const x = bookItem(d), i = reg(x); return '<div class="item"><img loading="lazy" alt="" src="https://archive.org/services/img/' + esc(x.id) + '"><div class="t" role="button" tabindex="0" onclick="openBook(REG[' + i + '])"><b>' + esc(x.n) + '</b><span>' + esc(x.d) + '</span></div>' + star(x) + '</div>'; }).join('') || '<p class="muted">Nothing found. Try the author’s last name, or “Any language”.</p>';
+  } catch (e) { $('blist').innerHTML = '<p class="muted">Could not reach archive.org.</p>'; }
+}
+async function bookLucky() {
+  log('Pulling a book off the shelf…');
+  try { const q = bookLang('collection:librivoxaudio'), n = (await ia(q, 0)).numFound, d = (await ia(q, 1, Math.floor(Math.random() * Math.min(n, 9000)), BF)).docs[0]; openBook(bookItem(d)); } catch (e) { log('Could not reach archive.org.'); }
+}
+// the channel picks files by this same rule, so chapter numbers match
+function chaptersOf(m) {
+  for (const want of ['128kbps mp3', 'vbr mp3', '64kbps mp3', '']) {
+    const f = (m.files || []).filter(f => /\.mp3$/i.test(f.name) && (!want || first(f.format).toLowerCase() === want));
+    if (f.length) return f.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  }
+  return [];
+}
+async function openBook(x) {
+  $('bopen').innerHTML = '<div class="card"><b>' + esc(x.n) + '</b><p class="muted">Opening…</p></div>'; window.scrollTo(0, 0);
+  try {
+    const m = await (await fetch('https://archive.org/metadata/' + encodeURIComponent(x.id))).json(), ch = chaptersOf(m), i = reg(x);
+    const about = new DOMParser().parseFromString(first((m.metadata || {}).description), 'text/html').body.textContent.trim();
+    $('bopen').innerHTML = '<div class="card"><b>' + esc(x.n) + '</b><div class="muted">' + esc(x.d || '') + '</div><p class="muted">' + esc(about.length > 320 ? about.slice(0, 320) + '…' : about) + '</p>' +
+      (ch.length ? '<div class="row"><button class="b" onclick="playItem(REG[' + i + '])">▶ Play or resume</button><button class="b alt" onclick="playItem(REG[' + i + '],true)">Start over</button>' + star(x) + '<button class="b alt" onclick="$(\'bopen\').innerHTML=\'\'">Close</button></div>' : '<p>No playable chapters in this one.</p>') + '</div>' +
+      '<div class="list">' + ch.map((c, k) => '<div class="item"><div class="t" role="button" tabindex="0" onclick="playBook(REG[' + i + '],' + k + ')"><b>' + (k + 1) + '. ' + esc(c.title || c.name) + '</b><span>' + esc(/:/.test(c.length || '') ? c.length : c.length ? hm(+c.length) : '') + '</span></div></div>').join('') + '</div>';
+    log(ch.length + ' chapters.');
+  } catch (e) { $('bopen').innerHTML = '<p class="muted">That book would not open.</p>'; }
+}
+async function playBook(x, ch) {
+  if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
+  try { await awake(); if (await tooOld()) return; await lan(chan() + '/book?id=' + encodeURIComponent(x.id) + '&n=' + encodeURIComponent(x.n) + (ch >= 0 ? '&ch=' + ch : '')); remember(x); log((ch >= 0 ? 'Chapter ' + (ch + 1) + ' of ' : 'Reading ') + x.n); peek(); }
+  catch (e) { log('Could not reach the Roku.'); }
+}
+
+// ---- the scanner ----
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const SCAN_BLOCK = /porn|xxx|erotic|\bsex|nude|naked|hentai|nazi|hitler|third reich|white power|aryan|lynching|minstrel|blackface|\bcoon|darkt?[iy]e?\b|darktown|execution|beheading|gore\b/i;
+async function iaRandom(q, t, from) {
+  const n = Math.min((await ia(q, 0)).numFound, 9900); if (!n) return null;
+  const docs = (await ia(q, 12, Math.floor(Math.random() * Math.max(1, n - 12)), ['identifier', 'title', 'year', 'language'])).docs.filter(d => d.title && !vaultHidden[d.identifier] && !VAULT_BLOCK.test(first(d.title)) && !SCAN_BLOCK.test(first(d.title) + ' ' + d.identifier));
+  const d = docs.length && rnd(docs); return d ? { t, id: d.identifier, n: first(d.title), d: [from, first(d.year), first(d.language)].filter(Boolean).join(' · ') } : null;
+}
+const RB = ['de1', 'de2', 'fi1'];
+async function radioRandom(extra, from) {
+  for (const s of RB) { try {
+    const l = (await (await fetch('https://' + s + '.api.radio-browser.info/json/stations/search?hidebroken=true&order=random&limit=15' + extra)).json()).filter(r => !SCAN_BLOCK.test(r.name + ' ' + r.tags) && (r.hls || /^(MP3|AAC\+?)$/.test(r.codec)));
+    if (!l.length) return null; const r = rnd(l);
+    return { t: 'url', u: r.url_resolved || r.url, n: r.name.trim().slice(0, 90), f: r.hls ? 'hls' : r.codec === 'MP3' ? 'mp3' : 'aac', audio: true, d: [from, r.country, (r.tags || '').split(',').slice(0, 3).join(', ')].filter(Boolean).join(' · ') };
+  } catch (e) {} } return null;
+}
+const SITES = [
+  ['webshare.tv', 'https://app.webshare.tv/', 'Open TV guide'], ['Wiby: surprise me', 'https://wiby.me/surprise/', 'A random page from the old, handmade web'], ['Petit Tube', 'https://petittube.com/', "YouTube videos almost nobody has watched"],
+  ['Priyom', 'https://priyom.org/', 'Numbers stations: who, when and what frequency'], ['Radio Garden', 'https://radio.garden/', 'Spin the globe, hear the radio'], ['Marginalia', 'https://marginalia-search.com/', 'A search engine for the odd corners'],
+  ['WebSDR', 'http://websdr.ewi.utwente.nl:8901/', 'Tune a real shortwave receiver'], ['Internet Archive', 'https://archive.org/details/movies', 'All the films']];
+const BANDS = {
+  numbers: ['Numbers stations', () => iaRandom('mediatype:audio AND (title:("numbers station" OR "numbers stations" OR "number station" OR conet) OR subject:("numbers station" OR "numbers stations" OR "number stations" OR "spy numbers"))', 'sound', 'Numbers station')],
+  shortwave: ['Shortwave & static', () => iaRandom('mediatype:audio AND subject:(shortwave OR "pirate radio" OR "radio interference" OR EVP)', 'sound', 'Off the air')],
+  world: ['World radio', () => radioRandom('', 'Live radio')],
+  oddradio: ['Odd radio', () => radioRandom('&tag=' + rnd(['experimental', 'noise', 'avant-garde', 'drone', 'freeform', 'paranormal', 'field recordings', 'obscure', 'weird', 'dark ambient', 'spoken word', 'pirate', 'outsider']), 'Live radio')],
+  worldtv: ['TV from elsewhere', async () => {
+    const c = rnd(['al', 'am', 'az', 'bd', 'bo', 'bg', 'kh', 'cl', 'hr', 'cz', 'do', 'ec', 'ee', 'et', 'ge', 'gh', 'gr', 'hu', 'id', 'in', 'iq', 'jp', 'kz', 'ke', 'kr', 'lv', 'md', 'mn', 'ma', 'np', 'ng', 'pk', 'py', 'pe', 'ph', 'pl', 'ro', 'rs', 'sk', 'lk', 'tw', 'th', 'tr', 'ua', 'uy', 'uz', 'vn']);
+    const L = (await (await fetch('https://iptv-org.github.io/iptv/countries/' + c + '.m3u')).text()).split('\n'), out = [];
+    for (let i = 0; i < L.length; i++) if (L[i].startsWith('#EXTINF') && !/geo-?blocked|not 24\/7/i.test(L[i])) { const u = (L.slice(i + 1, i + 4).find(x => /^http/.test(x)) || '').trim(), n = L[i].slice(L[i].lastIndexOf(',') + 1).trim(); if (u && !hidden[u] && !SCAN_BLOCK.test(L[i])) out.push({ n, u }); }
+    if (!out.length) return null; const x = rnd(out); let where = c; try { where = new Intl.DisplayNames(['en'], { type: 'region' }).of(c.toUpperCase()); } catch (e) {}
+    return { t: 'url', u: x.u, n: x.n, f: 'hls', d: 'Live TV · ' + where };
+  }],
+  people: ['Weird people', () => iaRandom(rnd([WEIRD.access, WEIRD.fringe, WEIRD.home, 'collection:(vhsvault OR publicaccess) AND mediatype:movies', 'mediatype:movies AND subject:("public access" OR "outsider art" OR "performance art" OR puppets OR ventriloquist OR "found footage" OR eccentric)']), 'film', 'Somebody made this')],
+  films: ['Strange old films', () => iaRandom(rnd([WEIRD.hygiene, WEIRD.industrial, WEIRD.civil, WEIRD.ads, VICTORIAN.actuality]), 'film', 'Old film')],
+  foreign: ['Films from abroad', () => iaRandom('mediatype:movies AND collection:(feature_films OR silent_films OR opensource_movies) AND language:(' + rnd(['Japanese', 'Russian', 'Czech', 'Polish', 'Italian', 'Swedish', 'Hungarian', 'Turkish', 'Persian', 'Korean', 'Portuguese', 'Hindi', 'Finnish']) + ') AND date:[1895-01-01 TO 1985-12-31]', 'film', 'Film')],
+  records: ['Lost recordings', () => iaRandom(rnd(['mediatype:audio AND subject:("field recording" OR "field recordings" OR "found sound" OR "answering machine" OR "found tapes")', 'mediatype:audio AND subject:("outsider music" OR "song poem" OR "sound effects" OR theremin OR "musique concrete")', 'collection:cylindertransfer', 'mediatype:audio AND subject:(wax cylinder OR "wire recording")']), 'sound', 'Recording')],
+  web: ['Odd websites', async () => { const s = rnd(SITES.slice(1, 4)); return { t: 'site', u: s[1], n: s[0], d: s[2] }; }]
+};
+let bandsOn = load('bands', Object.keys(BANDS)).filter(k => BANDS[k]), surfing = 0, scanRun = 0;
+function renderBands() { $('bands').innerHTML = Object.keys(BANDS).map(k => '<button class="b alt' + (bandsOn.includes(k) ? ' on' : '') + '" aria-pressed="' + bandsOn.includes(k) + '" onclick="band(\'' + k + '\')">' + esc(BANDS[k][0]) + '</button>').join(''); }
+function band(k) { bandsOn = bandsOn.includes(k) ? bandsOn.filter(b => b !== k) : bandsOn.concat(k); keepL('bands', bandsOn); renderBands(); }
+async function scanOnce() {
+  const run = ++scanRun; $('sBtns').style.display = 'none'; $('sFrom').textContent = 'Scanning…'; $('sTitle').textContent = '· · ·'; $('sSub').textContent = '';
+  const pool = (bandsOn.length ? bandsOn : Object.keys(BANDS)).filter(b => !surfing || b !== 'web'); let x = null;
+  for (let t = 0; t < 7 && !x; t++) { const b = rnd(pool.length ? pool : ['films']); $('sSub').textContent = BANDS[b][0]; try { x = await BANDS[b][1](); } catch (e) {} if (run !== scanRun) return null; if (x && found.some(f => ikey(f) === ikey(x)) && x.t !== 'site') x = null; }
+  if (!x) { $('sFrom').textContent = 'Static'; $('sTitle').textContent = 'Nothing came through.'; $('sSub').textContent = 'Scan again, or turn on more bands.'; return null; }
+  found = [x].concat(found.filter(f => ikey(f) !== ikey(x))).slice(0, 30); showFind(x); return x;
+}
+function showFind(x) {
+  const i = reg(x); $('sFrom').textContent = (x.d || '').split(' · ')[0] || 'Found'; $('sTitle').textContent = x.n; $('sSub').textContent = (x.d || '').split(' · ').slice(1).join(' · ');
+  $('sBtns').innerHTML = (surfing ? '<button class="b" onclick="scanStop();log(\'Staying here.\')">Stay on this</button>' : '<button class="b" onclick="playItem(REG[' + i + '])">' + (x.t === 'site' ? 'Open it' : '▶ Play on TV') + '</button>') + star(x) + '<button class="b alt" onclick="' + (surfing ? 'surfNext()' : 'scanOnce()') + '">Next</button>'; $('sBtns').style.display = '';
+  $('slog').innerHTML = found.slice(1).map(f => line(f, star(f))).join('') || '<p class="muted">Nothing yet.</p>';
+}
+function scanStop() { clearTimeout(surfing); surfing = 0; scanRun++; $('surfBtn').textContent = 'Surf on the TV'; if (found[0]) showFind(found[0]); }
+function surf() { if (surfing) { scanStop(); return; } if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; } surfing = 1; $('surfBtn').textContent = 'Stop surfing'; surfNext(); }
+async function surfNext() {
+  clearTimeout(surfing); surfing = 1; const x = await scanOnce(); if (!surfing) return;
+  if (x) await playItem(x, true);
+  if (!surfing) return; clearTimeout(surfing);
+  surfing = setTimeout(async () => { const s = await status(); if (s && s.state === 'error') return surfNext(); if (surfing) surfing = setTimeout(surfNext, 28000); }, 12000);   // dead air? move on sooner
+}
+
+// ---- websites ----
+function openSite(u) {
+  u = (u || '').trim(); if (!u) return; if (!/^https?:\/\//i.test(u)) u = /^[^\s]+\.[^\s]+$/.test(u) ? 'https://' + u : 'https://duckduckgo.com/?q=' + encodeURIComponent(u);
+  if (APP) APP.browse(u, chan()); else window.open(u, '_blank', 'noopener');
+}
+$('wlist').innerHTML = SITES.map(s => { const x = { t: 'site', u: s[1], n: s[0], d: s[2] }; return line(x, star(x)); }).join('');
+if (APP) { $('getApp').style.display = 'none'; $('webHow').style.display = ''; $('findBtn').style.display = ''; }
+function findRoku() { log('Looking for a Roku on this Wi-Fi…'); APP.find(); }
+window.rokuFound = a => { if (!a) { log('No Roku answered. Same Wi-Fi? You can type the address instead.'); return; } $('ip').value = a; saveIp(); log('Found your Roku at ' + a); };
+
+// ---- share lists: everything travels inside the link, nothing is uploaded ----
+const SHARED = ['favs', 'recents', 'stations', 'crate', 'urlHistory', 'hiddenVault', 'hiddenLive'];
+const squeeze = async (b, how) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(how)).arrayBuffer());
+async function shareLists() {
+  const o = {}; SHARED.forEach(k => { const v = load(k, null); if (v) o[k] = v; }); if (ip) o.ip = ip;
+  const z = await squeeze(JSON.stringify(o), new CompressionStream('gzip')); let b = ''; z.forEach(c => b += String.fromCharCode(c));
+  const link = 'https://faemayhem.github.io/roku-link/#lists=' + btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  if (APP) { APP.share(link); return; }
+  if (navigator.share) { try { await navigator.share({ title: 'My Roku Link lists', url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(link); log('Link copied. Open it on the other device.'); } catch (e) { $('inl').value = link; log('Copy the link from the box.'); }
+}
+async function takeLists(t) {
+  const m = String(t || '').match(/lists=([\w-]+)/); if (!m) { log("That isn't a lists link."); return; }
+  try {
+    const raw = Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const o = JSON.parse(new TextDecoder().decode(await squeeze(raw, new DecompressionStream('gzip'))));
+    const ok = x => x && typeof x === 'object' && (x.id || x.u) && (!x.u || /^https?:\/\//i.test(x.u)) && (!x.id || /^[\w.-]+$/.test(x.id));
+    const n = (Array.isArray(o.favs) ? o.favs.length : 0) + (Array.isArray(o.urlHistory) ? o.urlHistory.length : 0);
+    if (!confirm('Add these lists to this device? (' + n + ' favorites and streams, plus stations and records.) Nothing you have here is removed.')) return;
+    const merge = (k, key) => { if (!Array.isArray(o[k])) return; const have = load(k, k === 'stations' ? stations : []), seen = new Set(have.map(key)); keepL(k, have.concat(o[k].filter(x => ok(x) && !seen.has(key(x))))); };
+    merge('favs', ikey); merge('recents', ikey); merge('stations', x => x.u); merge('crate', x => x.id); merge('urlHistory', x => x.u);
+    ['hiddenVault', 'hiddenLive'].forEach(k => { if (o[k] && typeof o[k] === 'object') keepL(k, Object.assign({}, o[k], load(k, {}))); });
+    if (!ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(o.ip || '')) localStorage.setItem('rokuIp', o.ip);
+    history.replaceState(null, '', location.pathname); location.reload();
+  } catch (e) { log('That link is damaged or cut short.'); }
+}
+
+// ---- start ----
+document.querySelectorAll('.starhere').forEach(e => e.outerHTML = star({ t: 'url', u: e.dataset.u, n: e.dataset.n, f: 'mp3', audio: true }));
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.t[role=button]')) { e.preventDefault(); e.target.click(); } });
+window.ready = true;
+renderStations(); renderCrate(); renderBands(); renderHub();
+if (ONROKU) document.querySelector('[data-tab=setup]').style.display = 'none';
+{ const t = (() => { try { return localStorage.getItem('tab'); } catch (e) {} })(); showTab(!ip ? 'setup' : t && $(t) ? t : 'hub'); }
+if (location.hash.startsWith('#lists=')) takeLists(location.hash);
+if (!APP && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>

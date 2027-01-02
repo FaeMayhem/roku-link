@@ -1,0 +1,28 @@
+{
+ "name": "Roku Link",
+ "short_name": "Roku Link",
+ "description": "Films, books, radio and strange finds, sent to your Roku.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#141216",
+ "theme_color": "#141216",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

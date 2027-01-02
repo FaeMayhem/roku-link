@@ -20,12 +20,41 @@
         end for
         ai = CreateObject("roAppInfo")
         m.ipText = "On your phone, open  http://" + ip + ":8765   ·   build " + ai.GetValue("build_version")
+        m.build = ai.GetValue("build_version")
+        m.st = "idle"
+        m.err = ""
         m.sub.text = m.ipText
         m.video.observeField("state", "onState")
         m.playUrlNow = ""
         m.started = 0
         m.video.observeField("bufferingStatus", "onBuffer")
-        m.video.disableScreenSaver = true
+        m.video.observeField("position", "onPosition")
+        m.video.notificationInterval = 5
+        m.fire = m.top.findNode("fire")
+        m.dial = m.top.findNode("dial")
+        m.halo = m.top.findNode("haloAnim")
+        m.flames = []
+        for i = 0 to 7: m.flames.Push(m.top.findNode("flame" + Str(i).Trim())): end for
+        m.flameAt = 0
+        m.flicker = m.top.findNode("flicker")
+        m.flicker.observeField("fire", "onFlicker")
+        m.turns = m.top.findNode("turns")
+        m.turns.observeField("fire", "onTurn")
+        m.sleepTimer = m.top.findNode("sleepTimer")
+        m.sleepTimer.observeField("fire", "onSleep")
+        m.sleepAt = 0
+        m.turn = 0
+        m.audio = false
+        m.bookOn = false
+        m.chap = 0
+        m.seekTo = 0
+        m.keepKey = ""
+        m.lastKeep = 0
+        m.titleNow = ""
+        m.prefs = CreateObject("roRegistrySection", "prefs")
+        m.marks = CreateObject("roRegistrySection", "marks")
+        m.look = "mix"
+        if m.prefs.Exists("look") then m.look = m.prefs.Read("look")
         m.server = CreateObject("roSGNode", "WebServer")
         m.server.observeField("command", "onCommand")
         m.server.control = "RUN"
@@ -36,7 +65,14 @@
         if cmd = invalid then return
         if cmd.stop = true then
             stopVideo()
+        else if cmd.act <> invalid then
+            act(cmd.act, cmd.v)
+        else if cmd.book <> invalid then
+            startBook(cmd)
         else if cmd.station <> invalid then
+            keep(true)
+            m.bookOn = false
+            m.keepKey = ""
             m.stationVideo = (cmd.video = true)
             m.stationName = "Petunia's Pirate Radio"
             if cmd.name <> invalid and cmd.name <> "" then m.stationName = cmd.name
@@ -46,8 +82,248 @@
         end if
     end sub
 
+    ' ---- small controls from the phone: sleep timer, screen, jump, chapter ----
+    sub act(what as String, v as String)
+        if what = "sleep" then
+            m.sleepTimer.control = "stop"
+            m.sleepAt = 0
+            if Val(v) > 0 then
+                m.sleepTimer.duration = Val(v) * 60
+                m.sleepAt = CreateObject("roDateTime").AsSeconds() + Int(Val(v) * 60)
+                m.sleepTimer.control = "start"
+            end if
+        else if what = "look" then
+            if v = "radio" or v = "dial" or v = "fire" or v = "mix" then
+                m.look = v
+                m.prefs.Write("look", v)
+                m.prefs.Flush()
+                if m.audio then showArt()
+            end if
+        else if what = "seek" then
+            if m.video.visible and m.video.duration > 0 then
+                t = m.video.position + Val(v)
+                if t < 0 then t = 0
+                if t < m.video.duration - 2 then m.video.seek = t
+            end if
+        else if what = "skip" then
+            if m.bookOn and m.chapters <> invalid then
+                n = m.chap + Int(Val(v))
+                if n >= 0 and n < m.chapters.Count() then playBook(n, 0)
+            else if m.stationOn = true and m.video.content <> invalid then
+                n = m.video.contentIndex + Int(Val(v))
+                if n >= 0 and n < m.video.content.getChildCount() then
+                    m.video.nextContentIndex = n
+                    m.video.control = "skipcontent"
+                end if
+            end if
+        end if
+        setStatus(m.st, m.err)
+    end sub
+
+    sub onSleep()
+        m.sleepAt = 0
+        stopVideo()
+    end sub
+
+    ' ---- what the TV shows while there's only sound ----
+    sub showArt()
+        m.audio = true
+        which = m.look
+        if which = "mix" then
+            order = ["dial", "fire", "radio"]
+            which = order[m.turn mod 3]
+        end if
+        m.console.visible = (which = "radio")
+        m.dial.visible = (which = "dial")
+        m.fire.visible = (which = "fire")
+        ' nothing animates unless it's on screen
+        if which = "fire" then m.flicker.control = "start" else m.flicker.control = "stop"
+        if which = "dial" then m.halo.control = "start" else m.halo.control = "stop"
+        if m.look = "mix" then
+            m.turns.control = "stop"
+            m.turns.control = "start"
+        else
+            m.turns.control = "stop"
+        end if
+        m.now.color = "0xE8DCC0FF"
+        if which = "dial" then m.now.color = "0x6B5A3CFF"
+        m.now.visible = true
+    end sub
+
+    sub hideArt()
+        m.audio = false
+        m.console.visible = false
+        m.dial.visible = false
+        m.fire.visible = false
+        m.now.visible = false
+        m.flicker.control = "stop"
+        m.halo.control = "stop"
+        m.turns.control = "stop"
+    end sub
+
+    sub onTurn()
+        m.turn = m.turn + 1
+        if m.audio then showArt()
+    end sub
+
+    sub onFlicker()
+        m.flames[m.flameAt].visible = false
+        m.flameAt = (m.flameAt + 1) mod 8
+        m.flames[m.flameAt].visible = true
+    end sub
+
+    ' ---- audiobooks ----
+    sub startBook(cmd as Object)
+        keep(true)
+        m.keepKey = ""
+        m.stationOn = false
+        m.bookOn = true
+        m.bookId = cmd.book
+        m.wantCh = -1
+        if cmd.ch <> invalid and cmd.ch <> "" then m.wantCh = Int(Val(cmd.ch))
+        m.chapters = invalid
+        m.playUrlNow = "book:" + m.bookId
+        m.titleNow = ""
+        if cmd.n <> invalid then m.titleNow = cmd.n
+        setStatus("loading", "")
+        hideArt()
+        m.video.control = "stop"
+        m.video.visible = false
+        m.label.visible = true
+        m.sub.visible = true
+        m.sub.text = "Opening the book…"
+        m.reader = CreateObject("roSGNode", "StationTask")
+        m.reader.book = true
+        m.reader.ids = m.bookId
+        m.reader.observeField("tracks", "onChapters")
+        m.reader.control = "RUN"
+    end sub
+
+    sub onChapters()
+        if not m.bookOn then return
+        ch = m.reader.tracks
+        if ch = invalid or ch.Count() = 0 then
+            m.bookOn = false
+            m.sub.text = "That book wouldn't open. Try another." + Chr(10) + m.ipText
+            setStatus("error", "no chapters found")
+            return
+        end if
+        m.chapters = ch
+        i = m.wantCh
+        at = 0
+        if i < 0 then
+            i = 0
+            mark = readMark("book:" + m.bookId)
+            if mark <> invalid then
+                i = mark.i
+                at = mark.p
+            end if
+        end if
+        if i >= ch.Count() then
+            i = 0
+            at = 0
+        end if
+        playBook(i, at)
+    end sub
+
+    sub playBook(i as Integer, at as Dynamic)
+        t = m.chapters[i]
+        m.chap = i
+        m.keepKey = "book:" + m.bookId
+        m.titleNow = t.book
+        m.playUrlNow = "book:" + m.bookId
+        m.now.text = t.book + "  —  " + t.title + "  (" + Str(i + 1).Trim() + " of " + Str(m.chapters.Count()).Trim() + ")"
+        content = CreateObject("roSGNode", "ContentNode")
+        content.url = t.url
+        content.streamformat = "mp3"
+        content.title = t.title
+        startContent(content, at, true)
+    end sub
+
+    ' ---- one item, from the top or from where it was left ----
+    sub startContent(content as Object, at as Dynamic, sound as Boolean)
+        m.started = 0
+        m.seekTo = at
+        m.lastKeep = 0
+        setStatus("loading", "")
+        m.video.control = "stop"
+        m.video.contentIsPlaylist = false
+        m.video.content = content
+        m.video.visible = true
+        m.label.visible = false
+        m.sub.visible = false
+        m.video.disableScreenSaver = true
+        if sound then showArt() else hideArt()
+        m.video.setFocus(true)
+        m.video.control = "play"
+    end sub
+
+    ' ---- bookmarks live on the Roku, so they work with the phone asleep ----
+    function markKey(k as String) as String
+        return Right(k, 120)
+    end function
+
+    function readMark(k as String) as Object
+        k = markKey(k)
+        if not m.marks.Exists(k) then return invalid
+        v = ParseJson(m.marks.Read(k))
+        if v = invalid or v.p = invalid or v.i = invalid then return invalid
+        return v
+    end function
+
+    sub dropMark()
+        if m.keepKey = "" then return
+        m.marks.Delete(markKey(m.keepKey))
+        m.marks.Flush()
+    end sub
+
+    sub keep(force as Boolean)
+        if m.keepKey = "" or m.started = 0 or not m.video.visible then return
+        spot = Int(m.video.position)
+        if spot < 5 and not m.bookOn then return
+        if not force and Abs(spot - m.lastKeep) < 30 then return
+        if not m.bookOn and m.video.duration < 600 then return   ' live, or too short to bother
+        if not m.bookOn and m.video.duration > 0 and spot > m.video.duration - 90 then
+            dropMark()
+            return
+        end if
+        m.lastKeep = spot
+        ' step back a few seconds so you pick up the thread
+        back = spot - 5
+        if back < 0 then back = 0
+        k = markKey(m.keepKey)
+        fresh = not m.marks.Exists(k)
+        m.marks.Write(k, FormatJson({ p: back, i: m.chap, t: CreateObject("roDateTime").AsSeconds() }))
+        if fresh then pruneMarks()
+        m.marks.Flush()
+    end sub
+
+    sub pruneMarks()
+        keys = m.marks.GetKeyList()
+        if keys.Count() <= 40 then return
+        oldest = ""
+        when = 2147483647
+        for each k in keys
+            v = ParseJson(m.marks.Read(k))
+            t = 0
+            if v <> invalid and v.t <> invalid then t = v.t
+            if t < when then
+                when = t
+                oldest = k
+            end if
+        end for
+        if oldest <> "" then m.marks.Delete(oldest)
+    end sub
+
+    sub onPosition()
+        keep(false)
+        if m.st = "playing" then setStatus("playing", "")
+    end sub
+
     ' ---- Petunia's Pirate Radio: shuffle a crate of archive.org identifiers ----
     sub startStation(ids as String)
+        m.playUrlNow = "station"
+        m.titleNow = m.stationName
         m.crateUrl = ""
         if Left(ids, 4) = "http" then m.crateUrl = ids else m.crate = ids.Split(",")
         m.crateAll = m.crate
@@ -80,6 +356,7 @@
         else
             pick = arr
         end if
+        hideArt()
         m.video.control = "stop"
         m.video.visible = false
         m.label.visible = true
@@ -98,6 +375,7 @@
     end sub
 
     sub onTracks()
+        if m.stationOn <> true then return
         tracks = m.station.tracks
         if tracks = invalid or tracks.Count() = 0 then
             m.sub.text = "Nothing in that batch would play. Try again." + Chr(10) + m.ipText
@@ -122,7 +400,10 @@
         m.video.visible = true
         m.label.visible = false
         m.sub.visible = false
-        m.console.visible = (m.stationVideo <> true)
+        m.video.disableScreenSaver = true
+        m.started = 0
+        m.seekTo = 0
+        if m.stationVideo = true then hideArt() else showArt()
         m.now.visible = true
         m.video.setFocus(true)
         m.video.control = "play"
@@ -141,46 +422,72 @@
     end sub
 
     sub playUrl(args as Object)
-        m.playUrlNow = args.u
-        m.started = 0
-        setStatus("loading", "")
+        keep(true)
+        m.bookOn = false
         m.stationOn = false
-        m.now.visible = false
-        m.video.contentIsPlaylist = false
+        m.chap = 0
+        m.playUrlNow = args.u
         content = CreateObject("roSGNode", "ContentNode")
         content.url = args.u
         f = "mp4"
         if args.f <> invalid and args.f <> "" then f = args.f
+        sound = (f = "mp3" or f = "aac" or args.a = "1")
+        if f = "aac" then f = "es.aac-adts"
         content.streamformat = f
         if args.n <> invalid and args.n <> "" then content.title = args.n
-        m.console.visible = (f = "mp3")
-        if f = "mp3" then
-            m.now.text = "Now playing:  " + content.title
-            m.now.visible = true
+        m.titleNow = content.title
+        ' some sites only serve a stream that says which page it came from
+        heads = []
+        if args.ref <> invalid and args.ref <> "" then heads.Push("Referer:" + args.ref)
+        if args.ua <> invalid and args.ua <> "" then heads.Push("User-Agent:" + args.ua)
+        if heads.Count() > 0 then content.HttpHeaders = heads
+        m.now.text = "Now playing:  " + content.title
+        m.keepKey = ""
+        at = 0
+        if args.r <> invalid and args.r <> "" then
+            m.keepKey = args.u
+            mark = readMark(args.u)
+            if args.r = "1" and mark <> invalid then at = mark.p
         end if
-        m.video.control = "stop"
-        m.video.content = content
-        m.video.visible = true
-        m.label.visible = false
-        m.sub.visible = false
-        m.video.setFocus(true)
-        m.video.control = "play"
+        startContent(content, at, sound)
     end sub
 
     sub setStatus(st as String, err as String)
-        if m.server <> invalid then m.server.status = FormatJson({ state: st, url: m.playUrlNow, error: err, t: CreateObject("roDateTime").AsSeconds() })
+        m.st = st
+        m.err = err
+        if m.server = invalid then return
+        o = { state: st, url: m.playUrlNow, error: err, title: m.titleNow, look: m.look, sleepAt: m.sleepAt, t: CreateObject("roDateTime").AsSeconds(), build: m.build }
+        if st = "playing" or st = "buffering" or st = "paused" then
+            o.at = Int(m.video.position)
+            o.dur = Int(m.video.duration)
+        end if
+        if m.bookOn and m.chapters <> invalid then
+            o.ch = m.chap
+            o.chs = m.chapters.Count()
+            o.chTitle = m.chapters[m.chap].title
+        end if
+        m.server.status = FormatJson(o)
     end sub
 
     sub onState()
         st = m.video.state
         if st = "playing" then
             if m.started = 0 then m.started = CreateObject("roDateTime").AsSeconds()
+            if m.seekTo > 0 then
+                at = m.seekTo
+                m.seekTo = 0
+                m.video.seek = at
+            end if
             setStatus("playing", "")
+        else if st = "paused" then
+            keep(true)
+            setStatus("paused", "")
         else if st = "buffering" then
             setStatus("buffering", "")
         end if
         if st = "error" then
             setStatus("error", m.video.errorMsg)
+            hideArt()
             m.sub.text = "Could not play that stream. Error " + Str(m.video.errorCode).Trim() + ": " + m.video.errorMsg + "   " + m.video.errorStr
             m.video.visible = false
             m.label.visible = true
@@ -189,7 +496,11 @@
         else if st = "finished" then
             if m.stationOn = true then
                 nextRound()
+            else if m.bookOn and m.chapters <> invalid and m.started > 0 and m.chap + 1 < m.chapters.Count() then
+                playBook(m.chap + 1, 0)
             else
+                if m.started > 0 then dropMark()
+                m.keepKey = ""
                 stopVideo()
                 ' a live stream that ends within a few seconds didn't really play (geo-block, dead link)
                 if m.started = 0 or CreateObject("roDateTime").AsSeconds() - m.started < 8 then
@@ -210,10 +521,14 @@
     end sub
 
     sub stopVideo()
-        setStatus("idle", "")
+        keep(true)
+        m.keepKey = ""
         m.stationOn = false
-        m.now.visible = false
-        m.console.visible = false
+        m.bookOn = false
+        m.seekTo = 0
+        setStatus("idle", "")
+        hideArt()
+        m.video.disableScreenSaver = false   ' let the TV rest once nothing's on
         m.sub.text = m.ipText
         m.video.control = "stop"
         m.video.visible = false
@@ -223,8 +538,18 @@
     end sub
 
     function onKeyEvent(key as String, press as Boolean) as Boolean
-        if press and key = "back" and m.video.visible then
+        if not press or not m.video.visible then return false
+        if key = "back" then
             stopVideo()
+            return true
+        else if key = "play" and m.video.state = "playing" then
+            m.video.control = "pause"
+            return true
+        else if key = "play" and m.video.state = "paused" then
+            m.video.control = "resume"
+            return true
+        else if m.bookOn and (key = "left" or key = "right") then
+            if key = "left" then act("seek", "-30") else act("seek", "30")
             return true
         end if
         return false
@@ -240,6 +565,27 @@
     </Label>
     <Video id="video" width="1920" height="1080" visible="false" enableUI="true"/>
     <Poster id="console" uri="pkg:/images/radio_hd.png" width="1920" height="1080" visible="false"/>
+    <Group id="dial" visible="false">
+      <Poster uri="pkg:/images/dial_bg.jpg" width="1920" height="1080"/>
+      <Poster id="halo" uri="pkg:/images/dial_halo.png" translation="[750,460]" width="420" height="420" opacity="0.5"/>
+    </Group>
+    <Group id="fire" visible="false">
+      <Poster uri="pkg:/images/fire_bg.jpg" width="1920" height="1080"/>
+      <Poster id="flame0" uri="pkg:/images/flame_0.png" translation="[680,360]" width="560" height="470" visible="true"/>
+      <Poster id="flame1" uri="pkg:/images/flame_1.png" translation="[680,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame2" uri="pkg:/images/flame_2.png" translation="[680,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame3" uri="pkg:/images/flame_3.png" translation="[680,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame4" uri="pkg:/images/flame_4.png" translation="[680,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame5" uri="pkg:/images/flame_5.png" translation="[680,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame6" uri="pkg:/images/flame_6.png" translation="[680,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame7" uri="pkg:/images/flame_7.png" translation="[680,360]" width="560" height="470" visible="false"/>
+    </Group>
+    <Animation id="haloAnim" duration="7" repeat="true" easeFunction="linear">
+      <FloatFieldInterpolator fieldToInterp="halo.opacity" key="[0,0.25,0.4,0.7,1]" keyValue="[0.45,0.85,0.7,1.0,0.45]"/>
+    </Animation>
+    <Timer id="flicker" duration="0.14" repeat="true"/>
+    <Timer id="turns" duration="900" repeat="true"/>
+    <Timer id="sleepTimer" duration="1800" repeat="false"/>
     <Label id="now" text="" width="1840" translation="[40,1000]" horizAlign="center" visible="false" color="0xE8DCC0FF">
       <Font role="font" uri="font:MediumSystemFontFile" size="28"/>
     </Label>

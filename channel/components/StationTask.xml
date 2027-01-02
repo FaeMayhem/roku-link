@@ -3,6 +3,7 @@
   <interface>
     <field id="ids" type="string"/>
     <field id="video" type="boolean" value="false"/>
+    <field id="book" type="boolean" value="false"/>
     <field id="progress" type="string"/>
     <field id="tracks" type="array"/>
   </interface>
@@ -14,6 +15,11 @@
     ' Turns a comma-separated list of archive.org identifiers into playable MP3 tracks.
     sub resolve()
         src = m.top.ids
+        if m.top.book then
+            m.top.progress = "Opening the book…"
+            m.top.tracks = chapters(src)
+            return
+        end if
         if Left(src, 4) = "http" then
             ' a crate published as JSON: ["id", "id", …] or [{"id": "…"}, …]
             arr = ParseJson(fetch(src, 12000))
@@ -89,6 +95,42 @@
             end if
         end for
         return ""
+    end function
+
+    ' every chapter of an archive.org audiobook, in order. The phone page picks files by the same rule, so chapter numbers match.
+    function chapters(id as String) as Object
+        out = []
+        d = ParseJson(fetch("https://archive.org/metadata/" + id, 15000))
+        if d = invalid or type(d.files) <> "roArray" then return out
+        who = ""
+        book = id
+        if d.metadata <> invalid then
+            who = asStr(d.metadata.creator)
+            if asStr(d.metadata.title) <> "" then book = asStr(d.metadata.title)
+        end if
+        for each want in ["128kbps mp3", "vbr mp3", "64kbps mp3", "mp3"]
+            names = []
+            byName = {}
+            byName.SetModeCaseSensitive()
+            for each f in d.files
+                nm = asStr(f.name)
+                if LCase(nm).Right(4) = ".mp3" and (want = "mp3" or LCase(asStr(f.format)) = want) then
+                    names.Push(nm)
+                    byName[nm] = f
+                end if
+            end for
+            if names.Count() > 0 then
+                names.Sort()
+                esc = CreateObject("roUrlTransfer")
+                for each nm in names
+                    t = asStr(byName[nm].title)
+                    if t = "" then t = nm
+                    out.Push({ url: "https://archive.org/download/" + id + "/" + esc.Escape(nm), title: t, artist: who, year: "", fmt: "mp3", book: book })
+                end for
+                return out
+            end if
+        end for
+        return out
     end function
 
     function lookup(id as String) as Object
