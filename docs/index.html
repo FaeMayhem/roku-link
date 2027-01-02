@@ -873,6 +873,7 @@ async function takeLists(t) {
     merge('favs', ikey); merge('recents', ikey); merge('stations', x => x.u); merge('crate', x => x.id); merge('urlHistory', x => x.u);
     ['hiddenVault', 'hiddenLive'].forEach(k => { if (o[k] && typeof o[k] === 'object') keepL(k, Object.assign({}, o[k], load(k, {}))); });
     if (!ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(o.ip || '')) localStorage.setItem('rokuIp', o.ip);
+    localStorage.setItem('tab', 'hub');   // show them what arrived
     history.replaceState(null, '', location.pathname); location.reload();
   } catch (e) { log('That link is damaged or cut short.'); }
 }
