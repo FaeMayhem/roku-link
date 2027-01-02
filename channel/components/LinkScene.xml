@@ -33,6 +33,7 @@
         m.fire = m.top.findNode("fire")
         m.dial = m.top.findNode("dial")
         m.halo = m.top.findNode("haloAnim")
+        m.tubes = m.top.findNode("tubeAnim")
         m.flames = []
         for i = 0 to 7: m.flames.Push(m.top.findNode("flame" + Str(i).Trim())): end for
         m.flameAt = 0
@@ -50,6 +51,17 @@
         m.game = invalid
         m.gameInfo = ""
         m.stagePic = m.top.findNode("stage")
+        m.tube = m.top.findNode("tube")
+        m.snow = [m.top.findNode("snow0"), m.top.findNode("snow1"), m.top.findNode("snow2")]
+        m.snowAt = 0
+        m.snowing = false
+        m.looks = m.top.findNode("looks")
+        m.scan = false
+        m.scanNext = false
+        m.setOn = false
+        m.fx = "clear"
+        m.snowTimer = m.top.findNode("snowTimer")
+        m.snowTimer.observeField("fire", "onSnow")
         m.visitors = m.top.findNode("visitors")
         m.chap = 0
         m.seekTo = 0
@@ -61,6 +73,8 @@
         m.look = "mix"
         m.visitors.guests = (not m.prefs.Exists("guests")) or m.prefs.Read("guests") <> "off"
         if m.prefs.Exists("look") then m.look = m.prefs.Read("look")
+        if m.prefs.Exists("set") then m.setOn = (m.prefs.Read("set") = "on")
+        if m.prefs.Exists("fx") then m.fx = m.prefs.Read("fx")
         m.server = CreateObject("roSGNode", "WebServer")
         m.server.observeField("command", "onCommand")
         m.server.control = "RUN"
@@ -143,6 +157,17 @@
             m.visitors.guests = (v <> "off")
             m.prefs.Write("guests", v)
             m.prefs.Flush()
+        else if what = "tube" then
+            m.setOn = (v = "on")
+            m.scan = false
+            m.prefs.Write("set", v)
+            m.prefs.Flush()
+            dress()
+        else if what = "fx" then
+            m.fx = v
+            m.prefs.Write("fx", v)
+            m.prefs.Flush()
+            dress()
         else if what = "call" then
             m.visitors.call = v
         end if
@@ -155,6 +180,7 @@
         if m.video.visible and not m.audio then stopVideo()
         m.visitors.mode = ""
         m.flicker.control = "stop"
+        m.tubes.control = "stop"
         m.halo.control = "stop"
         m.game = m.top.createChild("Game")
         m.game.observeField("done", "closeGame")
@@ -214,12 +240,12 @@
         content.streamformat = "mp4"
         content.title = m.reel[i].title
         startContent(content, 0, false)
-        m.video.translation = [656, 0]
-        m.video.width = 608
-        m.stagePic.visible = true
     end sub
 
     sub fullFrame()
+        m.tube.visible = false
+        m.looks.look = "clear"
+        snowOff()
         m.stagePic.visible = false
         m.video.translation = [0, 0]
         m.video.width = 1920
@@ -246,6 +272,7 @@
         m.fire.visible = (which = "fire")
         ' nothing animates unless it's on screen
         if which = "fire" then m.flicker.control = "start" else m.flicker.control = "stop"
+        if which = "fire" then m.tubes.control = "start" else m.tubes.control = "stop"
         if which = "dial" then m.halo.control = "start" else m.halo.control = "stop"
         if m.look = "mix" then
             m.turns.control = "stop"
@@ -266,6 +293,7 @@
         m.fire.visible = false
         m.now.visible = false
         m.flicker.control = "stop"
+        m.tubes.control = "stop"
         m.halo.control = "stop"
         m.turns.control = "stop"
         m.visitors.mode = ""
@@ -366,6 +394,9 @@
         m.sub.visible = false
         m.video.disableScreenSaver = true
         if sound then showArt() else hideArt()
+        m.scan = m.scanNext
+        m.scanNext = false
+        dress()
         m.video.setFocus(true)
         m.video.control = "play"
     end sub
@@ -516,6 +547,8 @@
         m.started = 0
         m.seekTo = 0
         if m.stationVideo = true then hideArt() else showArt()
+        m.scan = false
+        dress()
         m.now.visible = true
         m.video.setFocus(true)
         m.video.control = "play"
@@ -570,7 +603,61 @@
             mark = readMark(args.u)
             if args.r = "1" and mark <> invalid then at = mark.p
         end if
+        m.scanNext = (args.tv = "1")
         startContent(content, at, sound)
+    end sub
+
+    ' ---- how films look: the whole screen, a stage for the tall cartoons, or an old television set ----
+    sub dress()
+        fullFrame()
+        if m.audio then return
+        if not m.video.visible then
+            m.label.visible = true
+            m.sub.visible = true
+            return
+        end if
+        b = { x: 0, y: 0, w: 1920, h: 1080 }
+        if m.setOn or m.scan then
+            b = { x: 262, y: 104, w: 1156, h: 842 }
+            m.tube.visible = true
+        else if m.reelOn then
+            b = { x: 656, y: 0, w: 608, h: 1080 }
+            m.stagePic.visible = true
+        end if
+        m.video.translation = [b.x, b.y]
+        m.video.width = b.w
+        m.video.height = b.h
+        m.looks.box = b
+        m.looks.look = m.fx
+        if m.tube.visible and m.started = 0 then snowOn()
+    end sub
+
+    ' snow while it tunes in
+    sub snowOn()
+        if m.snowing then return
+        m.snowing = true
+        m.snowAt = 0
+        m.snowTimer.control = "start"
+        onSnow()
+    end sub
+
+    sub snowOff()
+        m.snowing = false
+        m.snowTimer.control = "stop"
+        for each p in m.snow: p.visible = false: end for
+    end sub
+
+    sub onSnow()
+        m.snowAt = m.snowAt + 1
+        for i = 0 to 2: m.snow[i].visible = (i = m.snowAt mod 3): end for
+        if m.snowAt < 330 then return
+        ' half a minute of nothing: stop pretending
+        snowOff()
+        if not m.video.visible then
+            fullFrame()
+            m.label.visible = true
+            m.sub.visible = true
+        end if
     end sub
 
     sub setStatus(st as String, err as String)
@@ -584,6 +671,8 @@
         end if
         if m.game <> invalid then o.game = m.gameInfo
         o.guests = m.visitors.guests
+        o.tv = m.setOn
+        o.fx = m.fx
         if m.reelOn then
             o.ch = m.chap
             o.chs = m.reel.Count()
@@ -605,6 +694,7 @@
                 m.seekTo = 0
                 m.video.seek = at
             end if
+            snowOff()
             setStatus("playing", "")
         else if st = "paused" then
             keep(true)
@@ -615,11 +705,12 @@
         if st = "error" then
             setStatus("error", m.video.errorMsg)
             hideArt()
-            fullFrame()
+            dead = m.tube.visible
+            if dead then snowOn() else fullFrame()
             m.sub.text = "Could not play that stream. Error " + Str(m.video.errorCode).Trim() + ": " + m.video.errorMsg + "   " + m.video.errorStr
             m.video.visible = false
-            m.label.visible = true
-            m.sub.visible = true
+            m.label.visible = not dead
+            m.sub.visible = not dead
             m.top.setFocus(true)
         else if st = "finished" then
             if m.stationOn = true then
@@ -705,6 +796,12 @@
     </Label>
     <Poster id="stage" uri="pkg:/images/stage.jpg" width="1920" height="1080" visible="false"/>
     <Video id="video" width="1920" height="1080" visible="false" enableUI="true"/>
+    <Poster id="snow0" uri="pkg:/images/snow0.jpg" translation="[262,104]" width="1156" height="842" visible="false"/>
+    <Poster id="snow1" uri="pkg:/images/snow1.jpg" translation="[262,104]" width="1156" height="842" visible="false"/>
+    <Poster id="snow2" uri="pkg:/images/snow2.jpg" translation="[262,104]" width="1156" height="842" visible="false"/>
+    <Looks id="looks"/>
+    <Poster id="tube" uri="pkg:/images/tube_tv.png" width="1920" height="1080" visible="false"/>
+    <Timer id="snowTimer" duration="0.09" repeat="true"/>
     <Poster id="console" uri="pkg:/images/radio_hd.png" width="1920" height="1080" visible="false"/>
     <Group id="dial" visible="false">
       <Poster uri="pkg:/images/dial_bg.jpg" width="1920" height="1080"/>
@@ -712,15 +809,19 @@
     </Group>
     <Group id="fire" visible="false">
       <Poster uri="pkg:/images/fire_bg.jpg" width="1920" height="1080"/>
-      <Poster id="flame0" uri="pkg:/images/flame_0.png" translation="[680,360]" width="560" height="470" visible="true"/>
-      <Poster id="flame1" uri="pkg:/images/flame_1.png" translation="[680,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame2" uri="pkg:/images/flame_2.png" translation="[680,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame3" uri="pkg:/images/flame_3.png" translation="[680,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame4" uri="pkg:/images/flame_4.png" translation="[680,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame5" uri="pkg:/images/flame_5.png" translation="[680,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame6" uri="pkg:/images/flame_6.png" translation="[680,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame7" uri="pkg:/images/flame_7.png" translation="[680,360]" width="560" height="470" visible="false"/>
+      <Poster id="tubes" uri="pkg:/images/tubes.png" translation="[1280,320]" width="460" height="400" opacity="0.8"/>
+      <Poster id="flame0" uri="pkg:/images/flame_0.png" translation="[450,360]" width="560" height="470" visible="true"/>
+      <Poster id="flame1" uri="pkg:/images/flame_1.png" translation="[450,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame2" uri="pkg:/images/flame_2.png" translation="[450,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame3" uri="pkg:/images/flame_3.png" translation="[450,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame4" uri="pkg:/images/flame_4.png" translation="[450,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame5" uri="pkg:/images/flame_5.png" translation="[450,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame6" uri="pkg:/images/flame_6.png" translation="[450,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame7" uri="pkg:/images/flame_7.png" translation="[450,360]" width="560" height="470" visible="false"/>
     </Group>
+    <Animation id="tubeAnim" duration="9" repeat="true" easeFunction="linear">
+      <FloatFieldInterpolator fieldToInterp="tubes.opacity" key="[0,0.18,0.3,0.45,0.62,0.8,1]" keyValue="[0.75,0.95,0.82,1.0,0.78,0.92,0.75]"/>
+    </Animation>
     <Animation id="haloAnim" duration="7" repeat="true" easeFunction="linear">
       <FloatFieldInterpolator fieldToInterp="halo.opacity" key="[0,0.25,0.4,0.7,1]" keyValue="[0.45,0.85,0.7,1.0,0.45]"/>
     </Animation>

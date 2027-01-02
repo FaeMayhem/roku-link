@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tommy, Yin, Vesalius, and the odd passing ghost. Nothing ticks unless it's on screen. -->
+<!-- Tommy, Yin, Vesalius and the ghosts, going about their business while the radio plays.
+     Each of them works through a short list of things to do. One timer moves everybody, and only
+     while somebody is moving; asleep by the fire, all that ticks is a slow breath. -->
 <component name="Visitors" extends="Group">
   <interface>
     <field id="mode" type="string" value="" onChange="onMode"/>
@@ -8,47 +10,74 @@
   </interface>
   <script type="text/brightscript"><![CDATA[
     sub init()
-        ' Tommy sleeps by the fire. Vesalius is Petunia's cat, and comes and goes as he likes.
-        m.dish = addPoster("dish.png", 150, 66)
-        m.dish.translation = [225, 934]
-        ' Yin (Princess Pretty Paws) has the other end of the hearth, and lies behind anyone walking past.
-        yin = newCat("yin", 622, 1)
-        m.cats = [newCat("cat", 1010, 1), newCat("ves", 1372, -1), yin]
-        ' Tommy 2 Bites: down, chew, down, chew, gone
-        m.eat = [addPoster("cat_eat0.png", 374, 240), addPoster("cat_eat1.png", 374, 240)]
-        for each p in m.eat: p.translation = [265, 770]: end for
-        m.meal = -1
-        m.ghost = addPoster("", 230, 240)
-        m.who = ["ghost-cat", "sailor", "medium", "strongman", "lamplighter", "cancan", "tightrope", "undertaker", "newsboy", "spider-keeper"]
+        m.dish = addPoster(m.top, "pkg:/images/dish.png", 150, 66)
+        m.dish.translation = [60, 934]
+        m.nip = addPoster(m.top, "", 140, 80)
+        m.ball = { pic: addPoster(m.top, "", 72, 72), on: false, q: [], now: invalid, x: 0, t: 0 }
+        m.ball.pic.scaleRotateCenter = [36, 36]
+        m.sleeper = invalid
+        yin = newCat("yin", 392, 1)
+        ves = newCat("ves", 1142, -1)
+        tom = newCat("cat", 780, 1)
+        m.cats = [tom, ves, yin]
+        m.g = { node: m.top.CreateChild("Group"), on: false, q: [], now: invalid, x: 0, y: 0, t: 0, who: "", mood: "", pics: {}, cur: "", bob: 0.0, dodge: 0, tint: "0xFFFFFFFF" }
+        m.prop = invalid
+        ' the front of the television
+        m.marks = [addPoster(m.top, "", 120, 10), addPoster(m.top, "", 120, 10)]
+        m.pane = { node: m.top.CreateChild("Group"), on: false, t: 0, y: 0, x0: 0, c: invalid, cur: "", pics: {}, tint: "0xFFFFFFFF" }
         m.rest = makeTimer(0.7, true, "onRest")
-        m.stride = makeTimer(0.09, true, "onStride")
-        m.drift = makeTimer(0.05, true, "onDrift")
+        m.beat = makeTimer(0.06, true, "onTick")
         m.door = makeTimer(200, false, "onDoor")
-        m.haunting = false
+        m.waiting = ""
+        m.nipT = -1
+        m.fire = false
+        m.acts = lives()
     end sub
 
+    ' what the ghosts are in the middle of when they come through
+    function lives() as Object
+        return [
+            { who: "petunia", prop: "s_heart", w: 110, h: 110, x: 62, y: 172, mood: "happy" }
+            { who: "petunia", prop: "s_brain", w: 120, h: 120, x: 56, y: 164, mood: "normal" }
+            { who: "petunia", prop: "p_heart-jar", w: 76, h: 140, x: 78, y: 170, mood: "happy" }
+            { who: "petunia", prop: "p_eyeball-jar", w: 76, h: 140, x: 78, y: 170, mood: "normal" }
+            { who: "petunia", prop: "p_hand-bones", w: 87, h: 140, x: 150, y: 110, mood: "happy" }
+            { who: "petunia", prop: "s_skull", w: 110, h: 110, x: 62, y: 174, mood: "wink" }
+            { who: "petunia", prop: "p_tea", w: 120, h: 101, x: 58, y: 156, mood: "sleepy" }
+            { who: "petunia", prop: "p_dinner", w: 170, h: 110, x: 34, y: 166, mood: "happy" }
+            { who: "petunia", prop: "p_duster", w: 90, h: 150, x: 150, y: 96, mood: "normal" }
+            { who: "petunia", prop: "p_bath", w: 280, h: 170, x: -26, y: 152, mood: "happy" }
+            { who: "atticus", prop: "p_paper", w: 180, h: 116, x: 26, y: 174, mood: "normal" }
+            { who: "atticus", prop: "p_book", w: 170, h: 100, x: 31, y: 180, mood: "normal" }
+            { who: "atticus", prop: "p_candle", w: 110, h: 130, x: 62, y: 156, mood: "sleepy" }
+            { who: "atticus", prop: "p_dinner", w: 170, h: 110, x: 32, y: 166, mood: "surprised" }
+            { who: "atticus", prop: "p_bath", w: 280, h: 170, x: -26, y: 152, mood: "sleepy" }
+            { who: "atticus", prop: "p_laundry", w: 220, h: 143, x: 6, y: 162, mood: "normal" }
+            { who: "atticus", prop: "p_cake", w: 140, h: 121, x: 46, y: 160, mood: "happy" }
+            { who: "atticus", prop: "p_case", w: 150, h: 110, x: 40, y: 180, mood: "wink" }
+            { who: "celandine", prop: "p_scope", w: 190, h: 110, x: 76, y: 146, mood: "normal" }
+            { who: "celandine", prop: "p_knit", w: 170, h: 123, x: 36, y: 168, mood: "happy" }
+            { who: "celandine", prop: "p_tea", w: 120, h: 101, x: 58, y: 150, mood: "happy" }
+            { who: "celandine", prop: "p_raven-perched", w: 130, h: 134, x: 130, y: 120, mood: "normal" }
+            { who: "celandine", prop: "p_book", w: 170, h: 100, x: 31, y: 172, mood: "sleepy" }
+            { who: "celandine", prop: "p_laundry", w: 220, h: 143, x: 6, y: 168, mood: "happy" }
+            { who: "celandine", prop: "p_candle", w: 110, h: 130, x: 62, y: 150, mood: "normal" }
+        ]
+    end function
+
     function newCat(name as String, bed as Integer, faces as Integer) as Object
-        c = { bed: bed, faces: faces, r: [], l: [], naps: [], home: false, snack: false, goal: "", x: 0, y: 0, dir: 1, frame: 0, pause: 0, stopAt: -999, awake: 0, beat: Rnd(4) }
-        for i = 0 to 7
-            c.r.Push(addPoster(name + "_r" + Str(i).Trim() + ".png", 374, 240))
-            c.l.Push(addPoster(name + "_l" + Str(i).Trim() + ".png", 374, 240))
-        end for
-        for each n in ["_sleep", "_up"]
-            for i = 0 to 3
-                p = addPoster(name + n + Str(i).Trim() + ".png", 374, 187)
-                p.translation = [bed, 800]
-                c.naps.Push(p)
-            end for
-        end for
+        c = { n: name, bed: bed, faces: faces, node: m.top.CreateChild("Group"), pics: {}, cur: "" }
+        c.Append({ q: [], now: invalid, t: 0, home: false, x: 0, g: 993, hop: 0, dir: 1, f: 0.0, awake: 0, wide: 0, pose: "sleep", beat: Rnd(4), met: 0, tint: "0xFFFFFFFF" })
         return c
     end function
 
-    function addPoster(name as String, w as Integer, h as Integer) as Object
-        p = m.top.CreateChild("Poster")
+    function addPoster(parent as Object, uri as String, w as Integer, h as Integer) as Object
+        p = parent.CreateChild("Poster")
+        p.loadSync = true
         p.width = w
         p.height = h
         p.visible = false
-        if name <> "" then p.uri = "pkg:/images/" + name
+        if uri <> "" then p.uri = uri
         return p
     end function
 
@@ -60,299 +89,1092 @@
         return t
     end function
 
-    sub hideCat(c as Object)
-        for each p in c.r: p.visible = false: end for
-        for each p in c.l: p.visible = false: end for
-        for each p in c.naps: p.visible = false: end for
+    ' ---- pictures are loaded the first time they're wanted and dropped when the fun's over ----
+    sub show(o as Object, name as String, w as Integer, h as Integer)
+        if o.cur = name then return
+        if o.cur <> "" and o.pics[o.cur] <> invalid then o.pics[o.cur].visible = false
+        o.cur = name
+        if name = "" then return
+        p = o.pics[name]
+        if p = invalid then
+            p = addPoster(o.node, "pkg:/images/" + name + ".png", w, h)
+            if o.tint <> invalid then p.blendColor = o.tint
+            o.pics[name] = p
+        end if
+        p.visible = true
+    end sub
+
+    sub drop(o as Object, all as Boolean)
+        for each k in o.pics.Keys()
+            keepIt = Instr(1, k, "_sleep") > 0 or Instr(1, k, "_up") > 0
+            if all or (k <> o.cur and not keepIt) then
+                o.node.removeChild(o.pics[k])
+                o.pics.Delete(k)
+            end if
+        end for
+        if all then o.cur = ""
+    end sub
+
+    ' standing pictures are 240 high with the feet at 223; lying ones 187 with the floor at 167
+    sub pose(c as Object, name as String, tall as Boolean)
+        h = 187
+        foot = 167
+        if tall then
+            h = 240
+            foot = 223
+        end if
+        show(c, c.n + "_" + name, 374, h)
+        c.node.translation = [c.x, c.g - foot - c.hop]
     end sub
 
     sub onMode()
         m.rest.control = "stop"
-        m.stride.control = "stop"
-        m.drift.control = "stop"
+        m.beat.control = "stop"
         m.door.control = "stop"
-        m.haunting = false
-        m.ghost.visible = false
-        m.meal = -1
-        for each p in m.eat: p.visible = false: end for
-        m.dish.visible = (m.top.mode = "fire")
+        m.fire = (m.top.mode = "fire")
+        m.waiting = ""
         ' only as bright as the light in the picture
         tint = "0xFFFFFFFF"
         if m.top.mode = "dial" then tint = "0x54473AFF"
         if m.top.mode = "radio" then tint = "0xB4A898FF"
         for each c in m.cats
-            hideCat(c)
-            c.goal = ""
+            drop(c, true)
+            c.q = []
+            c.now = invalid
             c.home = false
-            c.snack = false
-            for each p in c.r: p.blendColor = tint: end for
-            for each p in c.l: p.blendColor = tint: end for
+            c.wide = 0
+            c.awake = 0
+            c.hop = 0
+            c.pose = "sleep"
+            c.tint = tint
         end for
-        m.ghost.blendColor = tint
+        m.g.tint = tint
+        endGhost()
+        drop(m.g, true)
+        endPane()
+        drop(m.pane, true)
+        m.nip.visible = false
+        m.ball.on = false
+        m.ball.pic.visible = false
+        m.ball.pic.blendColor = tint
+        m.nip.blendColor = tint
+        m.nipT = -1
+        m.dish.visible = m.fire
         if m.top.mode = "" then return
-        if m.top.mode = "fire" then
-            m.cats[0].home = true
-            ' some nights he's already there
-            if m.top.guests and Rnd(3) = 1 then m.cats[1].home = true
-            if m.top.guests and Rnd(2) = 1 then m.cats[2].home = true
-            for each c in m.cats
-                if c.home then showNap(c)
-            end for
+        if m.fire then
+            settle(m.cats[0])
+            ' some nights the others are already there
+            if m.top.guests and Rnd(2) = 1 then settle(m.cats[1])
+            if m.top.guests and Rnd(3) > 1 then settle(m.cats[2])
             m.rest.control = "start"
         end if
         nextVisit()
     end sub
 
+    sub settle(c as Object)
+        c.home = true
+        c.x = c.bed
+        c.g = 967
+        c.hop = 0
+        c.pose = napFor(c)
+        nap(c)
+    end sub
+
     sub nextVisit()
         m.door.control = "stop"
         if not m.top.guests then return
-        m.door.duration = 90 + Rnd(200)
+        m.door.duration = 50 + Rnd(130)
         ' it's warm here: Tommy is never gone for long
-        if m.top.mode = "fire" and not m.cats[0].home and m.cats[0].goal = "" then m.door.duration = 20 + Rnd(40)
+        if m.fire and not m.cats[0].home then m.door.duration = 12 + Rnd(25)
         m.door.control = "start"
     end sub
 
-    ' ---- by the fire ----
-    sub showNap(c as Object)
+    ' ---- asleep by the fire, in all sorts of positions ----
+    function napFor(c as Object) as String
+        n = Rnd(10)
+        if n <= 4 then return "sleep"
+        if n <= 6 then return "belly"
+        if n <= 8 then return "side"
+        return "loaf"
+    end function
+
+    sub nap(c as Object)
         k = c.beat mod 4
-        if c.awake > 0 then k = k + 4
-        for i = 0 to 7: c.naps[i].visible = (i = k): end for
+        if c.wide > 0 then
+            ' huge eyes, following the ghost
+            k = 0
+            if m.g.x > c.x + 100 then k = 1
+            if c.faces < 0 then k = 1 - k
+            pose(c, "big" + Str(k).Trim(), false)
+        else if c.pose = "sleep" then
+            if c.awake > 0 then pose(c, "up" + Str(k).Trim(), false) else pose(c, "sleep" + Str(k).Trim(), false)
+        else if c.pose = "loaf" then
+            if c.awake > 0 then pose(c, "loaf1", false) else pose(c, "loaf0", false)
+        else
+            ' a stretch of the toes now and then
+            if c.awake > 0 and (c.beat mod 5) < 3 then pose(c, c.pose + "1", false) else pose(c, c.pose + "0", false)
+        end if
     end sub
 
     sub onRest()
         for each c in m.cats
             if c.home then
                 c.beat = c.beat + 1
+                if c.wide > 0 then c.wide = c.wide - 1
                 if c.awake > 0 then
                     c.awake = c.awake - 1
-                else if Rnd(45) = 1 then
-                    c.awake = 8 + Rnd(10)
+                    if c.awake = 0 and Rnd(2) = 1 then c.pose = napFor(c)
+                else if Rnd(40) = 1 then
+                    c.awake = 6 + Rnd(10)
                 end if
-                showNap(c)
+                nap(c)
             end if
         end for
     end sub
 
-    ' ---- comings and goings ----
+    ' ---- lists of things to do ----
+    function going(x as Integer, gait as String) as Object
+        return { k: "go", x: x, gait: gait }
+    end function
+
+    function hold(name as String, frames as Object, rate as Integer, n as Integer) as Object
+        return { k: "hold", name: name, frames: frames, rate: rate, n: n }
+    end function
+
+    function bap(n as Integer, hop as Integer, what as String) as Object
+        return { k: "hold", name: "sit", frames: [1, 2, 2], rate: n, n: n * 3, hop: hop, cue: what }
+    end function
+
+    function cue(what as String) as Object
+        return { k: "cue", what: what }
+    end function
+
+    function waits(n as Integer) as Object
+        return { k: "wait", n: n }
+    end function
+
+    sub tell(c as Object, list as Object)
+        c.q = list
+        c.now = invalid
+        c.home = false
+        c.hop = 0
+        m.beat.control = "start"
+    end sub
+
+    function busy(c as Object) as Boolean
+        return c.now <> invalid or c.q.Count() > 0
+    end function
+
+    function free(c as Object) as Boolean
+        return not busy(c)
+    end function
+
+    ' home to the hearth, or away if there isn't one
+    function homeward(c as Object, gait as String) as Object
+        if m.fire then return [going(c.bed, gait), { k: "bed" }]
+        edge = -390
+        if c.dir > 0 then edge = 1940
+        return [going(edge, gait), { k: "off" }]
+    end function
+
+    sub enter(c as Object, side as Integer)
+        c.home = false
+        c.dir = side
+        c.g = 993
+        if not m.fire then c.g = 960
+        c.x = -390
+        if side < 0 then c.x = 1940
+    end sub
+
+    ' make sure he's somewhere: in bed, or just outside the picture
+    sub ready(c as Object, side as Integer)
+        if not c.home and c.cur = "" then enter(c, side)
+    end sub
+
+    function joined(a as Object, b as Object) as Object
+        o = []
+        o.Append(a)
+        o.Append(b)
+        return o
+    end function
+
+    sub onTick()
+        for each c in m.cats
+            n = 0
+            ' things that take no time happen at once
+            while n < 6 and advance(c)
+                n = n + 1
+            end while
+        end for
+        if m.g.on then flyGhost()
+        if m.pane.on then slide()
+        if m.nipT >= 0 then nipTick()
+        if m.ball.on then roll()
+        if not anyBusy() then
+            m.beat.control = "stop"
+            for each c in m.cats: drop(c, false): end for
+            drop(m.g, true)
+            drop(m.pane, true)
+            if m.waiting <> "" then
+                w = m.waiting
+                m.waiting = ""
+                start(w)
+            else
+                nextVisit()
+            end if
+        end if
+    end sub
+
+    function anyBusy() as Boolean
+        if m.g.on or m.pane.on or m.nipT >= 0 or m.ball.on then return true
+        for each c in m.cats
+            if busy(c) then return true
+        end for
+        return false
+    end function
+
+    ' true when it's ready for the next thing straight away
+    function advance(c as Object) as Boolean
+        if c.now = invalid then
+            if c.q.Count() = 0 then return false
+            c.now = c.q.Shift()
+            c.t = 0
+        end if
+        s = c.now
+        if s.k = "go" then
+            walk(c, s)
+            return false
+        else if s.k = "hold" then
+            act(c, s)
+            return false
+        else if s.k = "wait" then
+            show(c, "", 0, 0)
+            c.t = c.t + 1
+            if c.t >= s.n then c.now = invalid
+            return false
+        else if s.k = "meet" then
+            ' both have to be out of the picture before the next lap
+            if c.t = 0 then
+                c.met = c.met + 1
+                show(c, "", 0, 0)
+            end if
+            c.t = c.t + 1
+            if s.with.met < c.met and busy(s.with) and c.t < 200 then return false
+        else if s.k = "off" then
+            show(c, "", 0, 0)
+            c.home = false
+        else if s.k = "bed" then
+            c.home = true
+            c.g = 967
+            c.hop = 0
+            c.pose = "sleep"
+            c.awake = 7
+            nap(c)
+            ' whoever's already there looks up to say hello
+            for each o in m.cats
+                if o.home then o.awake = 7
+            end for
+        else if s.k = "put" then
+            c.x = s.x
+            c.dir = s.dir
+        else if s.k = "cue" then
+            c.now = invalid
+            onCue(s.what, c)
+            return true
+        end if
+        c.now = invalid
+        return true
+    end function
+
+    sub walk(c as Object, s as Object)
+        v = 9.0
+        frames = 8
+        name = ""
+        rate = 0.67
+        if s.gait = "run" then
+            v = 32.0
+            if c.n = "cat" then v = 38.0
+            frames = 6
+            name = "run_"
+            rate = 0.8
+        else if s.gait = "slink" then
+            v = 5.0
+            frames = 4
+            name = "slink_"
+            rate = 0.3
+        end if
+        floor = 993
+        if not m.fire then floor = 960
+        if c.g < floor then c.g = c.g + 3
+        if c.g > floor then c.g = floor
+        c.hop = 0
+        gap = s.x - c.x
+        if gap <> 0 then c.dir = Sgn(gap)
+        if Abs(gap) <= v then
+            c.x = s.x
+            c.now = invalid
+        else
+            c.x = c.x + c.dir * v
+        end if
+        c.f = c.f + rate
+        if c.f >= frames then c.f = c.f - frames
+        ' the walk is w, both ways: cat_r3, cat_l3
+        pose(c, name + way(c) + Str(Int(c.f) mod frames).Trim(), true)
+    end sub
+
+    function way(c as Object) as String
+        if c.dir < 0 then return "l"
+        return "r"
+    end function
+
+    sub act(c as Object, s as Object)
+        k = s.frames[Int(c.t / s.rate) mod s.frames.Count()]
+        c.hop = 0
+        if s.hop <> invalid then c.hop = Int(s.hop * Sin(3.1416 * c.t / s.n))
+        ks = Str(k).Trim()
+        if s.name = "sit" then
+            pose(c, "sit_" + way(c) + ks, true)
+        else if s.name = "cower" then
+            pose(c, "cower_" + way(c) + ks, false)
+        else if s.name = "eat" then
+            pose(c, "eat" + ks, true)
+        else
+            pose(c, s.name + ks, false)
+        end if
+        if s.cue <> invalid and c.t = s.rate then onCue(s.cue, c)
+        c.t = c.t + 1
+        ' a cue can hand out a new list, so only finish what's still going
+        if c.now <> invalid and c.t >= s.n then
+            c.hop = 0
+            c.now = invalid
+        end if
+    end sub
+
+    ' ---- who does what next ----
     sub onDoor()
-        fire = (m.top.mode = "fire")
-        if fire and not m.cats[0].home and m.cats[0].goal = "" then
-            goCat(m.cats[0])
+        if m.fire and not m.cats[0].home then
+            start("tommy")
             return
         end if
-        pick = Rnd(6)
-        if pick = 1 or pick = 2 then
-            goCat(m.cats[pick])
-        else if pick = 3 then
-            if fire and Rnd(3) > 1 then supper() else goCat(m.cats[0])
-        else if (pick = 4 or pick = 5) and not fire then
-            parade()
+        n = Rnd(100)
+        if m.fire then
+            if n <= 24 then
+                start("ghost")
+            else if n <= 33 then
+                start("tease")
+            else if n <= 40 then
+                start("play")
+            else if n <= 52 then
+                start("zoomies")
+            else if n <= 63 then
+                start("chase")
+            else if n <= 68 then
+                start("glass")
+            else if n <= 73 then
+                start("catnip")
+            else if n <= 81 then
+                start("supper")
+            else if n <= 91 then
+                start("vescome")
+            else
+                start("yincome")
+            end if
         else
-            startGhost()
+            if n <= 42 then
+                start("ghost")
+            else if n <= 50 then
+                start("play")
+            else if n <= 62 then
+                start("stroll")
+            else if n <= 78 then
+                start("parade")
+            else if n <= 88 then
+                start("chase")
+            else if n <= 93 then
+                start("glass")
+            else
+                start("catnip")
+            end if
         end if
     end sub
 
     sub onCall()
         if m.top.mode = "" then return
-        if m.top.call = "ghost" then
-            startGhost()
-        else if m.top.call = "supper" then
+        if anyBusy() then
+            ' one thing at a time; yours is next
+            m.waiting = m.top.call
+            return
+        end if
+        start(m.top.call)
+    end sub
+
+    sub start(what as String)
+        m.door.control = "stop"
+        t = m.cats[0]
+        v = m.cats[1]
+        y = m.cats[2]
+        if what = "ghost" then
+            visit()
+        else if what = "tease" then
+            tease()
+        else if what = "play" then
+            ' ghosts and cats together: yarn, or hide and seek
+            if Rnd(2) = 1 then yarn() else seek()
+        else if what = "zoomies" then
+            zoomies()
+        else if what = "chase" then
+            chase()
+        else if what = "glass" then
+            fling()
+        else if what = "catnip" then
+            catnip()
+        else if what = "supper" and m.fire then
             supper()
-        else if m.top.call = "vesalius" then
-            goCat(m.cats[1])
-        else if m.top.call = "yin" then
-            goCat(m.cats[2])
-        else if m.top.call = "parade" then
-            parade()
+        else if what = "parade" then
+            parade(3)
+        else if what = "stroll" then
+            parade(1)
+        else if what = "vesalius" and v.home then
+            chase()
+        else if what = "yin" and y.home then
+            tell(y, [hold("side", [0, 1, 1, 1, 0, 1, 1], 9, 90), hold("belly", [0, 1], 10, 90), { k: "bed" }])
+        else if what = "vescome" and v.home then
+            tell(v, [going(1940, "walk"), { k: "off" }])
+        else if what = "yincome" and y.home then
+            tell(y, [going(-390, "walk"), { k: "off" }])
+        else if what = "vesalius" or what = "vescome" then
+            comeIn(v)
+        else if what = "yin" or what = "yincome" then
+            comeIn(y)
+        else if t.home then
+            zoomies()
         else
-            goCat(m.cats[0])
+            comeIn(t)
+        end if
+        m.beat.control = "start"
+    end sub
+
+    sub comeIn(c as Object)
+        if m.fire then
+            enter(c, c.faces)
+            tell(c, [going(c.bed, "walk"), { k: "bed" }])
+        else
+            stroll(c, 1 - 2 * (Rnd(2) - 1), 0)
         end if
     end sub
 
-    ' up if he's lying down, in if he's away, and straight through where there's no fire
-    sub goCat(c as Object)
-        if c.goal <> "" then return
-        c.frame = 0
-        c.pause = 0
-        c.stopAt = -999
-        c.y = 770
-        if m.top.mode = "fire" then
-            c.dir = c.faces
-            if c.home then
-                c.goal = "out"
-                c.home = false
-                c.x = c.bed
-                ' Tommy steps round a friend: he leaves by the other side
-                if c.faces = 1 and m.cats[1].home then c.dir = -1
-                if c.faces = -1 then c.dir = 1
-                if c.bed < 1000 then c.dir = -1
-                for each p in c.naps: p.visible = false: end for
-            else
-                c.goal = "bed"
-                fromEdge(c)
-            end if
-        else
-            c.goal = "out"
-            c.y = 737
-            if Rnd(2) = 1 then c.dir = 1 else c.dir = -1
-            fromEdge(c)
-            c.stopAt = 300 + Rnd(1100)
+    ' straight across, stopping to consider something, as cats do
+    sub stroll(c as Object, side as Integer, behind as Integer)
+        enter(c, side)
+        c.x = c.x - side * behind
+        edge = 1940
+        if side < 0 then edge = -390
+        list = []
+        if behind = 0 and Rnd(2) = 1 then
+            list = [going(400 + Rnd(800), "walk"), hold("sit", [0], 9, 30)]
         end if
-        m.stride.control = "start"
+        list.Append([going(edge, "walk"), { k: "off" }])
+        tell(c, list)
     end sub
 
-    ' the dish is by the hearth, so Tommy always heads left for it
+    sub parade(n as Integer)
+        side = 1 - 2 * (Rnd(2) - 1)
+        if n = 1 then
+            stroll(m.cats[Rnd(3) - 1], side, 0)
+            return
+        end if
+        stroll(m.cats[0], side, 1)
+        stroll(m.cats[2], side, 401)
+        stroll(m.cats[1], side, 801)
+    end sub
+
+    ' Tommy 2 Bites: down, chew, down, chew, gone
     sub supper()
+        t = m.cats[0]
+        ready(t, -1)
+        t.dir = -1
+        tell(t, [going(100, "walk"), hold("eat", [0, 1, 0, 1], 13, 52), going(-390, "walk"), { k: "off" }])
+    end sub
+
+    ' ---- the wild man ----
+    sub zoomies()
+        t = m.cats[0]
+        list = []
+        if t.home then list.Append([hold("big", [2, 3], 3, 26)])
+        ready(t, 1)
+        list.Append([going(1940, "run"), going(-390, "run")])
+        v = m.cats[1]
+        y = m.cats[2]
+        if y.home and Rnd(3) > 1 then
+            ' come up on her from behind Vesalius, bap, and go
+            list.Append([going(1940, "run"), going(y.bed + 275, "run"), hold("sit", [0], 9, 9), bap(4, 0, "bapyin"), bap(3, 0, ""), going(1940, "run"), going(-390, "run")])
+        end if
+        if v.home and Rnd(3) > 1 then
+            list.Append([going(v.bed - 257, "run"), hold("sit", [0], 9, 9), bap(4, 0, ""), bap(4, 0, "bapves")])
+        end if
+        list.Append([going(1940, "run"), going(-390, "run")])
+        list.Append(homeward(t, "run"))
+        tell(t, list)
+    end sub
+
+    ' his favorite game: first one's it, then the other
+    sub chase()
+        t = m.cats[0]
+        v = m.cats[1]
+        flinch()
+        a = []
+        b = [waits(1)]
+        if t.home then a.Append([hold("big", [2, 3], 3, 20)])
+        if v.home then b = [hold("big", [2, 3], 3, 26)]
+        ready(t, -1)
+        ready(v, -1)
+        t.met = 0
+        v.met = 0
+        meetV = { k: "meet", with: v }
+        meetT = { k: "meet", with: t }
+        ' Tommy runs, Vesalius after him
+        a.Append([going(-390, "run"), meetV])
+        b.Append([going(-390, "run"), meetT])
+        ' and straight back, the other way about
+        b.Append([going(1940, "run"), meetT])
+        a.Append([waits(13), going(1940, "run"), meetV])
+        a.Append([going(-390, "run"), meetV])
+        b.Append([waits(13), going(-390, "run"), meetT])
+        ' nose to nose in the middle, bapping
+        b.Append([going(1000, "run"), { k: "put", x: 1000, dir: -1 }, hold("sit", [0], 9, 14), bap(5, 0, ""), bap(5, 0, ""), hold("sit", [0], 9, 26)])
+        a.Append([going(760, "run"), hold("sit", [0], 9, 10), bap(3, 0, ""), bap(3, 0, ""), bap(3, 0, ""), bap(3, 60, ""), going(-390, "run")])
+        a.Append(homeward(t, "walk"))
+        b.Append(homeward(v, "walk"))
+        tell(t, a)
+        tell(v, b)
+    end sub
+
+    ' Princess Pretty Paws does not care for any of this
+    sub flinch()
+        y = m.cats[2]
+        if not y.home then return
+        y.dir = y.faces
+        tell(y, [hold("cower", [0], 9, 70), { k: "bed" }])
+    end sub
+
+    ' she hisses, she baps back with her eyes shut, she misses
+    sub offended(y as Object)
+        y.dir = y.faces
+        list = [hold("cower", [0], 9, 16), hold("cower", [1], 9, 16), hold("cower", [2, 0], 5, 20), hold("cower", [0], 9, 26)]
+        if Rnd(3) = 1 then
+            list.Append([going(-390, "slink"), { k: "off" }])
+        else
+            list.Append([{ k: "bed" }])
+        end if
+        tell(y, list)
+    end sub
+
+    ' ---- flung at the television ----
+    sub fling()
         c = m.cats[0]
-        if m.top.mode <> "fire" or c.goal <> "" then return
-        wasHome = c.home
-        goCat(c)
-        c.goal = "out"
-        c.dir = -1
-        c.snack = true
-        if not wasHome then c.x = 1940
+        if Rnd(4) = 1 then c = m.cats[1]
+        list = []
+        if c.home then
+            c.dir = c.faces
+            list.Append([hold("big", [2, 3], 3, 30)])
+        else
+            enter(c, 1)
+            list.Append([going(773, "run")])
+        end if
+        list.Append([hold("sit", [0], 9, 22), cue("leap"), waits(9999)])
+        tell(c, list)
     end sub
 
-    sub fromEdge(c as Object)
-        if c.dir = 1 then c.x = -390 else c.x = 1940
-    end sub
-
-    ' a walk together, in single file: two of them, or all three
-    sub parade()
-        busy = (m.top.mode = "fire")
-        for each c in m.cats
-            if c.goal <> "" then busy = true
+    sub leap(c as Object)
+        p = m.pane
+        p.on = true
+        p.t = 0
+        p.c = c
+        p.x0 = c.x + 187
+        p.y = 130
+        p.tint = "0xFFFFFFFF"
+        if m.top.mode = "dial" then p.tint = "0x6A5B4AFF"
+        for each s in m.marks
+            s.uri = "pkg:/images/p_scratch.png"
+            s.visible = false
+            s.opacity = 0.75
         end for
-        if busy then
-            goCat(m.cats[1])
+    end sub
+
+    sub slide()
+        p = m.pane
+        p.t = p.t + 1
+        w = 570
+        h = 760
+        if p.t <= 5 then
+            ' here he comes
+            k = p.t / 5
+            size = 0.3 + 0.7 * k
+            show(p, p.c.n + "_glass0", w, h)
+            p.node.scale = [size, size]
+            p.node.translation = [p.x0 + (960 - p.x0) * k - w * size / 2, 620 + (p.y - 620) * k]
             return
         end if
-        order = [m.cats[0], m.cats[2], m.cats[1]]
-        skip = Rnd(4) - 1
-        n = 0
-        d = 1
-        for i = 0 to 2
-            if i <> skip then
-                c = order[i]
-                goCat(c)
-                if n = 0 then d = c.dir
-                c.dir = d
-                fromEdge(c)
-                c.x = c.x - d * 400 * n
-                c.stopAt = -999
-                c.frame = n * 3
-                n = n + 1
-            end if
-        end for
-    end sub
-
-    sub onStride()
-        busy = false
-        for each c in m.cats
-            if c.goal <> "" then
-                step1(c)
-                if c.goal <> "" then busy = true
-            end if
-        end for
-        if not busy then
-            m.stride.control = "stop"
-            if not m.haunting then nextVisit()
+        p.node.scale = [1, 1]
+        ' sticks, then goes: slow, slow, slip
+        if p.t > 22 then
+            slip = (p.t mod 46)
+            v = 1.6
+            if slip > 38 then v = 11
+            p.y = p.y + v
         end if
-    end sub
-
-    sub step1(c as Object)
-        if c.pause > 0 then
-            c.pause = c.pause - 1
-            return
-        end if
-        if c.snack and m.meal >= 0 then
-            m.meal = m.meal + 1
-            bite = (m.meal < 9 or (m.meal >= 17 and m.meal < 26))
-            m.eat[0].visible = bite
-            m.eat[1].visible = not bite
-            if m.meal < 36 then return
-            m.eat[1].visible = false
-            m.meal = -1
-            c.snack = false
-        end if
-        c.frame = (c.frame + 1) mod 8
-        c.x = c.x + c.dir * 13.5
-        if c.snack and Abs(c.x - 265) < 7 then
-            hideCat(c)
-            m.meal = 0
-            m.eat[0].visible = true
-            return
-        end if
-        show = c.r
-        hide = c.l
-        if c.dir < 0 then
-            show = c.l
-            hide = c.r
-        end if
-        for i = 0 to 7
-            show[i].translation = [c.x, c.y]
-            show[i].visible = (i = c.frame)
-            hide[i].visible = false
-        end for
-        if Abs(c.x - c.stopAt) < 7 then
-            ' stops to consider something, as cats do
-            c.pause = 15 + Rnd(25)
-            c.stopAt = -999
-        end if
-        if c.goal = "bed" and Abs(c.x - c.bed) < 9 then
-            hideCat(c)
-            c.goal = ""
-            c.home = true
-            c.awake = 7
-            showNap(c)
-            ' whoever's already there looks up to say hello
-            for each other in m.cats
-                if other.home then
-                    other.awake = 7
-                    showNap(other)
-                end if
+        f = "0"
+        if p.t > 22 then f = "1"
+        if (p.t mod 46) > 36 then f = "2"
+        show(p, p.c.n + "_glass" + f, w, h)
+        p.node.translation = [960 - w / 2, p.y]
+        ' front paws are at 91 and 479 across, 125 down
+        long = Int(p.y - 130)
+        if long > 8 then
+            m.marks[0].translation = [675 + 91 - 60, 225]
+            m.marks[1].translation = [675 + 479 - 60, 225]
+            for each s in m.marks
+                s.height = long + 10
+                s.visible = true
+                if p.y > 800 then s.opacity = 0.75 * (1110 - p.y) / 310
             end for
-        else if (c.dir = -1 and c.x < -400 and c.goal = "out") or (c.dir = 1 and c.x > 1950) then
-            hideCat(c)
-            c.goal = ""
+        end if
+        if p.y > 1090 then
+            c = p.c
+            endPane()
+            enter(c, 1)
+            list = [waits(18)]
+            list.Append(homeward(c, "walk"))
+            tell(c, list)
         end if
     end sub
 
-    sub startGhost()
-        if m.haunting then return
-        m.haunting = true
-        ' the cats notice, of course
-        for each c in m.cats
-            if c.home then
-                c.awake = 20
-                showNap(c)
-            end if
+    sub endPane()
+        m.pane.on = false
+        show(m.pane, "", 0, 0)
+        for each s in m.marks
+            s.visible = false
+            s.uri = ""
         end for
-        m.ghost.uri = "pkg:/images/v_" + m.who[Rnd(m.who.Count()) - 1] + ".png"
-        m.gdir = 1
-        m.gx = -240
-        if Rnd(2) = 1 then
-            m.gdir = -1
-            m.gx = 1930
-        end if
-        m.gy = 220 + Rnd(260)
-        m.gt = 0
-        m.ghost.opacity = 0.9
-        m.ghost.translation = [m.gx, m.gy]
-        m.ghost.visible = true
-        m.drift.control = "start"
     end sub
 
-    sub onDrift()
-        m.gt = m.gt + 0.05
-        m.gx = m.gx + m.gdir * 6
-        m.ghost.translation = [m.gx, m.gy + Sin(m.gt * 1.9) * 26]
-        if m.gx < -250 or m.gx > 1940 then
-            m.drift.control = "stop"
-            m.ghost.visible = false
-            m.haunting = false
-            nextVisit()
+    ' ---- ghosts ----
+    sub openGhost(a as Object, side as Integer, y as Integer)
+        g = m.g
+        g.on = true
+        g.who = a.who
+        g.mood = a.mood
+        g.big = a.big
+        g.dir = side
+        g.x = -300
+        if side < 0 then g.x = 1930
+        g.y = y
+        g.q = []
+        g.now = invalid
+        g.dodge = 0
+        g.node.opacity = 0.92
+        if a.prop <> "" then
+            m.prop = addPoster(g.node, "pkg:/images/" + a.prop + ".png", a.w, a.h)
+            m.prop.blendColor = g.tint
+            m.prop.translation = [a.x, a.y]
+            m.propAt = [a.x, a.y]
+            m.prop.visible = true
         end if
+        face(a.mood)
+        m.beat.control = "start"
+    end sub
+
+    sub face(mood as String)
+        g = m.g
+        g.mood = mood
+        if g.who = "" then return
+        name = "v_" + g.who
+        if g.big then name = g.who + "_" + mood
+        show(g, name, 230, 242)
+        ' what they're carrying stays in front
+        if m.prop <> invalid then
+            g.node.removeChild(m.prop)
+            g.node.appendChild(m.prop)
+        end if
+    end sub
+
+    sub visit()
+        side = 1 - 2 * (Rnd(2) - 1)
+        y = 200 + Rnd(190)
+        others = ["ghost-cat", "sailor", "medium", "strongman", "lamplighter", "cancan", "tightrope", "undertaker", "newsboy", "spider-keeper"]
+        if Rnd(6) = 1 then
+            a = { who: others[Rnd(others.Count()) - 1], prop: "", mood: "", big: false }
+        else
+            a = m.acts[Rnd(m.acts.Count()) - 1]
+            a.big = true
+        end if
+        openGhost(a, side, y)
+        g = m.g
+        edge = 1950
+        if side < 0 then edge = -310
+        stopAt = 560 + Rnd(620)
+        t = m.cats[0]
+        v = m.cats[1]
+        c = m.cats[2]
+        for each o in m.cats
+            if o.home then o.wide = 60
+        end for
+        n = Rnd(10)
+        if n <= 4 and (t.home or not m.fire) then
+            ' Tommy can't leave it alone
+            g.q = [fly(840, 480, 8), cue("hunt"), { k: "hover", n: 9999 }]
+        else if n <= 6 and v.home then
+            g.q = [fly(1040, 610, 8), cue("inspect"), { k: "hover", n: 9999 }]
+        else if n <= 8 and c.home then
+            ' coming down to say hello to the Princess
+            g.q = [fly(c.bed + 300, 560, 8), cue("meetyin"), { k: "hover", n: 50 }, { k: "mood", mood: "surprised" }, { k: "hover", n: 24 }, { k: "mood", mood: "wink" }, { k: "hover", n: 20 }, fly(edge, y, 8)]
+        else
+            ' just passing through, mostly
+            g.q = [fly(stopAt, y, 7)]
+            if g.big then g.q.Append([{ k: "mood", mood: "wink" }, { k: "hover", n: 22 }, { k: "mood", mood: a.mood }])
+            g.q.Append([fly(edge, y, 7)])
+        end if
+    end sub
+
+    function fly(x as Integer, y as Integer, v as Integer) as Object
+        return { k: "fly", x: x, y: y, v: v }
+    end function
+
+    sub flyGhost()
+        g = m.g
+        g.bob = g.bob + 0.11
+        if g.dodge > 0 then g.dodge = g.dodge - 1
+        if g.now = invalid then
+            if g.q.Count() = 0 then
+                endGhost()
+                return
+            end if
+            g.now = g.q.Shift()
+            g.t = 0
+        end if
+        s = g.now
+        if s.k = "fly" then
+            dx = s.x - g.x
+            dy = s.y - g.y
+            d = Sqr(dx * dx + dy * dy)
+            if d <= s.v then
+                g.x = s.x
+                g.y = s.y
+                g.now = invalid
+            else
+                g.x = g.x + dx * s.v / d
+                g.y = g.y + dy * s.v / d
+            end if
+        else if s.k = "hover" then
+            g.t = g.t + 1
+            if g.t >= s.n then g.now = invalid
+        else if s.k = "mood" then
+            face(s.mood)
+            g.now = invalid
+        else if s.k = "put" then
+            g.x = s.x
+            g.y = s.y
+            g.now = invalid
+        else if s.k = "fade" then
+            ' there, and then not there
+            g.t = g.t + 1
+            k = g.t / 7
+            if s.away then k = 1 - k
+            g.node.opacity = 0.92 * k
+            if g.t >= 7 then g.now = invalid
+        else if s.k = "cue" then
+            g.now = invalid
+            onCue(s.what, invalid)
+        end if
+        up = 0
+        if g.dodge > 0 then up = 130 * Sin(3.1416 * g.dodge / 14)
+        g.node.translation = [g.x, g.y + Sin(g.bob) * 18 - up]
+        if m.prop <> invalid then m.prop.translation = [m.propAt[0], m.propAt[1] + Sin(g.bob - 0.8) * 5]
+    end sub
+
+    sub endGhost()
+        g = m.g
+        g.on = false
+        g.q = []
+        g.now = invalid
+        show(g, "", 0, 0)
+        if m.prop <> invalid then
+            g.node.removeChild(m.prop)
+            m.prop = invalid
+        end if
+        for each c in m.cats
+            if c.wide > 3 then c.wide = 3
+        end for
+    end sub
+
+    ' ---- and the parts where they notice each other ----
+    sub onCue(what as String, c as Object)
+        g = m.g
+        t = m.cats[0]
+        v = m.cats[1]
+        y = m.cats[2]
+        if what = "" then return
+        if what = "hunt" then
+            list = []
+            if t.home then list.Append([hold("big", [2, 3], 3, 34)])
+            ready(t, 1)
+            ' under it, and up: once, twice, and a good one
+            list.Append([going(625, "run"), { k: "put", x: 625, dir: 1 }, hold("sit", [0], 9, 8), bap(5, 90, "swat"), hold("sit", [0], 9, 9), bap(5, 130, "swat"), hold("sit", [0], 9, 7), bap(5, 160, "swat"), cue("turnabout"), hold("sit", [0], 9, 9999)])
+            tell(t, list)
+        else if what = "swat" then
+            g.dodge = 14
+            if g.big then
+                if g.mood = "surprised" then face("happy") else face("surprised")
+            end if
+        else if what = "turnabout" then
+            ' now it's the ghost's turn
+            side = 1 - 2 * (Rnd(2) - 1)
+            g.q = [{ k: "mood", mood: "wink" }, fly(840, 400, 9), { k: "mood", mood: "happy" }, fly(880, 690, 24), cue("boo"), { k: "hover", n: 5 }]
+            g.now = invalid
+            if side > 0 then
+                g.q.Append([fly(1990, 600, 31), { k: "put", x: 1950, y: 430 }, { k: "mood", mood: "surprised" }, { k: "hover", n: 16 }, fly(-320, 400, 33)])
+            else
+                g.q.Append([fly(-340, 600, 31), { k: "put", x: -310, y: 430 }, { k: "mood", mood: "surprised" }, { k: "hover", n: 16 }, fly(1950, 400, 33)])
+            end if
+            m.flee = side
+        else if what = "boo" then
+            flinch()
+            a = 1940
+            b = -390
+            if m.flee < 0 then
+                a = -390
+                b = 1940
+            end if
+            ' away with the ghost behind him, then back with the ghost in front
+            list = [going(a, "run"), waits(30), going(b, "run"), waits(24)]
+            list.Append(homeward(t, "walk"))
+            tell(t, list)
+        else if what = "inspect" then
+            ' Vesalius walks up, baps it once, and is not impressed by what follows
+            tell(v, [going(1180, "walk"), { k: "put", x: 1180, dir: -1 }, hold("sit", [0], 9, 24), bap(6, 0, "swat"), cue("loom"), hold("sit", [0], 9, 64), bap(6, 0, "swat"), cue("giveup"), hold("sit", [0], 9, 40), going(v.bed, "walk"), { k: "bed" }])
+        else if what = "loom" then
+            g.q = [fly(1000, 360, 10), { k: "mood", mood: "surprised" }, fly(1040, 630, 26), { k: "hover", n: 24 }, { k: "mood", mood: "happy" }, { k: "hover", n: 9999 }]
+            g.now = invalid
+        else if what = "giveup" then
+            g.q = [{ k: "mood", mood: "wink" }, { k: "hover", n: 16 }, fly(-310, 260, 8)]
+            g.now = invalid
+        else if what = "meetyin" then
+            if y.home then
+                y.wide = 0
+                offended(y)
+            end if
+        else if what = "bapyin" then
+            if y.home then offended(y)
+        else if what = "bapves" then
+            ' he's been waiting for this
+            if v.home then chase()
+        else if what = "leap" then
+            leap(c)
+        else if what = "stir" then
+            ' an eye opens. Nobody there.
+            if m.sleeper <> invalid and m.sleeper.home then
+                m.sleeper.awake = 5
+                nap(m.sleeper)
+            end if
+        else if what = "start" then
+            if m.sleeper <> invalid and m.sleeper.home then
+                m.sleeper.wide = 7
+                nap(m.sleeper)
+            end if
+        else if what = "drowse" then
+            if m.sleeper <> invalid and m.sleeper.home then
+                m.sleeper.awake = 0
+                m.sleeper.wide = 0
+                nap(m.sleeper)
+            end if
+        else if what = "yarn" then
+            unroll()
+        else if what = "look1" or what = "look2" or what = "look3" then
+            x = 1180
+            if what = "look2" then x = 260
+            if what = "look3" then x = 860
+            m.flee = Sgn(t.x - x)
+            ready(t, 1)
+            tell(t, [going(x, "run"), hold("sit", [0], 9, 9999)])
+        else if what = "behind" then
+            ' right behind him
+            g.x = t.x - 150 * t.dir + 70
+            g.y = 600
+            m.flee = t.dir
+        else if what = "nipdown" then
+            m.nip.uri = "pkg:/images/p_sprig.png"
+            m.nip.translation = [890, 620]
+            m.nip.visible = true
+            m.nip.opacity = 1
+            m.nipT = 0
+        end if
+    end sub
+
+    ' ---- a ghost, a feather, and somebody asleep ----
+    sub tease()
+        home = []
+        for each c in m.cats
+            if c.home then home.Push(c)
+        end for
+        if home.Count() = 0 then
+            visit()
+            return
+        end if
+        c = home[Rnd(home.Count()) - 1]
+        m.sleeper = c
+        c.pose = "sleep"
+        c.awake = 0
+        c.wide = 0
+        nap(c)
+        nose = c.bed + 300
+        if c.faces < 0 then nose = c.bed + 74
+        who = ["petunia", "atticus", "celandine"][Rnd(3) - 1]
+        side = 1 - 2 * (Rnd(2) - 1)
+        openGhost({ who: who, big: true, mood: "happy", prop: "p_feather", w: 80, h: 180, x: 102, y: 146 }, side, 300)
+        x = nose - 126
+        y = 585
+        edge = 1950
+        if side < 0 then edge = -310
+        q = [fly(x, 400, 8), { k: "hover", n: 10 }, fly(x, y, 5), { k: "hover", n: 22 }, cue("stir"), { k: "fade", away: true }, { k: "put", x: x, y: 430 }, { k: "hover", n: 46 }, cue("drowse"), { k: "mood", mood: "wink" }, { k: "fade", away: false }, { k: "hover", n: 10 }, { k: "mood", mood: "happy" }, fly(x, y, 5), { k: "hover", n: 22 }, cue("start"), { k: "mood", mood: "surprised" }, { k: "hover", n: 16 }]
+        ' and then it depends who you've woken
+        if c.n = "cat" then
+            q.Append([fly(840, 480, 14), cue("hunt"), { k: "hover", n: 9999 }])
+        else if c.n = "ves" then
+            q.Append([fly(1040, 610, 14), cue("inspect"), { k: "hover", n: 9999 }])
+        else
+            q.Append([cue("meetyin"), fly(x + 10, 470, 9), { k: "hover", n: 60 }, { k: "mood", mood: "wink" }, { k: "hover", n: 16 }, fly(edge, 300, 8)])
+        end if
+        m.g.q = q
+    end sub
+
+    ' ---- Celandine's yarn: she rolls it out, they chase it, she tugs it back ----
+    sub yarn()
+        openGhost({ who: "celandine", big: true, mood: "happy", prop: "p_knit", w: 170, h: 123, x: 36, y: 168 }, 1, 300)
+        m.g.q = [fly(190, 420, 9), { k: "mood", mood: "wink" }, { k: "hover", n: 8 }, cue("yarn"), { k: "mood", mood: "happy" }, { k: "hover", n: 250 }, { k: "mood", mood: "wink" }, { k: "hover", n: 14 }, fly(-310, 330, 8)]
+        for each c in m.cats
+            if c.home then c.wide = 30
+        end for
+    end sub
+
+    sub unroll()
+        b = m.ball
+        b.pic.uri = "pkg:/images/p_yarn.png"
+        b.pic.visible = true
+        b.on = true
+        b.now = invalid
+        b.x = 400
+        b.q = [[1480, 24], [0, 16], [420, 30], [0, 14], [960, 22], [0, 84], [-120, 26]]
+        t = m.cats[0]
+        v = m.cats[1]
+        for each c in m.cats: c.wide = 0: end for
+        list = []
+        if t.home then list.Append([hold("big", [2, 3], 3, 14)])
+        ready(t, 1)
+        ' just too late at one end, just too late at the other, and then he has it
+        list.Append([going(1170, "run"), bap(3, 0, ""), hold("sit", [0], 9, 10), going(400, "run"), bap(3, 0, ""), hold("sit", [0], 9, 10), going(700, "run"), hold("belly", [0, 1], 3, 66), hold("sit", [0], 9, 40)])
+        list.Append(homeward(t, "walk"))
+        tell(t, list)
+        if v.home then
+            d = [hold("big", [2, 3], 3, 60), going(1110, "run"), { k: "put", x: 1110, dir: -1 }, bap(4, 0, ""), hold("sit", [0], 9, 50), bap(4, 0, ""), hold("sit", [0], 9, 20)]
+            d.Append(homeward(v, "walk"))
+            tell(v, d)
+        end if
+        if m.cats[2].home and Rnd(2) = 1 then flinch()
+    end sub
+
+    sub roll()
+        b = m.ball
+        if b.now = invalid then
+            if b.q.Count() = 0 then
+                b.on = false
+                b.pic.visible = false
+                return
+            end if
+            b.now = b.q.Shift()
+            b.t = 0
+        end if
+        floor = 935
+        if not m.fire then floor = 902
+        if b.now[0] = 0 then
+            ' sitting there, wobbling
+            b.t = b.t + 1
+            if b.t >= b.now[1] then b.now = invalid
+        else
+            gap = b.now[0] - b.x
+            if Abs(gap) <= b.now[1] then
+                b.x = b.now[0]
+                b.now = invalid
+            else
+                b.x = b.x + Sgn(gap) * b.now[1]
+            end if
+            b.pic.rotation = 0 - b.x / 36
+        end if
+        b.pic.translation = [b.x, floor]
+    end sub
+
+    ' ---- hide and seek: first above the radio, then over by the candle, then... ----
+    sub seek()
+        who = ["petunia", "atticus", "celandine"][Rnd(3) - 1]
+        openGhost({ who: who, big: true, mood: "happy", prop: "" }, 1, 90)
+        g = m.g
+        g.x = 1400
+        g.node.opacity = 0
+        away = { k: "fade", away: true }
+        back = { k: "fade", away: false }
+        g.q = [back, { k: "hover", n: 12 }, cue("look1"), { k: "hover", n: 18 }, away, { k: "hover", n: 24 }, { k: "put", x: 120, y: 260 }, { k: "mood", mood: "wink" }, back, { k: "hover", n: 6 }, cue("look2"), { k: "hover", n: 16 }, away, { k: "hover", n: 26 }, { k: "put", x: 820, y: 120 }, { k: "mood", mood: "happy" }, back, { k: "hover", n: 6 }, cue("look3"), { k: "hover", n: 10 }, away, { k: "hover", n: 34 }, cue("behind"), { k: "mood", mood: "surprised" }, back, { k: "hover", n: 9 }, cue("boo"), { k: "mood", mood: "happy" }, { k: "hover", n: 40 }, { k: "mood", mood: "wink" }, { k: "hover", n: 16 }, away]
+        for each c in m.cats
+            if c.home then c.wide = 40
+        end for
+    end sub
+
+    ' ---- catnip, delivered ----
+    sub catnip()
+        who = ["petunia", "atticus", "celandine"][Rnd(3) - 1]
+        openGhost({ who: who, big: true, mood: "happy", prop: "p_nipjar", w: 94, h: 120, x: 70, y: 150 }, 1, 260)
+        m.g.q = [fly(845, 400, 11), { k: "mood", mood: "wink" }, { k: "hover", n: 10 }, cue("nipdown"), { k: "mood", mood: "happy" }, { k: "hover", n: 150 }, fly(1950, 240, 8)]
+        for each c in m.cats
+            if c.home then c.wide = 30
+        end for
+    end sub
+
+    sub nipTick()
+        m.nipT = m.nipT + 1
+        n = m.nipT
+        floor = 925
+        if not m.fire then floor = 892
+        if n <= 14 then
+            m.nip.translation = [890, 620 + (floor - 620) * n * n / 196]
+            if n = 14 then partyTime()
+        else if n > 20 then
+            done = free(m.cats[0]) and free(m.cats[1]) and free(m.cats[2])
+            if done or n > 300 then m.nip.opacity = m.nip.opacity - 0.06
+            if m.nip.opacity <= 0.05 then
+                m.nip.visible = false
+                m.nipT = -1
+            end if
+        end if
+    end sub
+
+    sub partyTime()
+        t = m.cats[0]
+        v = m.cats[1]
+        y = m.cats[2]
+        for each c in m.cats: c.wide = 0: end for
+        ready(t, 1)
+        ready(y, 1)
+        ready(v, -1)
+        ' Tommy loses his mind; Yin forgets to be frightened; Vesalius holds out for a while
+        a = [going(560, "run"), hold("sit", [0], 9, 10), bap(3, 0, ""), bap(3, 0, ""), hold("belly", [0, 1], 4, 110), going(1940, "run"), going(-390, "run"), going(1940, "run"), going(-390, "run")]
+        a.Append(homeward(t, "run"))
+        tell(t, a)
+        b = [waits(1)]
+        if y.home then b = [hold("big", [1], 9, 12)]
+        b.Append([going(190, "walk"), hold("belly", [0, 1], 9, 130), hold("side", [0, 1, 1], 9, 60)])
+        b.Append(homeward(y, "walk"))
+        tell(y, b)
+        d = [going(1010, "walk"), hold("sit", [0], 9, 70), hold("belly", [0, 1], 7, 90)]
+        d.Append(homeward(v, "walk"))
+        tell(v, d)
     end sub
   ]]></script>
 </component>

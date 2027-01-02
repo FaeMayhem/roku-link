@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'channel', 'images')
-FW, FH, FX, FY, N = 560, 470, 680, 360, 8       # flame box on the 1920x1080 screen
+FW, FH, FX, FY, N = 560, 470, 450, 360, 8       # flame box on the 1920x1080 screen
 
 def dots():
     s = ''
@@ -24,17 +24,42 @@ def bricks():
             s += f'<rect x="{x}" y="{y}" width="98" height="{h-6}" rx="5" fill="{tone}"/>'
     return s
 
+# ---- the console radio: dial on top, doors open on the tubes, tapestry grille below ----
+TX = [1400, 1455, 1510, 1565, 1620]
+def tube(x, i, lit=False):
+    h = (62, 74, 82, 74, 62)[i]; y = 634-h; w = (15, 18, 20, 18, 15)[i]
+    env = f'M{x-w*.7} 634 V{y+h*.62} C{x-w*1.25} {y+h*.5} {x-w*1.1} {y+4} {x} {y} C{x+w*1.1} {y+4} {x+w*1.25} {y+h*.5} {x+w*.7} {y+h*.62} V634Z'
+    if lit: return f'<path d="{env}" fill="#ff9a35" opacity=".5"/><path d="M{x-5} 622 V{y+22} M{x} 622 V{y+15} M{x+5} 622 V{y+22}" stroke="#ffe3a0" stroke-width="3.4" stroke-linecap="round"/>'
+    return f'<rect x="{x-w*.8}" y="630" width="{w*1.6}" height="13" rx="3" fill="#1a1210" stroke="#0c0806" stroke-width="2"/><path d="{env}" fill="#8a5a34" fill-opacity=".38" stroke="#c99a68" stroke-opacity=".6" stroke-width="2.4"/><rect x="{x-7}" y="{y+18}" width="14" height="{h-34}" rx="2" fill="#3a2a22"/><path d="M{x-5} 622 V{y+22} M{x+5} 622 V{y+22}" stroke="#d8762c" stroke-width="2.4"/><path d="M{x-w*.6} {y+h*.42} q0 {-h*.24:.0f} {w*.4} {-h*.32:.0f}" stroke="#fff" stroke-width="2.6" fill="none" opacity=".4" stroke-linecap="round"/>'
+def ticks(cx, cy, r0, r1, n=21):
+    return ''.join(f'<path d="M{cx+r0*math.cos(a):.1f} {cy+r0*math.sin(a):.1f} L{cx+r1*math.cos(a):.1f} {cy+r1*math.sin(a):.1f}" stroke="#4a2c10" stroke-width="{2.6 if i%5==0 else 1.4}"/>' for i in range(n) for a in [math.pi*(1.1+.8*i/(n-1))])
+door = lambda x, f: f'<path d="M{x} 548 L{x+f*30} 538 V656 L{x} 648Z" fill="#6d4020" stroke="#2a150a" stroke-width="3" stroke-linejoin="round"/><path d="M{x+f*7} 560 L{x+f*23} 555 V640 L{x+f*7} 637Z" fill="none" stroke="#8d5a2e" stroke-width="2.4"/><circle cx="{x+f*25}" cy="598" r="3" fill="#c29a4c"/>'
+CONSOLE = f'''<defs><linearGradient id="wal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a4722"/><stop offset=".25" stop-color="#5e3418"/><stop offset=".75" stop-color="#4f2a13"/><stop offset="1" stop-color="#38200f"/></linearGradient><radialGradient id="dl"><stop offset="0" stop-color="#ffe9b0"/><stop offset=".7" stop-color="#f0c066"/><stop offset="1" stop-color="#b87a2c"/></radialGradient>
+<pattern id="tap" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#6b4a2a"/><path d="M0 11 L11 0 L22 11 L11 22Z" fill="none" stroke="#a8844e" stroke-width="2"/><circle cx="11" cy="11" r="2.4" fill="#8d2434"/></pattern></defs>
+<ellipse cx="1510" cy="862" rx="215" ry="14" fill="#000" opacity=".35"/>
+<g stroke="#2a150a" stroke-width="3" stroke-linejoin="round"><path d="M1338 812 h44 l-8 48 h-24Z M1638 812 h44 l-12 48 h-24Z" fill="#4a2713"/>
+<path d="M1334 380 C1334 352 1380 334 1430 330 C1450 306 1570 306 1590 330 C1640 334 1686 352 1686 380 V806 H1334Z" fill="url(#wal)"/><rect x="1322" y="798" width="376" height="26" rx="5" fill="#5e3418"/><rect x="1322" y="500" width="376" height="12" rx="4" fill="#6d4020"/></g>
+<path d="M1350 392 C1352 366 1390 352 1436 348 C1456 326 1564 326 1584 348 C1630 352 1668 366 1670 392 V490 H1350Z" fill="none" stroke="#8d5a2e" stroke-width="3"/>
+<circle cx="1510" cy="412" r="62" fill="#c29a4c" stroke="#2a150a" stroke-width="4"/><circle cx="1510" cy="412" r="53" fill="url(#dl)" stroke="#6a4514" stroke-width="2"/>{ticks(1510, 418, 36, 47)}<path d="M1510 420 L1532 382" stroke="#a3202a" stroke-width="4" stroke-linecap="round"/><circle cx="1510" cy="420" r="6" fill="#4a2c10"/>
+<g fill="#2b1810" stroke="#140a05" stroke-width="3"><circle cx="1394" cy="452" r="17"/><circle cx="1626" cy="452" r="17"/><circle cx="1452" cy="478" r="8"/><circle cx="1568" cy="478" r="8"/></g><path d="M1394 452 v-12 M1626 452 l8 -9" stroke="#c9a56a" stroke-width="3.4" stroke-linecap="round"/>
+<rect x="1368" y="532" width="284" height="122" rx="6" fill="#140b09" stroke="#2a150a" stroke-width="5"/><rect x="1374" y="640" width="272" height="11" fill="#57534e"/>{''.join(tube(x, i) for i, x in enumerate(TX))}{door(1368, -1)}{door(1652, 1)}
+<path d="M1376 790 V722 C1376 680 1440 672 1510 672 C1580 672 1644 680 1644 722 V790Z" fill="url(#tap)" stroke="#2a150a" stroke-width="5"/>{''.join(f'<path d="M{x} {y} V790" stroke="#4f2a13" stroke-width="11"/><path d="M{x-3} {y} V790" stroke="#7a4722" stroke-width="2.4"/>' for x, y in ((1420, 684), (1465, 676), (1510, 674), (1555, 676), (1600, 684)))}'''
+# the part that glows, laid over the top and breathed up and down: 460 x 400 at (1280, 320)
+GLOW = f'''<svg xmlns="http://www.w3.org/2000/svg" width="460" height="400" viewBox="1280 320 460 400"><defs><radialGradient id="a"><stop offset="0" stop-color="#ffb450" stop-opacity=".62"/><stop offset=".5" stop-color="#ff9a30" stop-opacity=".2"/><stop offset="1" stop-color="#ff9a30" stop-opacity="0"/></radialGradient></defs>
+<circle cx="1510" cy="412" r="92" fill="url(#a)"/><ellipse cx="1510" cy="604" rx="225" ry="112" fill="url(#a)"/>{''.join(tube(x, i, True) for i, x in enumerate(TX))}</svg>'''
+
 ARCH = 'M 670 820 V 560 A 290 250 0 0 1 1250 560 V 820 Z'
 SCENE = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
 <defs>
  <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17111c"/><stop offset="1" stop-color="#0b080d"/></linearGradient>
  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3f1e"/><stop offset="1" stop-color="#4a2814"/></linearGradient>
- <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="960" cy="720" r="620"><stop offset="0" stop-color="#ff9a30" stop-opacity=".42"/><stop offset=".45" stop-color="#c8641c" stop-opacity=".16"/><stop offset="1" stop-color="#c8641c" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="730" cy="720" r="620"><stop offset="0" stop-color="#ff9a30" stop-opacity=".42"/><stop offset=".45" stop-color="#c8641c" stop-opacity=".16"/><stop offset="1" stop-color="#c8641c" stop-opacity="0"/></radialGradient>
  <radialGradient id="in" gradientUnits="userSpaceOnUse" cx="960" cy="800" r="430"><stop offset="0" stop-color="#6a2c10"/><stop offset=".6" stop-color="#2a120b"/><stop offset="1" stop-color="#120909"/></radialGradient>
  <clipPath id="br"><path d="M 566 232 H 1354 V 820 H 566 Z"/></clipPath>
 </defs>
 <rect width="1920" height="820" fill="url(#w)"/>{dots()}
 <rect y="820" width="1920" height="260" fill="#28170f"/><rect y="820" width="1920" height="18" fill="#3a2216"/>
+{CONSOLE}<g transform="translate(-230 0)"> <!-- the fireplace stands left of center, to leave a place for the radio -->
 <rect x="560" y="226" width="800" height="594" fill="#26120d"/><g clip-path="url(#br)">{bricks()}</g>
 <path d="M 634 820 V 560 A 326 286 0 0 1 1286 560 V 820 Z" fill="#2a170d"/>
 <path d="M 646 820 V 560 A 314 274 0 0 1 1274 560 V 820 Z" fill="#6b3f1e"/>
@@ -46,7 +71,7 @@ SCENE = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
  <rect x="1230" y="112" width="26" height="74" fill="#4b2b5c"/><rect x="1258" y="122" width="22" height="64" fill="#7c3a24"/><rect x="1282" y="106" width="30" height="80" fill="#35513f"/><rect x="1230" y="126" width="26" height="5" fill="#b9a27a"/><rect x="1282" y="120" width="30" height="5" fill="#b9a27a"/>
 </g>
 <rect x="520" y="820" width="880" height="34" rx="6" fill="#3b2a25"/><rect x="520" y="846" width="880" height="8" fill="#1d1210"/>
-<rect width="1920" height="1080" fill="url(#glow)"/>
+</g><rect width="1920" height="1080" fill="url(#glow)"/>
 </svg>'''
 
 def tongue(cx, base, w, h, k, ph, seed):
@@ -86,6 +111,7 @@ if __name__ == '__main__':
           pg.set_content(f'<body style="margin:0;background:transparent">{svg}</body>')
           d = pg.screenshot(omit_background=clear); pg.close(); return Image.open(io.BytesIO(d))
       shot(SCENE, 1920, 1080).convert('RGB').save(f'{OUT}/fire_bg.jpg', quality=88)
+      shot(GLOW, 460, 400, True).convert('RGBA').save(f'{OUT}/tubes.png', optimize=True)
       for k in range(N):
           shot(flames(k), FW, FH, True).convert('RGBA').quantize(128).save(f'{OUT}/flame_{k}.png', optimize=True)
       b.close()
@@ -104,5 +130,5 @@ if __name__ == '__main__':
   # contact sheet to look at
   bg = Image.open(f'{OUT}/fire_bg.jpg').convert('RGB'); sheet = Image.new('RGB', (1920, 1080))
   for i, kk in enumerate((0, 3, 6)):
-      f = bg.copy(); fl = Image.open(f'{OUT}/flame_{kk}.png').convert('RGBA'); f.paste(fl, (FX, FY), fl); sheet.paste(f.resize((960, 540)), ((i % 2)*960, (i//2)*540))
+      f = bg.copy(); fl = Image.open(f'{OUT}/flame_{kk}.png').convert('RGBA'); f.paste(fl, (FX, FY), fl); gl = Image.open(f'{OUT}/tubes.png'); f.paste(gl, (1280, 320), gl); sheet.paste(f.resize((960, 540)), ((i % 2)*960, (i//2)*540))
   sheet.paste(Image.open(f'{OUT}/dial_bg.jpg').resize((960, 540)), (960, 540)); sheet.save('/tmp/sheet.png')

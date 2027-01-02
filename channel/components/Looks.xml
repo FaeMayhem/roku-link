@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Old looks laid over whatever film is playing. A Roku won't let a channel touch the picture itself,
+     so these are all things on the glass: dust, snow, tape trouble. Ticks only while a look is on. -->
+<component name="Looks" extends="Group">
+  <interface>
+    <field id="look" type="string" value="" onChange="onLook"/>
+    <field id="box" type="assocarray" onChange="onLook"/>
+  </interface>
+  <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.clock = m.top.CreateChild("Timer")
+        m.clock.duration = 0.1
+        m.clock.repeat = true
+        m.clock.observeField("fire", "onTick")
+        m.t = 0
+        m.burst = 0
+        m.nextBurst = 20
+        m.kind = ""
+    end sub
+
+    sub onLook()
+        m.clock.control = "stop"
+        for each p in allParts(): m.top.removeChild(p): end for
+        m.pics = []
+        m.extra = []
+        m.kind = ""
+        b = m.top.box
+        if b = invalid or m.top.look = "" or m.top.look = "clear" then return
+        m.kind = m.top.look
+        m.b = b
+        m.t = 0
+        m.burst = 0
+        m.nextBurst = 20 + Rnd(30)
+        if m.kind = "film" then
+            m.extra = [tint("0x9A5A1830"), pic("fx_vig", b.x, b.y, b.w, b.h), tint("0x000000FF")]
+            m.pics = [pic("fx_film0", b.x, b.y, b.w, b.h), pic("fx_film1", b.x, b.y, b.w, b.h), pic("fx_film2", b.x, b.y, b.w, b.h)]
+        else if m.kind = "static" then
+            m.extra = [pic("fx_bar", b.x, b.y, b.w, 190), pic("fx_lines", b.x, 0, b.w, 1080)]
+            m.pics = [pic("fx_snow0", b.x, b.y, b.w, b.h), pic("fx_snow1", b.x, b.y, b.w, b.h), pic("fx_snow2", b.x, b.y, b.w, b.h)]
+        else if m.kind = "vhs" then
+            m.extra = [tint("0x3A50C01C"), pic("fx_lines", b.x, 0, b.w, 1080), pic("fx_band", b.x, b.y, b.w, 70), pic("fx_band", b.x, b.y, b.w, 46), words("PLAY  " + Chr(62)), words("SP")]
+            m.extra[4].translation = [b.x + 90, b.y + 80]
+            m.extra[5].translation = [b.x + 90, b.y + b.h - 130]
+            m.extra[3].visible = false
+        else if m.kind = "glitch" then
+            m.extra = [pic("fx_lines", b.x, 0, b.w, 1080)]
+            m.extra[0].opacity = 0.5
+            m.pics = [pic("fx_blocks0", b.x, b.y, b.w, 200), pic("fx_blocks1", b.x, b.y, b.w, 200), pic("fx_blocks2", b.x, b.y, b.w, 200)]
+            for each p in m.pics: p.visible = false: end for
+        else if m.kind = "green" then
+            m.extra = [tint("0x18FF5838"), tint("0x00200A50"), pic("fx_lines", b.x, 0, b.w, 1080), pic("fx_vig", b.x, b.y, b.w, b.h), pic("fx_bar", b.x, b.y, b.w, 190)]
+        else
+            m.kind = ""
+            return
+        end if
+        onTick()
+        m.clock.control = "start"
+    end sub
+
+    function allParts() as Object
+        o = []
+        if m.pics <> invalid then o.Append(m.pics)
+        if m.extra <> invalid then o.Append(m.extra)
+        return o
+    end function
+
+    function pic(name as String, x as Integer, y as Integer, w as Integer, h as Integer) as Object
+        p = m.top.CreateChild("Poster")
+        p.loadSync = true
+        p.width = w
+        p.height = h
+        p.translation = [x, y]
+        p.uri = "pkg:/images/" + name + ".png"
+        return p
+    end function
+
+    function tint(c as String) as Object
+        p = m.top.CreateChild("Rectangle")
+        p.width = m.b.w
+        p.height = m.b.h
+        p.translation = [m.b.x, m.b.y]
+        p.color = c
+        return p
+    end function
+
+    function words(t as String) as Object
+        p = m.top.CreateChild("Label")
+        p.text = t
+        p.color = "0xF4F6FFE0"
+        f = CreateObject("roSGNode", "Font")
+        f.uri = "font:MediumBoldSystemFontFile"
+        f.size = 44
+        p.font = f
+        return p
+    end function
+
+    sub only(n as Integer)
+        for i = 0 to m.pics.Count() - 1: m.pics[i].visible = (i = n): end for
+    end sub
+
+    sub onTick()
+        m.t = m.t + 1
+        b = m.b
+        if m.kind = "film" then
+            ' scratches come and go, the lamp wavers a little
+            if m.t mod 2 = 0 then
+                n = Rnd(5) - 1
+                only(n)
+                if n < 3 then m.pics[n].opacity = 0.45 + Rnd(50) / 100
+            end if
+            m.extra[2].opacity = 0.02 + Rnd(7) / 100
+        else if m.kind = "static" then
+            only(m.t mod 3)
+            ' the signal drifts in and out, never in a flash
+            o = 0.3 + 0.16 * Sin(m.t / 23) + 0.14 * Sin(m.t / 9.7)
+            for each p in m.pics: p.opacity = o: end for
+            m.extra[0].translation = [b.x, b.y - 190 + (m.t * 9) mod (b.h + 190)]
+        else if m.kind = "vhs" then
+            m.extra[2].translation = [b.x - Rnd(40), b.y + b.h - 64 - Rnd(8)]
+            m.extra[2].width = b.w + 60
+            ' now and then the tracking slips and a band crawls up the picture
+            if m.burst > 0 then
+                m.burst = m.burst - 1
+                m.extra[3].translation = [b.x - Rnd(30), b.y + Int(b.h * m.burst / 50)]
+                m.extra[3].visible = (m.burst > 0)
+            else if m.t > m.nextBurst then
+                m.burst = 50
+                m.nextBurst = m.t + 120 + Rnd(200)
+            end if
+            m.extra[4].visible = (m.t < 90)
+            m.extra[5].visible = (m.t < 90)
+        else if m.kind = "glitch" then
+            if m.burst > 0 then
+                m.burst = m.burst - 1
+                if m.burst = 0 then
+                    only(-1)
+                else if m.burst mod 2 = 0 then
+                    n = Rnd(3) - 1
+                    only(n)
+                    m.pics[n].opacity = 0.9
+                    m.pics[n].translation = [b.x, b.y + Rnd(b.h - 210)]
+                end if
+            else if m.t > m.nextBurst then
+                m.burst = 5 + Rnd(7)
+                m.nextBurst = m.t + 35 + Rnd(90)
+            end if
+        else if m.kind = "green" then
+            m.extra[4].translation = [b.x, b.y - 190 + (m.t * 6) mod (b.h + 190)]
+        end if
+    end sub
+  ]]></script>
+</component>

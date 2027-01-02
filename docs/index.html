@@ -79,8 +79,11 @@
   <div class='row'><button class='b alt' onclick='sleepIn(15)'>15 min</button><button class='b alt' onclick='sleepIn(30)'>30</button><button class='b alt' onclick='sleepIn(60)'>60</button><button class='b alt' onclick='sleepIn(90)'>90</button><button class='b alt' onclick='sleepIn(0)'>Off</button><span class='muted' id='sleepLeft'></span></div>
   <h2>On screen while audio plays</h2>
   <div class='row pick' id='looks'><button class='b alt' data-look='mix'>Take turns</button><button class='b alt' data-look='fire'>Fireside</button><button class='b alt' data-look='dial'>Dial glow</button><button class='b alt' data-look='radio'>Radio</button></div>
+  <h2>When you watch something</h2>
+  <div class='row pick'><button class='b alt' data-tube='off'>Whole screen</button><button class='b alt' data-tube='on'>Old TV set</button></div>
+  <div class='row pick' style='margin-top:8px'><button class='b alt' data-fx='clear'>Clear picture</button><button class='b alt' data-fx='film'>Old film</button><button class='b alt' data-fx='static'>Static</button><button class='b alt' data-fx='vhs'>VHS</button><button class='b alt' data-fx='glitch'>Glitch</button><button class='b alt' data-fx='green'>Green screen</button></div>
   <h2>Visitors on those screens</h2>
-  <div class='row'><button class='b alt' onclick='callOn("tommy")'>Call Tommy</button><button class='b alt' onclick='callOn("supper")'>Feed Tommy</button><button class='b alt' onclick='callOn("yin")'>Call Princess Pretty Paws</button><button class='b alt' onclick='callOn("vesalius")'>Call Vesalius</button><button class='b alt' onclick='callOn("ghost")'>Send a ghost</button><button class='b alt' id='guestBtn' onclick='guests()'>Visitors: on</button></div>
+  <div class='row'><button class='b alt' onclick='callOn("tommy")'>Call Tommy</button><button class='b alt' onclick='callOn("supper")'>Feed Tommy</button><button class='b alt' onclick='callOn("yin")'>Call Princess Pretty Paws</button><button class='b alt' onclick='callOn("vesalius")'>Call Vesalius</button><button class='b alt' onclick='callOn("ghost")'>Send a ghost</button><button class='b alt' onclick='callOn("tease")'>Tease a sleeping cat</button><button class='b alt' onclick='callOn("play")'>Ghost and cat games</button><button class='b alt' onclick='callOn("catnip")'>Catnip</button><button class='b alt' onclick='callOn("zoomies")'>Zoomies</button><button class='b alt' onclick='callOn("glass")'>Cat on the glass</button><button class='b alt' id='guestBtn' onclick='guests()'>Visitors: on</button></div>
   <h2>Pick up where you left off</h2>
   <div id='hrecent' class='list'></div>
   <h2>Favorites</h2>
@@ -115,6 +118,9 @@
   <button class='b' onclick='scanStop();scanOnce()'>Scan</button>
   <button class='b alt' id='surfBtn' onclick='surf()'>Surf on the TV</button>
   <p class='muted'>Surf plays each find on the TV for 40 seconds, then moves on. It runs while this page is open on your phone.</p>
+  <h2>Scan for</h2>
+  <div class='row pick' id='scanFor'><button class='b alt' data-for='all'>Everything</button><button class='b alt' data-for='sound'>Sound only</button><button class='b alt' data-for='video'>Video only</button></div>
+  <div class='row' style='margin-top:8px'><button class='b alt' id='scanTvBtn'></button></div>
   <h2>Bands</h2>
   <div class='row pick' id='bands'></div>
   <p class='muted'>These are strangers' uploads and broadcasts from everywhere, and nobody here has checked them. Old or odd material can be offensive.</p>
@@ -370,6 +376,7 @@ function guessFormat(u) {
 }
 const ytId = u => (String(u).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/) || [])[1];
 async function awake() { if (!await here()) await launch(); }
+let viaScan = false, scanTv = (() => { try { return localStorage.getItem('scanTv') !== 'false'; } catch (e) { return true; } })();
 async function playUrl(u, name, fmt, x) {
   u = (u || '').trim(); x = x || {};
   if (!u) { log('No URL.'); return; }
@@ -378,7 +385,7 @@ async function playUrl(u, name, fmt, x) {
   try {
     if (yt) { await lan(ecp() + '/launch/837?contentID=' + yt + '&mediaType=video', { method: 'POST' }); log("Sent to the Roku's YouTube channel: " + (name || yt)); return; }
     const q = '/play?u=' + encodeURIComponent(u) + '&f=' + (fmt || guessFormat(u)) + '&n=' + encodeURIComponent(name || '') +
-      (x.audio ? '&a=1' : '') + (x.r ? '&r=' + x.r : '');
+      (x.audio ? '&a=1' : '') + (x.r ? '&r=' + x.r : '') + (viaScan && scanTv ? '&tv=1' : '');
     await awake(); await lan(chan() + q);
     log('Playing: ' + (name || u)); peek();
   } catch (e) { log('Could not reach the Roku. Same Wi-Fi? Is the channel installed?'); }
@@ -742,6 +749,7 @@ async function tell(what, v) {
   try { if (await tooOld()) return false; await lan(chan() + '/' + what + '?v=' + encodeURIComponent(v)); peek(); return true; } catch (e) { log('Could not reach the Roku. Is Roku Link open on the TV?'); return false; }
 }
 async function sleepIn(m) { if (await tell('sleep', m)) log(m ? 'Stopping in ' + m + ' minutes, even if your phone is off.' : 'Sleep timer off.'); }
+['tube', 'fx'].forEach(w => document.querySelectorAll('[data-' + w + ']').forEach(b => b.onclick = () => newer('/' + w + '?v=' + b.dataset[w], b.textContent + ' for anything you watch.', 18)));
 document.querySelectorAll('[data-look]').forEach(b => b.onclick = async () => { if (await tell('look', b.dataset.look)) log('On screen: ' + b.textContent); });
 // ---- visitors, cartoons and the game ----
 let guestsOn = true;
@@ -752,7 +760,11 @@ async function newer(path, said, need) {
 async function callOn(w) {
   const s = await status();
   if (s && !/playing|buffering|paused/.test(s.state)) { log('They only turn up while radio or a book is playing.'); return; }
-  newer('/call?v=' + w, w === 'ghost' ? 'Somebody is on the way.' : w === 'tommy' ? 'Tommy has heard you.' : w === 'yin' ? 'Her Highness has been informed.' : w === 'supper' ? (s && s.look === 'fire' ? 'Supper for Tommy 2 Bites.' : 'His dish is by the fire. If nothing happens, switch to Fireside.') : 'Vesalius has heard you. He may take his time.', 17);
+  const fire = !s || s.look === 'fire', said = {
+    ghost: 'Somebody is on the way.', tommy: 'Tommy has heard you.', yin: 'Her Highness has been informed.',
+    vesalius: 'Vesalius has heard you. He may take his time.', supper: fire ? 'Supper for Tommy 2 Bites.' : 'His dish is by the fire. If nothing happens, switch to Fireside.',
+    catnip: 'A ghost is bringing the catnip.', zoomies: 'Stand back.', tease: 'Somebody has a feather.', play: 'They are choosing a game.', glass: 'Watch the screen.' };
+  newer('/call?v=' + w, said[w], 18);
 }
 function guests() { newer('/guests?v=' + (guestsOn ? 'off' : 'on'), guestsOn ? 'No more visitors.' : 'Visitors welcome.'); }
 function game(v) { newer('/game?v=' + v, v === 'on' ? 'Look at the TV. Left and right choose your ghost.' : 'Put away.'); }
@@ -799,8 +811,10 @@ async function look() {
   if (on) { $('npBar').style.width = s.dur > 0 ? Math.min(100, s.at / s.dur * 100) + '%' : '0'; $('npTime').textContent = s.dur > 0 ? hm(s.at) + ' of ' + hm(s.dur) : 'Live'; }
   $('sleepLeft').textContent = s && s.sleepat > s.t ? 'Stops in ' + Math.ceil((s.sleepat - s.t) / 60) + ' min' : '';
   document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', !!s && s.look === b.dataset.look));
+  document.querySelectorAll('[data-tube]').forEach(b => b.classList.toggle('on', !!s && !!s.fx && (s.tv ? 'on' : 'off') === b.dataset.tube));
+  document.querySelectorAll('[data-fx]').forEach(b => b.classList.toggle('on', !!s && s.fx === b.dataset.fx));
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
-  if (s && !(+s.build >= 17)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for Tommy, Princess Pretty Paws, Vesalius, the cartoons and the game.';
+  if (s && !(+s.build >= 18)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the cartoons and the game.';
   if (s) peeking = setTimeout(look, 6000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
@@ -892,26 +906,37 @@ const BANDS = {
   records: ['Lost recordings', () => iaRandom(rnd(['mediatype:audio AND subject:("field recording" OR "field recordings" OR "found sound" OR "answering machine" OR "found tapes")', 'mediatype:audio AND subject:("outsider music" OR "song poem" OR "sound effects" OR theremin OR "musique concrete")', 'collection:cylindertransfer', 'mediatype:audio AND subject:(wax cylinder OR "wire recording")']), 'sound', 'Recording')],
   web: ['Odd websites', async () => { const s = rnd(SITES.slice(1, 4)); return { t: 'site', u: s[1], n: s[0], d: s[2] }; }]
 };
+const SOUND = ['numbers', 'shortwave', 'world', 'oddradio', 'records'], VIDEO = ['worldtv', 'people', 'films', 'foreign'];
+let scanFor = load('scanFor', 'all');   // scanTv and viaScan are declared up with playUrl
+const fits = k => scanFor === 'all' || (scanFor === 'sound' ? SOUND : VIDEO).includes(k);
+function setScanFor(v) { scanFor = v; keepL('scanFor', v); renderBands(); }
+function setScanTv(v) { scanTv = v; keepL('scanTv', v); renderBands(); }
+async function scanPlay(x, over) { viaScan = true; try { await playItem(x, over); } finally { viaScan = false; } }
+document.querySelectorAll('[data-for]').forEach(b => b.onclick = () => setScanFor(b.dataset.for));
+$('scanTvBtn').onclick = () => setScanTv(!scanTv);
 let bandsOn = load('bands', Object.keys(BANDS)).filter(k => BANDS[k]), surfing = 0, scanRun = 0;
-function renderBands() { $('bands').innerHTML = Object.keys(BANDS).map(k => '<button class="b alt' + (bandsOn.includes(k) ? ' on' : '') + '" aria-pressed="' + bandsOn.includes(k) + '" onclick="band(\'' + k + '\')">' + esc(BANDS[k][0]) + '</button>').join(''); }
+function renderBands() {
+  document.querySelectorAll('[data-for]').forEach(b => { b.classList.toggle('on', b.dataset.for === scanFor); b.setAttribute('aria-pressed', b.dataset.for === scanFor); });
+  $('scanTvBtn').textContent = 'Play finds on the old TV: ' + (scanTv ? 'on' : 'off'); $('scanTvBtn').classList.toggle('on', scanTv); $('scanTvBtn').setAttribute('aria-pressed', scanTv);
+  $('bands').innerHTML = Object.keys(BANDS).filter(fits).map(k => '<button class="b alt' + (bandsOn.includes(k) ? ' on' : '') + '" aria-pressed="' + bandsOn.includes(k) + '" onclick="band(\'' + k + '\')">' + esc(BANDS[k][0]) + '</button>').join(''); }
 function band(k) { bandsOn = bandsOn.includes(k) ? bandsOn.filter(b => b !== k) : bandsOn.concat(k); keepL('bands', bandsOn); renderBands(); }
 async function scanOnce() {
   const run = ++scanRun; $('sBtns').style.display = 'none'; $('sFrom').textContent = 'Scanning…'; $('sTitle').textContent = '· · ·'; $('sSub').textContent = '';
-  const pool = (bandsOn.length ? bandsOn : Object.keys(BANDS)).filter(b => !surfing || b !== 'web'); let x = null;
-  for (let t = 0; t < 7 && !x; t++) { const b = rnd(pool.length ? pool : ['films']); $('sSub').textContent = BANDS[b][0]; try { x = await BANDS[b][1](); } catch (e) {} if (run !== scanRun) return null; if (x && found.some(f => ikey(f) === ikey(x)) && x.t !== 'site') x = null; }
+  const ok = b => fits(b) && (!surfing || b !== 'web'); let pool = bandsOn.filter(ok), x = null; if (!pool.length) pool = Object.keys(BANDS).filter(ok);
+  for (let t = 0; t < 7 && !x; t++) { const b = rnd(pool); $('sSub').textContent = BANDS[b][0]; try { x = await BANDS[b][1](); } catch (e) {} if (run !== scanRun) return null; if (x && found.some(f => ikey(f) === ikey(x)) && x.t !== 'site') x = null; }
   if (!x) { $('sFrom').textContent = 'Static'; $('sTitle').textContent = 'Nothing came through.'; $('sSub').textContent = 'Scan again, or turn on more bands.'; return null; }
   found = [x].concat(found.filter(f => ikey(f) !== ikey(x))).slice(0, 30); showFind(x); return x;
 }
 function showFind(x) {
   const i = reg(x); $('sFrom').textContent = (x.d || '').split(' · ')[0] || 'Found'; $('sTitle').textContent = x.n; $('sSub').textContent = (x.d || '').split(' · ').slice(1).join(' · ');
-  $('sBtns').innerHTML = (surfing ? '<button class="b" onclick="scanStop();log(\'Staying here.\')">Stay on this</button>' : '<button class="b" onclick="playItem(REG[' + i + '])">' + (x.t === 'site' ? 'Open it' : '▶ Play on TV') + '</button>') + star(x) + '<button class="b alt" onclick="' + (surfing ? 'surfNext()' : 'scanOnce()') + '">Next</button>'; $('sBtns').style.display = '';
+  $('sBtns').innerHTML = (surfing ? '<button class="b" onclick="scanStop();log(\'Staying here.\')">Stay on this</button>' : '<button class="b" onclick="scanPlay(REG[' + i + '])">' + (x.t === 'site' ? 'Open it' : '▶ Play on TV') + '</button>') + star(x) + '<button class="b alt" onclick="' + (surfing ? 'surfNext()' : 'scanOnce()') + '">Next</button>'; $('sBtns').style.display = '';
   $('slog').innerHTML = found.slice(1).map(f => line(f, star(f))).join('') || '<p class="muted">Nothing yet.</p>';
 }
 function scanStop() { clearTimeout(surfing); surfing = 0; scanRun++; $('surfBtn').textContent = 'Surf on the TV'; if (found[0]) showFind(found[0]); }
 function surf() { if (surfing) { scanStop(); return; } if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; } surfing = 1; $('surfBtn').textContent = 'Stop surfing'; surfNext(); }
 async function surfNext() {
   clearTimeout(surfing); surfing = 1; const x = await scanOnce(); if (!surfing) return;
-  if (x) await playItem(x, true);
+  if (x) await scanPlay(x, true);
   if (!surfing) return; clearTimeout(surfing);
   surfing = setTimeout(async () => { const s = await status(); if (s && s.state === 'error') return surfNext(); if (surfing) surfing = setTimeout(surfNext, 28000); }, 12000);   // dead air? move on sooner
 }

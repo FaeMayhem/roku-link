@@ -80,7 +80,7 @@
         if path = "/" or path = "/index.html" then
             respond(sock, "200 OK", "text/html; charset=utf-8", m.html)
         else if path = "/play" and query.u <> invalid then
-            m.top.command = { u: query.u, f: query.f, n: query.n, r: query.r, a: query.a, ref: query.ref, ua: query.ua, stop: false }
+            m.top.command = { u: query.u, f: query.f, n: query.n, r: query.r, a: query.a, ref: query.ref, ua: query.ua, tv: query.tv, stop: false }
             respond(sock, "200 OK", "text/plain", "playing")
         else if path = "/station" and query.ids <> invalid then
             m.top.command = { station: query.ids, video: (query.v = "1"), name: query.n, stop: false }
@@ -91,7 +91,7 @@
         else if path = "/book" and query.id <> invalid then
             m.top.command = { book: query.id, ch: query.ch, n: query.n, stop: false }
             respond(sock, "200 OK", "text/plain", "book")
-        else if (path = "/sleep" or path = "/look" or path = "/seek" or path = "/skip" or path = "/key" or path = "/game" or path = "/guests" or path = "/call") and query.v <> invalid then
+        else if (path = "/sleep" or path = "/look" or path = "/seek" or path = "/skip" or path = "/key" or path = "/game" or path = "/guests" or path = "/call" or path = "/tube" or path = "/fx") and query.v <> invalid then
             m.top.command = { act: path.Mid(1), v: query.v, stop: false }
             respond(sock, "200 OK", "text/plain", "ok")
         else if path = "/stop" then
