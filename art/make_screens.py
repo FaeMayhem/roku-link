@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'channel', 'images')
-FW, FH, FX, FY, N = 560, 470, 500, 360, 8       # flame box on the 1920x1080 screen
+FW, FH, FX, FY, N = 560, 470, 680, 360, 8       # flame box on the 1920x1080 screen
 
 def dots():
     s = ''
@@ -51,7 +51,7 @@ GLOW = f'''<svg xmlns="http://www.w3.org/2000/svg" width="460" height="400" view
 # ---- for the cats: a hearth rug, three beds and a tree to climb ----
 INK = '#1c0f0a'; Q = f'stroke="{INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"'
 def ell(cx, cy, rx, ry, f, x=''): return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{f}" {x}/>'
-def rug(cx=785, cy=968, rx=470, ry=84):
+def rug(cx=965, cy=968, rx=470, ry=84):
     # an oval hearth rug seen from the sofa: fringe, border, a garland of moths and keys, a medallion
     s = ''.join(f'<path d="M{cx+rx*math.cos(a):.0f} {cy+ry*math.sin(a):.0f} l{15*math.cos(a):.0f} {5+9*math.sin(a):.0f}" stroke="#b79a62" stroke-width="3.4" stroke-linecap="round"/>' for a in [2*math.pi*i/170 for i in range(170)])
     s += ell(cx, cy+6, rx, ry, '#160b08') + ell(cx, cy, rx, ry, '#6e1f2b', Q) + ell(cx, cy, rx-16, ry-5, '#a98344') + ell(cx, cy, rx-24, ry-7.5, '#233b40') + ell(cx, cy, rx-74, ry-19, '#a98344') + ell(cx, cy, rx-81, ry-21, '#7c2633')
@@ -98,25 +98,25 @@ def tree():
     s += shelf(18, 132, 822, '#4b2b5c', '#7a5a8c')
     s += f'<path d="M62 365 V470" stroke="#d2c29a" stroke-width="3"/><g transform="translate(62 488)"><circle r="17" fill="#8d2434" {Q}/><path d="M-11 -6 q11 8 22 0 M-13 5 q13 9 26 0 M-4 -15 q-6 15 2 31" stroke="#c25a68" stroke-width="3" fill="none"/></g><path d="M62 505 q-12 22 -3 40 q14 -14 3 -40Z M62 505 q12 20 16 34 q-16 -6 -16 -34Z" fill="#d9cdb4" stroke="{INK}" stroke-width="2.6"/>'
     return s
-COSY = rug() + bed(610, 962, '#5b3a78', '#8d6bab', '#b79ad0', 'tuft') + bed(960, 966, '#7a2c2c', '#a8433c', '#e0a08a', 'tartan') + bed(1330, 964, '', '#3f6a4a', '#7fae82', 'basket') + tree()
+COSY = rug() + bed(630, 962, '#5b3a78', '#8d6bab', '#b79ad0', 'tuft') + bed(975, 966, '#7a2c2c', '#a8433c', '#e0a08a', 'tartan') + bed(1320, 964, '', '#3f6a4a', '#7fae82', 'basket') + f'<g transform="translate(90 0)">{tree()}</g>'
 
 ARCH = 'M 670 820 V 560 A 290 250 0 0 1 1250 560 V 820 Z'
 SCENE = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
 <defs>
  <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17111c"/><stop offset="1" stop-color="#0b080d"/></linearGradient>
  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3f1e"/><stop offset="1" stop-color="#4a2814"/></linearGradient>
- <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="780" cy="720" r="640"><stop offset="0" stop-color="#ff9a30" stop-opacity=".42"/><stop offset=".45" stop-color="#c8641c" stop-opacity=".16"/><stop offset="1" stop-color="#c8641c" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="960" cy="720" r="640"><stop offset="0" stop-color="#ff9a30" stop-opacity=".42"/><stop offset=".45" stop-color="#c8641c" stop-opacity=".16"/><stop offset="1" stop-color="#c8641c" stop-opacity="0"/></radialGradient>
  <radialGradient id="in" gradientUnits="userSpaceOnUse" cx="960" cy="800" r="430"><stop offset="0" stop-color="#6a2c10"/><stop offset=".6" stop-color="#2a120b"/><stop offset="1" stop-color="#120909"/></radialGradient>
  <clipPath id="br"><path d="M 566 232 H 1354 V 820 H 566 Z"/></clipPath>
 </defs>
 <rect width="1920" height="820" fill="url(#w)"/>{dots()}
 <rect y="820" width="1920" height="260" fill="#28170f"/><rect y="820" width="1920" height="18" fill="#3a2216"/>
-{CONSOLE}<g transform="translate(-180 0)"> <!-- the fireplace stands left of center, to leave a place for the radio -->
+<g transform="translate(130 0)">{CONSOLE}</g><g> <!-- the fireplace in the middle, the tree and the radio either side -->
 <rect x="560" y="226" width="800" height="594" fill="#26120d"/><g clip-path="url(#br)">{bricks()}</g>
 <path d="M 634 820 V 560 A 326 286 0 0 1 1286 560 V 820 Z" fill="#2a170d"/>
 <path d="M 646 820 V 560 A 314 274 0 0 1 1274 560 V 820 Z" fill="#6b3f1e"/>
 <path d="{ARCH}" fill="#1c0d09"/><path d="M 680 820 V 562 A 280 240 0 0 1 1240 562 V 820 Z" fill="url(#in)"/>
-<rect x="500" y="186" width="920" height="44" rx="8" fill="url(#wood)"/><rect x="500" y="222" width="920" height="8" fill="#2f180c"/><rect x="530" y="230" width="860" height="14" fill="#3a1f10"/>
+<rect x="530" y="186" width="860" height="44" rx="8" fill="url(#wood)"/><rect x="530" y="222" width="860" height="8" fill="#2f180c"/><rect x="546" y="230" width="828" height="14" fill="#3a1f10"/>
 <g> <!-- on the mantel: candle, little clock, books -->
  <rect x="600" y="118" width="30" height="68" rx="4" fill="#b9a27a"/><path d="M615 84 q13 18 0 30 q-13 -12 0 -30" fill="#f7c65a"/><rect x="588" y="180" width="54" height="8" rx="4" fill="#7a5a2c"/>
  <path d="M 916 186 V 130 A 44 44 0 0 1 1004 130 V 186 Z" fill="#5a3118" stroke="#2f180c" stroke-width="5"/><circle cx="960" cy="132" r="28" fill="#d8bd7c" stroke="#24140b" stroke-width="5"/><path d="M960 132 V 114 M960 132 L 972 140" stroke="#24140b" stroke-width="4" stroke-linecap="round"/>
@@ -182,5 +182,5 @@ if __name__ == '__main__':
   # contact sheet to look at
   bg = Image.open(f'{OUT}/fire_bg.jpg').convert('RGB'); sheet = Image.new('RGB', (1920, 1080))
   for i, kk in enumerate((0, 3, 6)):
-      f = bg.copy(); fl = Image.open(f'{OUT}/flame_{kk}.png').convert('RGBA'); f.paste(fl, (FX, FY), fl); gl = Image.open(f'{OUT}/tubes.png'); f.paste(gl, (1280, 320), gl); sheet.paste(f.resize((960, 540)), ((i % 2)*960, (i//2)*540))
+      f = bg.copy(); fl = Image.open(f'{OUT}/flame_{kk}.png').convert('RGBA'); f.paste(fl, (FX, FY), fl); gl = Image.open(f'{OUT}/tubes.png'); f.paste(gl, (1410, 320), gl); sheet.paste(f.resize((960, 540)), ((i % 2)*960, (i//2)*540))
   sheet.paste(Image.open(f'{OUT}/dial_bg.jpg').resize((960, 540)), (960, 540)); sheet.save('/tmp/sheet.png')

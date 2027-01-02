@@ -11,14 +11,14 @@
   <script type="text/brightscript"><![CDATA[
     sub init()
         m.dish = addPoster(m.top, "pkg:/images/dish.png", 150, 66)
-        m.dish.translation = [300, 934]
+        m.dish.translation = [288, 944]
         m.nip = addPoster(m.top, "", 140, 80)
         m.ball = { pic: addPoster(m.top, "", 72, 72), on: false, q: [], now: invalid, x: 0, t: 0 }
         m.ball.pic.scaleRotateCenter = [36, 36]
         m.sleeper = invalid
-        yin = newCat("yin", 423, 1)
-        ves = newCat("ves", 1143, -1)
-        tom = newCat("cat", 773, 1)
+        yin = newCat("yin", 443, 1)
+        ves = newCat("ves", 1133, -1)
+        tom = newCat("cat", 788, 1)
         m.cats = [tom, ves, yin]
         ' three ghosts at most; m.g is whichever one is being talked about, and the first of them otherwise
         m.gs = [newGhost(), newGhost(), newGhost()]
@@ -213,7 +213,7 @@
 
     sub perch(c as Object, n as Integer)
         c.up = n
-        c.x = -22
+        c.x = 68
         c.g = shelfAt(n)
         c.dir = 1
         nap(c)
@@ -229,9 +229,9 @@
     ' up by way of the step and the middle shelf, with a look round before the last hop
     function climbing(c as Object, n as Integer, gait as String) as Object
         c.aim = n
-        a = [going(250, gait), { k: "put", x: 250, dir: -1 }, hold("sit", [0], 9, 14), { k: "hop", x: -110, g: 822, n: 11 }, { k: "hop", x: -22, g: 620, n: 11 }]
+        a = [going(340, gait), { k: "put", x: 340, dir: -1 }, hold("sit", [0], 9, 14), { k: "hop", x: -20, g: 822, n: 11 }, { k: "hop", x: 68, g: 620, n: 11 }]
         if n = 2 then
-            a.Append([hold("sit", [0], 9, 16), { k: "hop", x: -22, g: 330, n: 12 }])
+            a.Append([hold("sit", [0], 9, 16), { k: "hop", x: 68, g: 330, n: 12 }])
         end if
         a.Append([hold("sit", [0], 9, 40), { k: "bed", up: n }])
         return a
@@ -436,7 +436,7 @@
             ' he's up the tree: down first
             c.up = 0
             c.q.Unshift(s)
-            s = { k: "hop", x: 250, g: 993, n: 12 }
+            s = { k: "hop", x: 340, g: 993, n: 12 }
             c.now = s
             c.t = 0
             c.dir = 1
@@ -507,7 +507,7 @@
             if s.up <> invalid then c.up = s.up
             c.aim = 0
             c.g = shelfAt(c.up)
-            if c.up > 0 then c.x = -22
+            if c.up > 0 then c.x = 68
             c.hop = 0
             c.pose = "sleep"
             c.awake = 7
@@ -756,7 +756,7 @@
         t = m.cats[0]
         ready(t, -1)
         t.dir = -1
-        tell(t, [going(340, "walk"), hold("eat", [0, 1, 0, 1], 13, 52), going(-390, "walk"), { k: "off" }])
+        tell(t, [going(328, "walk"), hold("eat", [0, 1, 0, 1], 13, 52), going(-390, "walk"), { k: "off" }])
     end sub
 
     ' ---- the wild man ----
@@ -847,7 +847,7 @@
             list.Append([hold("big", [2, 3], 3, 30)])
         else
             enter(c, 1)
-            list.Append([going(773, "run")])
+            list.Append([going(788, "run")])
         end if
         list.Append([hold("sit", [0], 9, 22), cue("leap"), waits(9999)])
         tell(c, list)
