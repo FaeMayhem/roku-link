@@ -19,5 +19,6 @@ function catalog() as Object
         { id: "party", node: "GameParty", name: "Who's the Ghost?", line: "Somebody has no reflection." }
         { id: "lantern", node: "GameLantern", name: "The Lantern", line: "Find your way out before the oil goes." }
         { id: "bones", node: "GameBones", name: "Put Him Back Together", line: "The doctor wants his skeleton." }
+        { id: "oracle", node: "Oracle", name: "Madame Verdigris", line: "Fortunes, tarot and the stars. She's in the corner." }
     ]
 end function

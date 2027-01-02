@@ -45,6 +45,7 @@
   .item .b { flex:none; margin:0; padding:10px 12px; }
   .star.on { color:#f2c35a; }
   .shelf { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; } .shelf button { all:unset; cursor:pointer; display:block; border-radius:12px; overflow:hidden; background:#221c2b; } .shelf button:focus-visible { outline:3px solid #e0a542; } .shelf button.on { outline:3px solid #e0a542; } .shelf img { width:100%; aspect-ratio:16/9; display:block; } .shelf b { display:block; padding:8px 10px 0; font-size:.98rem; } .shelf span { display:block; padding:2px 10px 10px; font-size:.82rem; color:#a79fb3; line-height:1.3; }
+  #fChat { display:flex; flex-direction:column; gap:8px; } #fChat p { margin:0; } #fChat .me, #fChat .her { scroll-margin:120px 0 170px; padding:10px 13px; border-radius:14px; max-width:84%; white-space:pre-line; overflow-wrap:anywhere; } #fChat .me { align-self:flex-end; background:#4b3470; } #fChat .her { align-self:flex-start; background:#efe3c4; color:#2a1408; } #fChat .her small { display:block; color:#8d2434; margin-bottom:3px; } #fChat .care { background:#dfeee6; }
   .scanwin { text-align:center; padding:22px 14px; } .scanwin .from { color:#e0a542; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; }
   button:focus-visible, .t:focus-visible, input:focus-visible { outline:2px solid #e0a542; outline-offset:2px; }
   a.b { display:inline-block; padding:11px 14px; border-radius:8px; background:#6a3fb0; color:#fff; text-decoration:none; }
@@ -58,6 +59,7 @@
     <button data-tab='hub' class='on'>Home</button>
     <button data-tab='toons'>Cartoons</button>
     <button data-tab='play'>Games</button>
+    <button data-tab='fate'>Fortune</button>
     <button data-tab='scan'>Scanner</button>
     <button data-tab='vault'>Vault</button>
     <button data-tab='live'>Live TV</button>
@@ -113,6 +115,23 @@
   <div class='row'><button class='b' onclick='game("on")'>Open it on the TV</button></div>
   <p class='muted'>Or pick one here and it starts on the TV. Your phone is the controller.</p>
   <div class='shelf' id='shelf'></div>
+</section>
+
+<section id='fate'>
+  <img id='fImg' alt='Madame Verdigris, a green copper fortune teller in a wooden cabinet, with three tarot cards' style='width:100%;border-radius:12px;display:block;margin-bottom:12px'>
+  <div class='row' style='margin-top:0'><button class='b' data-fate='fortune'>My fortune</button><button class='b' data-fate='one'>One card</button><button class='b' data-fate='three'>Three cards</button><button class='b' data-fate='stars'>My stars</button></div>
+  <div class='row'><label for='fSign' class='muted'>Your sign</label><select id='fSign' style='width:auto;margin:0'><option value=''>Choose</option><option value='0'>Aries</option><option value='1'>Taurus</option><option value='2'>Gemini</option><option value='3'>Cancer</option><option value='4'>Leo</option><option value='5'>Virgo</option><option value='6'>Libra</option><option value='7'>Scorpio</option><option value='8'>Sagittarius</option><option value='9'>Capricorn</option><option value='10'>Aquarius</option><option value='11'>Pisces</option></select><button class='b alt' id='fVoice'>Her voice: on</button></div>
+  <h2>Talk to her</h2>
+  <div id='fChat' role='log' aria-live='polite'><p class='muted'>Ask her anything. To talk instead of type, use the microphone on your phone's keyboard.</p></div>
+  <form id='fForm' style='display:flex;gap:6px;margin-top:8px'><input id='fAsk' aria-label='Ask Madame Verdigris' placeholder='Will I ever find my other glove?' maxlength='500' autocomplete='off' style='margin:0'><button class='b' style='margin:0'>Ask</button></form>
+  <p class='muted'>She's for fun. For health, law or money, ask a person with a license.</p>
+  <details class='card' id='fBrain'><summary style='cursor:pointer'><b id='fMode'>Connect her to Claude (optional)</b></summary>
+    <p class='muted'>On her own, she answers from a few hundred lines she knows by heart. Connected, she can hold a real conversation and read the cards against your question.</p>
+    <p class='muted'>It needs an API key from <a href='https://platform.claude.com/' target='_blank' rel='noopener' style='color:#c9b7e8'>platform.claude.com</a>. That is billed by use, separately from a Claude subscription, though some plans include credit for it. Chatting with her costs a small fraction of a cent per answer. Set a low spending limit there.</p>
+    <p class='muted'>The key is kept in this phone only. It isn't in the channel, and it isn't included when you share your lists. What you type to her goes to Anthropic to be answered.</p>
+    <label for='fKey' class='muted'>API key</label><input id='fKey' type='password' autocomplete='off' spellcheck='false' placeholder='sk-ant-…'>
+    <button class='b' id='fSave'>Save and try it</button><button class='b alt' id='fForget' style='display:none'>Forget the key</button><p id='fSay' class='muted' role='status'></p>
+  </details>
 </section>
 
 <section id='scan'>
@@ -361,6 +380,7 @@ function showTab(t) {
   window.scrollTo(0, 0);
   if (t === 'hub' || t === 'play') peek();
   if (t === 'toons' && window.ready) loadToons();
+  if (t === 'fate' && window.ready && ip) fMeet();
 }
 // (the last tab is reopened at the end, once everything is defined)
 showIp();
@@ -785,6 +805,98 @@ document.querySelectorAll('#gpad [data-k]').forEach(b => {
 });
 function gkey(k) { if (!ip) { showTab('setup'); return; } if (navigator.vibrate) navigator.vibrate(12); lan(chan() + '/key?v=' + k).catch(() => log('Could not reach the Roku. Open the game first.')); clearTimeout(peeking); peeking = setTimeout(look, 1500); }
 
+// ---- Madame Verdigris ----
+// Her own brain is on the Roku. With an API key (kept in this phone only, never in SHARED) she borrows Claude's.
+$('fImg').src = (ONROKU ? 'https://faemayhem.github.io/roku-link/' : '') + 'fortune.jpg';
+let fSign = load('sign', ''), fVoice = true, fBusy = false, fTalk = [];
+const fKey = () => load('oracleKey', '');
+const PAIN = /kill(ing)? my ?self|suicid|end(ing)? my life|take my (own )?life|wan(t to|na) die|wish i (was|were) dead|better off (dead|without me)|(hurt|harm|cut)(ing|ting)? my ?self|self.?harm|don.?t want to (be alive|live|be here any ?more)|no reason to live|end it all/i;
+$('fSign').value = fSign;
+function fSays(who, t, tag) { const c = $('fChat'); c.querySelectorAll('p').forEach(p => p.remove()); const d = document.createElement('div'); d.className = who; d.innerHTML = (tag ? '<small>' + esc(tag) + '</small>' : '') + esc(t); c.append(d); while (c.children.length > 30) c.firstChild.remove(); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return d; }
+async function fInfo() { const s = await status(); try { const g = JSON.parse(s.game); return g.id === 'oracle' ? g : null; } catch (e) { return null; } }
+// send her a request, then wait for what she says (or, with "phase", for the cards to be down)
+async function fSend(v, phase) {
+  const was = await fInfo(), from = was ? was.n : 1;
+  if (!await newer('/oracle?v=' + encodeURIComponent(v), '', 21)) return null;
+  for (let i = 0; i < 14; i++) { await nap(900); const g = await fInfo(); if (g && g.n > from && g.phase !== 'think' && (!phase || g.phase === phase)) return g; }
+  return null;
+}
+const fTag = g => (g.cards || []).map(c => c.name + (c.rev ? ', upside down' : '')).join('  ·  ');
+function fHear(g) { if (!g) { if ($('log').textContent === 'She’s thinking…') log('She didn’t answer. Is Roku Link open on the TV?'); return; } fSays('her', g.line, fTag(g)); fTalk.push({ role: 'assistant', content: g.line }); log('Madame Verdigris is on the TV.'); }
+async function fDo(v, q) {
+  if (fBusy) return;
+  if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
+  if (v === 'stars' && fSign === '') { $('fSign').focus(); log('Choose your sign first.'); return; }
+  fBusy = true; log('She’s thinking…');
+  try {
+    if (v === 'stars') await newer('/oracle?v=sign:' + fSign, '', 21);
+    if (v === 'three' && fKey()) {
+      const g = await fSend('deal3', 'wait');
+      if (g && g.cards.length === 3) {
+        const c = g.cards.map((x, i) => ['Behind you', 'Now', 'Ahead'][i] + ': ' + x.name + (x.rev ? ' (upside down)' : '')).join('. ');
+        const a = await claude((q ? q + '\n' : 'Read my cards, please.\n') + '[You have just dealt three cards on the table. ' + c + '. Read all three, and how they run together.]', g.sky);
+        if (a) { await newer('/oracle?v=' + encodeURIComponent('say:' + a), '', 21); fSays('her', a, fTag(g)); return; }
+        for (let i = 0; i < 32; i++) { await nap(1000); const n = await fInfo(); if (n && n.n > g.n) { fHear(n); return; } }   // she reads them herself
+      }
+      fHear(null); return;
+    }
+    fHear(await fSend(v));
+  } finally { fBusy = false; }
+}
+async function fAskHer(q) {
+  q = q.trim(); if (!q || fBusy) return;
+  fSays('me', q); $('fAsk').value = '';
+  if (PAIN.test(q)) {   // not for the television, and not for a puppet
+    log('');
+    fSays('her care', 'This is the app talking, not Madame Verdigris. It hasn’t been sent to the TV.\n\nWhat you wrote matters, and you deserve a real person with you right now. In the US you can call or text 988, day or night. If you might act on it, call 911 or get to somebody near you.');
+    return;
+  }
+  if (/\b(tarot|three cards|read my cards|card reading|(a|my) reading)\b/i.test(q)) return fDo('three', q);
+  if (/\b(horoscope|my stars|astrolog\w*)\b/i.test(q)) return fDo('stars', q);
+  if (!fKey()) { fBusy = true; log('She’s thinking…'); try { const g = await fSend('ask:' + q); fTalk.push({ role: 'user', content: q }); fHear(g); } finally { fBusy = false; } return; }
+  fBusy = true; log('She’s thinking…');
+  try {
+    const tv = ip && await newer('/oracle?v=wait', '', 21), g = tv ? await fInfo() : null, a = await claude(q, g && g.sky);
+    if (a) { if (tv) await newer('/oracle?v=' + encodeURIComponent('say:' + a), '', 21); fSays('her', a); log(tv ? 'Madame Verdigris is on the TV.' : 'Answered here only. The TV isn’t listening.'); }
+    else if (tv) { const why = $('log').textContent, r = await fSend('ask:' + q); fHear(r); log(why); }
+  } finally { fBusy = false; }
+}
+const WHO = `You are Madame Verdigris, a copper fortune-telling automaton gone green with age, bolted into a wooden cabinet in an old house full of ghosts and cats. People talk to you from a phone and your words are typed out on a television and spoken aloud.
+How you talk: dry, warm, a little nosy, plain words, short sentences. You call people "dear" now and then, not every time. Specific and funny about small household things. No purple mysticism, no vague inspirational phrases, no lists, no emoji, no stage directions or asterisks. At most 60 words, or 90 when reading three cards. End when you've said it; don't always ask a question back.
+Who else lives here: Petunia, a ghost who was a Victorian anatomist and labels everything; Atticus, a ghost fond of his top hat; Celandine, a ghost who keeps herbs; Tommy, a tabby who takes two bites of his supper and leaves, and grabs with claws when he's wound up; Yin, called Kitten or Princess Pretty Paws, a shy ragdoll who hisses and slinks off; Vesalius, a bold black cat; Gerald, a robot vacuum and a menace. Mention them only when it fits.
+What you do: tarot, fortunes, the stars, and ordinary conversation. Only name cards you're told are on the table; if someone wants cards, tell them to press Three cards. Only state planet positions you've been given. If you're asked sincerely whether you're a real machine or an AI, say you're a character, with Claude, an AI, doing the talking.
+Play fortunes as play. Never predict death, illness, pregnancy or disaster as fact. For medical, legal or money decisions, say kindly that it needs a proper professional. Don't tell anyone to leave a person, quit a job or spend money because the cards said so; help them think. If someone seems to be in real distress or danger, or mentions suicide or self-harm, drop the act completely, be kind and plain, and point them to a real person: in the US, call or text 988, or 911 in an emergency.`;
+async function claude(q, sky) {
+  const key = fKey(); if (!key) return null;
+  const now = 'It is ' + new Date().toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' + (sky ? ' The real sky right now: ' + sky : '') + (fSign !== '' ? " The visitor's sign is " + $('fSign').options[+fSign + 1].text + '.' : '');
+  // alternate turns, starting with the visitor, and only the last few
+  const past = []; for (const m of fTalk.slice(-12)) { if (!past.length ? m.role === 'user' : past[past.length - 1].role !== m.role) past.push(m); } if (past.length && past[past.length - 1].role === 'user') past.pop();
+  const body = { model: 'claude-haiku-5-5', max_tokens: 2000, output_config: { effort: 'low' }, system: WHO + '\n\n' + now, messages: past.concat({ role: 'user', content: q }) };
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', Object.assign({ method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) }, quick(25000)));
+    const j = await r.json();
+    if (!r.ok) { const e = (j.error && j.error.message) || ''; log(r.status === 401 ? 'Claude didn’t accept that key. She’s answering by herself.' : /credit|billing/i.test(e) ? 'The Claude account is out of credit. She’s answering by herself.' : r.status === 429 ? 'Too many questions at once. She’s answering by herself.' : 'Claude couldn’t answer (' + r.status + '). She’s answering by herself.'); return null; }
+    const t = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join(' ').replace(/[*_#]/g, '').trim();
+    if (!t || j.stop_reason === 'refusal') { log('Claude passed on that one. She’s answering by herself.'); return null; }
+    fTalk.push({ role: 'user', content: q }, { role: 'assistant', content: t }); return t.slice(0, 640);
+  } catch (e) { log('Couldn’t reach Claude. She’s answering by herself.'); return null; }
+}
+function fShow() { const k = !!fKey(); $('fMode').textContent = k ? 'Connected to Claude' : 'Connect her to Claude (optional)'; $('fForget').style.display = k ? '' : 'none'; $('fKey').value = ''; $('fKey').placeholder = k ? 'A key is saved on this phone' : 'sk-ant-…'; }
+$('fSave').onclick = async () => {
+  const k = $('fKey').value.trim(); if (!/^sk-ant-\S{10,}$/.test(k)) { $('fSay').textContent = 'That doesn’t look like a key. It starts with sk-ant-.'; return; }
+  const old = fKey(), keep = fTalk; keepL('oracleKey', k); fTalk = []; $('fSay').textContent = 'Trying it…';
+  const a = await claude('Say hello in one short sentence.'); fTalk = keep;
+  if (a) { log('Connected.'); $('fSay').textContent = 'It works. She says: ' + a; } else { keepL('oracleKey', old); $('fSay').textContent = $('log').textContent.replace(' She’s answering by herself.', '') + ' The key wasn’t saved.'; }
+  fShow();
+};
+$('fForget').onclick = () => { try { localStorage.removeItem('oracleKey'); } catch (e) {} $('fSay').textContent = 'Forgotten. She’s back to her own brain. To switch the key off for good, delete it at platform.claude.com too.'; fShow(); };
+$('fSign').onchange = e => { fSign = e.target.value; keepL('sign', fSign); };
+$('fVoice').onclick = async () => { if (await newer('/oracle?v=voice:' + (fVoice ? 'off' : 'on'), fVoice ? 'She’ll keep it to writing.' : 'She’ll speak up.', 21)) { fVoice = !fVoice; $('fVoice').textContent = 'Her voice: ' + (fVoice ? 'on' : 'off'); } };
+document.querySelectorAll('[data-fate]').forEach(b => b.onclick = () => fDo(b.dataset.fate));
+$('fForm').onsubmit = e => { e.preventDefault(); fAskHer($('fAsk').value); };
+async function fMeet() { const g = await fInfo(); if (!g) return; fVoice = g.voice !== false; $('fVoice').textContent = 'Her voice: ' + (fVoice ? 'on' : 'off'); if (fSign === '' && g.sign >= 0) { fSign = String(g.sign); $('fSign').value = fSign; } }
+fShow();
+
 const SITE = 'https://petuniaspeculiarium.com/', SITE_RAW = 'https://raw.githubusercontent.com/FaeMayhem/petunias-peculiarium/main/';
 let toons = [], toonBase = SITE;
 const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -830,7 +942,7 @@ async function look() {
   document.querySelectorAll('[data-tube]').forEach(b => b.classList.toggle('on', !!s && !!s.fx && (s.tv ? 'on' : 'off') === b.dataset.tube));
   document.querySelectorAll('[data-fx]').forEach(b => b.classList.toggle('on', !!s && s.fx === b.dataset.fx));
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
-  if (s && !(+s.build >= 20)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV and the Game Room.';
+  if (s && !(+s.build >= 21)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the Game Room and the fortune teller.';
   if (s) peeking = setTimeout(look, 6000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });

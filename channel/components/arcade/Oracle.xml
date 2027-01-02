@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Madame Verdigris: fortunes, tarot, the stars, and a chat. -->
+<component name="Oracle" extends="Group">
+  <interface>
+    <field id="key" type="string" value="" alwaysNotify="true" onChange="onKey"/>
+    <field id="from" type="string" value="remote"/>
+    <field id="ask" type="string" value="" alwaysNotify="true" onChange="onAsk"/>
+    <field id="hush" type="boolean" value="false" alwaysNotify="true" onChange="onHush"/>
+    <field id="done" type="boolean" value="false" alwaysNotify="true"/>
+    <field id="info" type="string" value=""/>
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/arcade/sky.brs"/>
+  <script type="text/brightscript" uri="pkg:/components/arcade/oracle.brs"/>
+</component>

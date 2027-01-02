@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Her voice: the Roku's own text-to-speech, slowed down and lowered. Does nothing on a Roku that hasn't got one. -->
+<component name="Voice" extends="Task">
+  <interface>
+    <field id="say" type="string" value="" alwaysNotify="true"/>
+  </interface>
+  <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "talk"
+    end sub
+
+    sub talk()
+        port = CreateObject("roMessagePort")
+        m.top.observeField("say", port)
+        tts = CreateObject("roTextToSpeech")
+        if tts = invalid then return
+        tts.SetRate(-8)
+        tts.SetPitch(-12)
+        first = m.top.say
+        if first <> "" and first <> "(off)" then tts.Say(first)
+        while true
+            msg = wait(0, port)
+            if type(msg) = "roSGNodeEvent" then
+                t = msg.getData()
+                tts.Flush()
+                if t = "(off)" then return
+                if t <> "" then tts.Say(t)
+            end if
+        end while
+    end sub
+  ]]></script>
+</component>

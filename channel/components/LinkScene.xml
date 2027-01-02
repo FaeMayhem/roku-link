@@ -157,6 +157,14 @@
                 m.viaRoom = false
                 openGame(v)
             end if
+        else if what = "oracle" then
+            ' Madame Verdigris: fetch her if she isn't up, then pass the message on
+            if m.game = invalid or m.roomOpen or m.lastGame <> "oracle" then
+                m.viaRoom = false
+                openGame("oracle")
+            end if
+            if v <> "open" then m.game.ask = v
+            return
         else if what = "key" then
             gameKey(v, "phone")
             return
@@ -192,6 +200,7 @@
         if m.game <> invalid then
             old = m.game
             m.game = invalid
+            if old.hasField("hush") then old.hush = true
             m.top.removeChild(old)
         end if
         m.roomOpen = (name = "GameRoom")
@@ -252,6 +261,7 @@
         if m.game = invalid then return
         g = m.game
         m.game = invalid
+        if g.hasField("hush") then g.hush = true
         m.gameInfo = ""
         m.roomOpen = false
         m.viaRoom = false
