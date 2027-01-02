@@ -145,15 +145,8 @@ if __name__ == '__main__':
         fr = shot(FRONT, 960, 1080).convert('RGBA'); fr.quantize(128).save(f'{OUT}/o_front.png', optimize=True)
         for n, (w, h, s) in S.items(): shot(s, w, h).convert('RGBA').quantize(96).save(f'{OUT}/{n if n.startswith("pl_") else "pl_mark" if n == "mark" else "o_"+n}.png', optimize=True)
         def tag(f): return 'data:image/png;base64,'+base64.b64encode(open(f'{OUT}/{f}.png', 'rb').read()).decode()
-        D = []
-        for i, (n, (sky, svg, pics, over)) in enumerate(MAJ):
-            im = ''.join(f'<image xlink:href="{tag(f)}" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" transform="rotate({a} {x+w/2} {y+h/2})"/>' for f, x, y, w, h, a in pics)
-            s = doc(CW, CH, f'<rect width="{CW}" height="{CH}" fill="#efe3c4"/>{frame}<clipPath id="c"><rect x="17" y="40" width="206" height="306"/></clipPath><g clip-path="url(#c)"><rect x="17" y="40" width="206" height="306" fill="{sky}"/>{svg}{im}{over}</g><rect x="17" y="40" width="206" height="306" fill="none" stroke="#15100d" stroke-width="4"/><text x="120" y="33" text-anchor="middle" font-family="IMFell" font-size="21" fill="#15100d">{NUM[i]}</text><text x="120" y="374" text-anchor="middle" font-family="IMFell" font-size="{25 if len(n) < 15 else 22}" fill="#15100d">{n}</text>')
-            c = shot(s, CW, CH, False).convert('RGB'); c.save(f'{OUT}/tar_{i}.jpg', quality=78, optimize=True); D.append(c)
+        # the cards themselves are drawn by tarot/deck.py
         b.close()
-    T = Image.new('RGB', (240*11+20, 820), (40, 30, 46))
-    for i, c in enumerate(D): T.paste(c, (i % 11*240+5, i//11*408+4))
-    T.save('/tmp/deck.png')
     im = Image.open(f'{OUT}/bg_oracle.jpg').convert('RGBA')
     for n, x, y in (('o_hair', 305, 158), ('o_mouth', 305, 158), ('o_jaw', 305, 170), ('o_head', 305, 158)): im.alpha_composite(Image.open(f'{OUT}/{n}.png').convert('RGBA'), (x, y))
     bl = Image.open(f'{OUT}/g_ball.png').convert('RGBA').resize((180, 196)); im.alpha_composite(bl, (385, 606)); im.alpha_composite(Image.open(f'{OUT}/o_hands.png').convert('RGBA')); im.alpha_composite(Image.open(f'{OUT}/o_front.png').convert('RGBA')); im.alpha_composite(Image.open(f'{OUT}/o_bulbs0.png').convert('RGBA')); im.alpha_composite(Image.open(f'{OUT}/o_panel.png').convert('RGBA'), (960, 60)); im.alpha_composite(Image.open(f'{OUT}/o_wheel.png').convert('RGBA'), (1170, 110))

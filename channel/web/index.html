@@ -87,20 +87,16 @@
 </header>
 
 <section id='hub' class='on'>
+  <h2 style='margin-top:4px'>Ghosts and cats</h2>
+  <p class='muted' id='callSay' role='status'>They come out on the TV while radio or an audiobook is playing.</p>
+  <div class='row'><button class='b alt' onclick='callOn("tommy")'>Call Tommy</button><button class='b alt' onclick='callOn("supper")'>Feed Tommy</button><button class='b alt' onclick='callOn("yin")'>Call Princess Pretty Paws</button><button class='b alt' onclick='callOn("vesalius")'>Call Vesalius</button><button class='b alt' onclick='callOn("ghost")'>Send a ghost</button><button class='b alt' onclick='callOn("tease")'>Tease a sleeping cat</button><button class='b alt' onclick='callOn("play")'>Ghost and cat games</button><button class='b alt' onclick='callOn("catnip")'>Catnip</button><button class='b alt' onclick='callOn("zoomies")'>Zoomies</button><button class='b alt' onclick='callOn("glass")'>Cat on the glass</button><button class='b alt' id='guestBtn' onclick='guests()'>Visitors: on</button></div>
+  <h2>On now</h2>
   <div class='card' id='nowCard'>
     <b id='npTitle'>Nothing playing</b><div class='muted' id='npSub'>Pick something from any tab.</div>
     <div id='npMore' style='display:none'><div class='track'><i id='npBar'></i></div><div class='muted' id='npTime'></div>
       <div class='row'><button class='b alt' id='npPrev' onclick='tell("skip",-1)' aria-label='Previous'>⏮</button><button class='b alt' onclick='tell("seek",-30)'>−30s</button><button class='b alt' onclick='key("Play")'>⏯</button><button class='b alt' onclick='tell("seek",30)'>+30s</button><button class='b alt' id='npNext' onclick='tell("skip",1)' aria-label='Next'>⏭</button></div></div>
   </div>
-  <h2>Sleep timer</h2>
-  <div class='row'><button class='b alt' onclick='sleepIn(15)'>15 min</button><button class='b alt' onclick='sleepIn(30)'>30</button><button class='b alt' onclick='sleepIn(60)'>60</button><button class='b alt' onclick='sleepIn(90)'>90</button><button class='b alt' onclick='sleepIn(0)'>Off</button><span class='muted' id='sleepLeft'></span></div>
-  <h2>On screen while audio plays</h2>
-  <div class='row pick' id='looks'><button class='b alt' data-look='mix'>Take turns</button><button class='b alt' data-look='fire'>Fireside</button><button class='b alt' data-look='dial'>Dial glow</button><button class='b alt' data-look='radio'>Radio</button></div>
-  <h2>When you watch something</h2>
-  <div class='row pick'><button class='b alt' data-tube='off'>Whole screen</button><button class='b alt' data-tube='on'>Old TV set</button></div>
-  <div class='row pick' style='margin-top:8px'><button class='b alt' data-fx='clear'>Clear picture</button><button class='b alt' data-fx='film'>Old film</button><button class='b alt' data-fx='static'>Static</button><button class='b alt' data-fx='vhs'>VHS</button><button class='b alt' data-fx='glitch'>Glitch</button><button class='b alt' data-fx='green'>Green screen</button></div>
-  <h2>Visitors on those screens</h2>
-  <div class='row'><button class='b alt' onclick='callOn("tommy")'>Call Tommy</button><button class='b alt' onclick='callOn("supper")'>Feed Tommy</button><button class='b alt' onclick='callOn("yin")'>Call Princess Pretty Paws</button><button class='b alt' onclick='callOn("vesalius")'>Call Vesalius</button><button class='b alt' onclick='callOn("ghost")'>Send a ghost</button><button class='b alt' onclick='callOn("tease")'>Tease a sleeping cat</button><button class='b alt' onclick='callOn("play")'>Ghost and cat games</button><button class='b alt' onclick='callOn("catnip")'>Catnip</button><button class='b alt' onclick='callOn("zoomies")'>Zoomies</button><button class='b alt' onclick='callOn("glass")'>Cat on the glass</button><button class='b alt' id='guestBtn' onclick='guests()'>Visitors: on</button></div>
+  <div class='sleepset'></div>
   <h2>Pick up where you left off</h2>
   <div id='hrecent' class='list'></div>
   <h2>Favorites</h2>
@@ -116,9 +112,7 @@
   <button class='b' onclick='playToons(toons)'>▶ Play them all</button>
   <button class='b alt' onclick='playToons(shuffled(toons))'>Shuffle</button>
   <p class='muted'>Petunia and Atticus, from <a href='https://petuniaspeculiarium.com/tv.html' target='_blank' rel='noopener' style='color:#c9b7e8'>Petunia's Peculiarium</a>. New ones turn up here on the day they're released.</p>
-  <h2>How it looks on the TV</h2>
-  <div class='row pick'><button class='b alt' data-tube='off'>Whole screen</button><button class='b alt' data-tube='on'>Old TV set</button></div>
-  <div class='row pick' style='margin-top:8px'><button class='b alt' data-fx='clear'>Clear picture</button><button class='b alt' data-fx='film'>Old film</button><button class='b alt' data-fx='static'>Static</button><button class='b alt' data-fx='vhs'>VHS</button><button class='b alt' data-fx='glitch'>Glitch</button><button class='b alt' data-fx='green'>Green screen</button></div>
+  <div class='vidset'></div>
   <div id='tlist' class='list'></div>
 </section>
 
@@ -171,6 +165,8 @@
   <button class='b' onclick='scanStop();scanOnce()'>Scan</button>
   <button class='b alt' id='surfBtn' onclick='surf()'>Surf on the TV</button>
   <p class='muted'>Surf plays each find on the TV for 40 seconds, then moves on. It runs while this page is open on your phone.</p>
+  <div class='audset' data-fold></div>
+  <div class='vidset' data-fold></div>
   <h2>Scan for</h2>
   <div class='row pick' id='scanFor'><button class='b alt' data-for='all'>Everything</button><button class='b alt' data-for='sound'>Sound only</button><button class='b alt' data-for='video'>Video only</button></div>
   <div class='row' style='margin-top:8px'><button class='b alt' id='scanTvBtn'></button></div>
@@ -188,6 +184,7 @@
   <select id='blang' aria-label='Language'><option value='English'>In English</option><option value=''>Any language</option></select>
   <div class='chips' id='bchips'></div>
   <p class='muted'>Free public-domain books read by LibriVox volunteers, plus old radio dramas. Books of their time can carry the prejudices of their time.</p>
+  <div class='audset'></div>
   <div id='bopen'></div>
   <div id='blist' class='list'></div>
 </section>
@@ -197,6 +194,7 @@
   <button class='b' onclick='openSite($("wa").value)'>Open</button>
   <div class='card' id='getApp'><b>Play websites on the TV</b><p class='muted'>That part needs the Roku Link app for Android. It opens a site inside itself, spots the video, and sends it to the Roku. From here, sites just open in a new tab.</p><a class='b' id='apkLink' href='https://github.com/FaeMayhem/roku-link/releases/latest/download/roku-link.apk'>Download the app</a></div>
   <p class='muted' id='webHow' style='display:none'>Start a video on the site, then tap <b>Play on TV</b> at the bottom. Netflix, Max and other locked services won't work.</p>
+  <div class='vidset' data-fold></div>
   <div id='wlist' class='list'></div>
 </section>
 
@@ -219,9 +217,7 @@
     <button class='b' onclick='vaultPick("mediatype:movies AND (language:(Japanese OR Korean OR Chinese OR Cantonese OR Mandarin OR Thai OR Tagalog OR Hindi OR Indonesian) OR subject:(Japan OR Japanese OR kaidan OR yokai OR Korea OR Hong Kong OR Chinese OR Thai OR Filipino OR Bollywood)) AND subject:(horror OR ghost OR ghosts OR kaidan OR yokai OR supernatural OR terror)","Japan & Asia")'>Japan &amp; Asia</button>
     <button class='b' onclick='vaultPick("mediatype:movies AND (subject:(witchcraft OR occult OR occultism OR seance OR spiritualism OR alchemy OR demonology OR satan OR devil OR sorcery OR tarot OR necromancy OR haxan OR golem OR faust) OR title:(witch OR witchcraft OR occult OR seance OR haxan OR golem OR faust OR sorcerer OR demon OR devil))","The occult")'>The occult</button>
   </div>
-  <h2>How it looks on the TV</h2>
-  <div class='row pick'><button class='b alt' data-tube='off'>Whole screen</button><button class='b alt' data-tube='on'>Old TV set</button></div>
-  <div class='row pick' style='margin-top:8px'><button class='b alt' data-fx='clear'>Clear picture</button><button class='b alt' data-fx='film'>Old film</button><button class='b alt' data-fx='static'>Static</button><button class='b alt' data-fx='vhs'>VHS</button><button class='b alt' data-fx='glitch'>Glitch</button><button class='b alt' data-fx='green'>Green screen</button></div>
+  <div class='vidset'></div>
   <div id='vlist' class='list'><p class='muted'>Pick a shelf or search. Tap a title to play it on the TV.</p></div>
 
   <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>The Weird Channel</h2>
@@ -270,12 +266,14 @@
   </select>
   <input id='lq' placeholder='Filter channels…' oninput='renderLive()'>
   <div class='chips'><button class='b' onclick='$("lq").value="horror|terror|fright|scream|fear|chiller|creep|shudder|spook|haunt";renderLive()'>Horror channels</button><button class='b' onclick='$("lq").value="";renderLive()'>All</button></div>
+  <div class='vidset'></div>
   <p class='muted'>Public streams come and go. Broadcasters closed to the US are left out. Anything else tagged "geo?" may or may not play here; the page watches the TV, and a channel that dies is hidden from then on (✕ hides one by hand).</p>
   <div id='llist' class='list'></div>
 </section>
 
 <section id='radio'>
-  <h2 style='font-size:1rem;margin:0 0 8px;color:#c9b7e8'>Petunia's Pirate Radio</h2>
+  <div class='audset'></div>
+  <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Petunia's Pirate Radio</h2>
   <p class='muted'>Your own station: a crate of pre-1926 records you've picked, shuffled by the Roku.</p>
   <button class='b' onclick='playStation()'>▶ Play the station</button>
   <span class='muted' id='crateCount'></span>
@@ -326,6 +324,8 @@
   <select id='uk' aria-label='Kind'><option value=''>Work it out for me</option><option value='audio'>Radio or audio</option><option value='video'>Video or live TV</option></select>
   <button class='b' onclick='playTyped()'>Play on Roku</button>
   <button class='b alt' onclick='stop()'>Stop</button>
+  <div class='audset' data-fold></div>
+  <div class='vidset' data-fold></div>
   <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Saved</h2>
   <div id='usaved' class='list'></div>
   <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>Recent</h2>
@@ -389,7 +389,7 @@
   <h2>Waking the Roku</h2>
   <div class='card' id='wake'><b>Can this app wake your Roku?</b><p class='muted' id='wakeSay' role='status' style='margin:6px 0 10px'>Tap the button to find out.</p>
     <button class='b' onclick='checkWake()'>Check</button>
-    <p class='muted'>Newer Rokus only obey Roku's own app until you allow others. On the TV, with any remote or the Roku app:</p>
+    <p class='muted'>Newer Rokus only obey Roku's own app until you allow others. This is in the Roku's own settings on the TV screen, not in any phone app. Press Home, and use the Roku app as your remote:</p>
     <p>Settings → System → Advanced system settings → Control by mobile apps → Network access → <b>Enabled</b></p></div>
   <h2>Move my lists</h2>
   <p class='muted' id='mvHow'>Sends your favorites, stations, saved streams and crate somewhere else. To move them into the Roku Link app, tap the button and choose <b>Roku Link</b> from the menu. Anyone you send the link to can see those lists.</p>
@@ -430,7 +430,7 @@ const nap = ms => new Promise(r => setTimeout(r, ms));
 const quick = ms => AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {};
 async function here() { try { await lan(chan() + '/ping', quick(2500)); return true; } catch (e) { return false; } }
 // Newer Rokus ignore buttons from any app but Roku's own until you allow it, and a sleeping one needs a button to wake
-const ALLOW = 'On the TV: Settings → System → Advanced system settings → Control by mobile apps → Network access → Enabled.';
+const ALLOW = 'On the TV screen, from the Roku’s home screen: Settings → System → Advanced system settings → Control by mobile apps → Network access → Enabled.';
 const press = k => lan(ecp() + '/keypress/' + k, Object.assign({ method: 'POST' }, quick(5000)));
 let blocked = false;
 const refused = e => /\b40[13]\b/.test(String(e && e.message));
@@ -465,9 +465,9 @@ function showTab(t) {
   try { localStorage.setItem('tab', t); } catch (e) {}
   const b = document.querySelector('nav button.on'); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' });
   window.scrollTo(0, 0);
-  if (t === 'hub' || t === 'play') peek();
+  if (['hub', 'play', 'radio', 'books', 'url', 'scan'].includes(t)) peek();
   if (t === 'toons' && window.ready) loadToons();
-  if ((t === 'toons' || t === 'vault') && window.ready && ip) status().then(onTv);
+  if (['toons', 'vault', 'live', 'web'].includes(t) && window.ready && ip) status().then(onTv);
   if (t === 'ease' && window.ready && ip) status().then(easeTv);
   if (t === 'fate' && window.ready && ip) fMeet();
 }
@@ -859,6 +859,13 @@ function addOwn() {
   $('au').value = $('an').value = ''; $('ak').value = ''; log('Added as a ' + KIND[x.t].toLowerCase() + ': ' + x.n);
 }
 
+// ---- how it looks and when it stops: the same settings on every page they apply to ----
+const bs = (k, l) => l.map(([v, t]) => `<button class='b alt' data-${k}='${v}'>${t}</button>`).join('');
+const SLEEP = `<h2>Sleep timer</h2><div class='row'>${[[15, '15 min'], [30, '30'], [60, '60'], [90, '90'], [0, 'Off']].map(([m, t]) => `<button class='b alt' onclick='sleepIn(${m})'>${t}</button>`).join('')}<span class='muted sleepLeft'></span></div>`;
+const VID = ['How videos look on the TV', `<div class='row pick'>${bs('tube', [['off', 'Whole screen'], ['on', 'Old TV set']])}</div><div class='row pick' style='margin-top:8px'>${bs('fx', [['clear', 'Clear picture'], ['film', 'Old film'], ['static', 'Static'], ['vhs', 'VHS'], ['glitch', 'Glitch'], ['green', 'Green screen']])}</div>`];
+const AUD = ['On the TV while you listen', `<div class='row pick'>${bs('look', [['mix', 'Take turns'], ['fire', 'Fireside'], ['dial', 'Dial glow'], ['radio', 'Radio']])}</div>` + SLEEP];
+for (const [c, [t, h]] of [['vidset', VID], ['audset', AUD]]) document.querySelectorAll('.' + c).forEach(d => { d.innerHTML = 'fold' in d.dataset ? `<details class='card'><summary style='cursor:pointer'><b>${t}</b></summary><div style='margin-top:12px'>${h}</div></details>` : `<h2>${t}</h2>` + h; });
+document.querySelectorAll('.sleepset').forEach(d => d.innerHTML = SLEEP);
 // ---- now playing ----
 const hm = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), c = ('0' + s % 60).slice(-2); return h ? h + ':' + ('0' + m).slice(-2) + ':' + c : m + ':' + c; };
 // books, the sleep timer and the new screens need channel build 14 or later
@@ -1143,7 +1150,7 @@ function peek() { clearTimeout(peeking); peeking = setTimeout(look, 900); }
 async function look() {
   clearTimeout(peeking);
   const playing = $('play').classList.contains('on');
-  if (!ip || document.hidden || !(playing || $('hub').classList.contains('on'))) return;   // nobody looking, nothing running
+  if (!ip || document.hidden || !(playing || ['hub', 'radio', 'books', 'url', 'scan'].some(t => $(t).classList.contains('on')))) return;   // nobody looking, nothing running
   if (playing) {
     const s = await status(); let g = null; try { g = s && s.game && JSON.parse(s.game); } catch (e) {}
     $('gOn').style.display = g ? '' : 'none';
@@ -1161,7 +1168,7 @@ async function look() {
   $('npSub').textContent = !s ? "Roku Link isn't open on the TV." : on ? (s.chtitle ? s.chtitle + '  (' + (s.ch + 1) + ' of ' + s.chs + ')' : s.state) : 'Pick something from any tab.';
   $('npMore').style.display = on ? '' : 'none';
   if (on) { $('npBar').style.width = s.dur > 0 ? Math.min(100, s.at / s.dur * 100) + '%' : '0'; $('npTime').textContent = s.dur > 0 ? hm(s.at) + ' of ' + hm(s.dur) : 'Live'; }
-  $('sleepLeft').textContent = s && s.sleepat > s.t ? 'Stops in ' + Math.ceil((s.sleepat - s.t) / 60) + ' min' : '';
+  document.querySelectorAll('.sleepLeft').forEach(e => e.textContent = s && s.sleepat > s.t ? 'Stops in ' + Math.ceil((s.sleepat - s.t) / 60) + ' min' : '');
   document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', !!s && s.look === b.dataset.look));
   onTv(s);
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }

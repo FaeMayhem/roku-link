@@ -23,11 +23,11 @@ The Moon|Things look stranger at night. Decide in the morning.|The fog's lifting
 The Sun|A good plain happy day. Lie in it, belly up.|It's still a good day. You're just squinting.
 Judgement|You're being called to something. You've heard it twice now.|You've been harder on yourself than any jury would be.
 The World|Finished, and done well. Take your bow before the next thing.|One last bit left undone. It would take you an afternoon.'''
-SU = [('Cups', '''A new feeling turns up. Let it in, it's wiped its feet.|You're pouring from an empty cup. Fill yours first.
+SU = [('Jars', '''A new feeling turns up. Let it in, it's wiped its feet.|You're pouring from an empty jar. Fill yours first.
 Somebody likes you precisely as much as you like them.|The two of you are having different conversations.
 A night with friends and too much laughing. Go.|Three's a crowd this week. Pick one of them.
 You're bored with what's offered. Look again at the fourth one.|The sulk is over. You're hungry again. Good.
-Three cups spilled, two still standing. Count those.|You've mopped up. You can stop apologizing to the floor.
+Three jars spilled, two still standing. Count those.|You've mopped up. You can stop apologizing to the floor.
 Someone from the old days, and a kindness from them.|The past had worse plumbing than you remember.
 Too many pretty choices, and half of them are fog.|You've finally picked one. Now don't peek at the others.
 Walk away from a thing that's fine but isn't enough.|You keep going back to check if it's changed. It hasn't.
@@ -37,11 +37,11 @@ A small surprise, probably with fur on.|Somebody's being a baby about it. Possib
 An invitation arrives with flowers and very little planning.|Lovely words, no follow-through. Wait for the deed.
 You understand people without their saying so. Use it kindly.|You've soaked up everyone's mood. Wring yourself out.
 Calm in a storm. People will steer by you.|All that calm is a lid. Something's boiling.'''),
-('Wands', '''A spark. Do something with it before breakfast.|It's a damp match. Dry it off and try next week.
+('Lanterns', '''A spark. Do something with it before breakfast.|It's a damp match. Dry it off and try next week.
 You're looking at the map with your coat on. Nearly time.|Afraid to leave the porch. The porch will still be here.
 The ships are on their way. Watch the water.|A delay, and not your doing. Have a sandwich.
 Something to celebrate at home. Use the good plates.|A party you don't want to go to. Then don't.
-Five people, five opinions, one stick each. It's only noise.|The squabble's run out of breath. Somebody offer biscuits.
+Five people, five opinions, one lantern each. It's only noise.|The squabble's run out of breath. Somebody offer biscuits.
 You win this one, and people see you win it.|You did well and nobody clapped. I saw it.
 Hold your ground. You're higher up than they are.|You're defending a hill you don't even like.
 Everything at once, and quickly. Answer your letters.|Crossed wires. Read it again before you reply.
@@ -51,7 +51,7 @@ Good news from somebody excitable.|A grand idea with no handle on it. Give it a 
 Off at a gallop. Thrilling. Check your laces.|All that hurry, and you've left your hat behind.
 You walk in and the lamps get brighter.|You're snapping at people. Eat something.
 A big bold plan and the nerve to match.|The loudest person present isn't the one who's right.'''),
-('Swords', '''A clean thought cuts straight through the muddle.|You're being clever when you ought to be clear.
+('Lancets', '''A clean thought cuts straight through the muddle.|You're being clever when you ought to be clear.
 You won't choose because you won't look. Take the blindfold off.|You've looked. Now you can't pretend you haven't.
 That one hurt. It was supposed to. It also heals.|The stitches are coming out. Don't pick at them.
 Lie down. That's the whole reading. Lie down.|You've rested enough to be annoying. Up you get.
@@ -65,7 +65,7 @@ Ask nosy questions. You'll learn something.|Gossip. Don't hand it on.
 Charging in, mouth first. Mind who's standing there.|You were right and you were rude about it.
 Say the true thing plainly, once, and sit down.|Your tongue's got an edge on it today. Sheathe it.
 Think it through cold. Write it down. Then decide.|Somebody's using big words to hide a small idea.'''),
-('Pentacles', '''A seed of something useful. Put it in dirt, not in a drawer.|A good offer with a hole in it. Turn it over and look.
+('Dimes', '''A seed of something useful. Put it in dirt, not in a drawer.|A good offer with a hole in it. Turn it over and look.
 You're juggling, and you're good at it. Drop nothing tonight.|One ball too many. Hand one to Atticus.
 Good work, noticed by people who know good work.|Too many cooks, and one of them is a ghost.
 You're holding on so tight your hands hurt.|You spent it, or you let it go. Either way, breathe.
@@ -87,8 +87,8 @@ for s, t in SU:
     for rk, l in zip(RANK, L): u, r = l.split('|'); cards.append([f'{rk} of {s}', u, r])
 assert len(cards) == 78 and len({c[1] for c in cards} | {c[2] for c in cards}) == 156
 # what yes, maybe or no a card leans to when it's the right way up (1 yes, 0 can't say, -1 no)
-NO = {'The Hermit', 'The Hanged Man', 'Death', 'The Devil', 'The Tower', 'Five of Cups', 'Eight of Cups', 'Four of Cups', 'Three of Swords', 'Five of Swords', 'Seven of Swords', 'Eight of Swords', 'Nine of Swords', 'Ten of Swords', 'Five of Pentacles', 'Ten of Wands', 'Five of Wands', 'Four of Pentacles'}
-MAYBE = {'The High Priestess', 'The Moon', 'Justice', 'Temperance', 'Wheel of Fortune', 'Seven of Cups', 'Two of Swords', 'Four of Swords', 'Two of Pentacles', 'Seven of Pentacles', 'Two of Wands'}
+NO = {'The Hermit', 'The Hanged Man', 'Death', 'The Devil', 'The Tower', 'Five of Jars', 'Eight of Jars', 'Four of Jars', 'Three of Lancets', 'Five of Lancets', 'Seven of Lancets', 'Eight of Lancets', 'Nine of Lancets', 'Ten of Lancets', 'Five of Dimes', 'Ten of Lanterns', 'Five of Lanterns', 'Four of Dimes'}
+MAYBE = {'The High Priestess', 'The Moon', 'Justice', 'Temperance', 'Wheel of Fortune', 'Seven of Jars', 'Two of Lancets', 'Four of Lancets', 'Two of Dimes', 'Seven of Dimes', 'Two of Lanterns'}
 for c in cards: c.append(-1 if c[0] in NO else 0 if c[0] in MAYBE else 1)
 FORT = '''A door you gave up on will open from the other side.
 You will find the thing you lost in the place you already looked. Twice.

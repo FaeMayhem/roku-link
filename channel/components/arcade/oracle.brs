@@ -456,58 +456,16 @@ function cardFace(parent as Object, d as Object) as Object
     f = parent.CreateChild("Group")
     f.scaleRotateCenter = [120, 200]
     if d.rev then f.rotation = 3.14159
-    if d.id < 22 then
-        p = pict(f, "", 240, 400, 0, 0)
-        p.uri = "pkg:/images/tar_" + num(d.id) + ".jpg"
-        return f
-    end if
-    s = (d.id - 22) \ 14
-    r = (d.id - 22) mod 14
-    icon = ["o_cups", "o_wands", "o_swords", "o_pents"][s]
+    ' the picture comes from the web page; the name stands in until it lands, or if it never does
     pict(f, "o_card", 240, 400, 0, 0)
-    e = f.CreateChild("Rectangle")
-    e.translation = [15, 38]
-    e.width = 210
-    e.height = 310
-    e.color = "0x15100DFF"
-    e = f.CreateChild("Rectangle")
-    e.translation = [19, 42]
-    e.width = 202
-    e.height = 302
-    e.color = ["0x34506EFF", "0x7A3A22FF", "0x3F4658FF", "0x3E5A3EFF"][s]
-    writing(f, ["Ace", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "Page", "Knight", "Queen", "King"][r], 20, 11, 200, 20, "center", "0x15100DFF")
-    writing(f, d.name, 14, 350, 212, 22, "center", "0x15100DFF")
-    if r < 10 then
-        size = [150, 104, 84, 82, 76, 76, 64, 64, 60, 56][r]
-        for each q in spots(r)
-            pict(f, icon, size, size, 120 + q[0] * 100 - size / 2, 193 + q[1] * 150 - size / 2)
-        end for
-    else
-        if r = 10 then pict(f, "v_lamplighter", 180, 188, 30, 130)
-        if r = 11 then pict(f, "cat_r3", 196, 126, 22, 200)
-        if r = 12 then pict(f, "petunia_normal", 176, 185, 32, 134)
-        if r = 13 then pict(f, "atticus_normal", 176, 185, 32, 134)
-        pict(f, icon, 70, 70, 30, 54)
-        if r > 11 then pict(f, icon, 70, 70, 140, 54)
-    end if
+    l = writing(f, d.name, 24, 60, 192, 34, "center", "0x15100DFF")
+    l.wrap = true
+    l.height = 280
+    l.vertAlign = "center"
+    p = pict(f, "", 240, 400, 0, 0)
+    p.loadSync = false
+    p.uri = "https://faemayhem.github.io/roku-link/tarot/" + num(d.id) + ".jpg"
     return f
-end function
-
-' where the pips sit, from the middle of the card
-function spots(r as Integer) as Object
-    a = [
-        [[0, 0]]
-        [[0, -0.42], [0, 0.42]]
-        [[0, -0.6], [0, 0], [0, 0.6]]
-        [[-0.48, -0.5], [0.48, -0.5], [-0.48, 0.5], [0.48, 0.5]]
-        [[-0.5, -0.6], [0.5, -0.6], [0, 0], [-0.5, 0.6], [0.5, 0.6]]
-        [[-0.48, -0.62], [0.48, -0.62], [-0.48, 0], [0.48, 0], [-0.48, 0.62], [0.48, 0.62]]
-        [[-0.55, -0.68], [0.55, -0.68], [0, -0.34], [-0.55, 0], [0.55, 0], [-0.55, 0.64], [0.55, 0.64]]
-        [[-0.55, -0.7], [0.55, -0.7], [0, -0.35], [-0.55, 0], [0.55, 0], [0, 0.35], [-0.55, 0.7], [0.55, 0.7]]
-        [[-0.64, -0.66], [0, -0.66], [0.64, -0.66], [-0.64, 0], [0, 0], [0.64, 0], [-0.64, 0.66], [0, 0.66], [0.64, 0.66]]
-        [[-0.64, -0.74], [0, -0.74], [0.64, -0.74], [-0.34, -0.25], [0.34, -0.25], [-0.34, 0.25], [0.34, 0.25], [-0.64, 0.74], [0, 0.74], [0.64, 0.74]]
-    ]
-    return a[r]
 end function
 
 function meaning(d as Object) as String
