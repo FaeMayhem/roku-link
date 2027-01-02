@@ -814,7 +814,7 @@ async function look() {
   document.querySelectorAll('[data-tube]').forEach(b => b.classList.toggle('on', !!s && !!s.fx && (s.tv ? 'on' : 'off') === b.dataset.tube));
   document.querySelectorAll('[data-fx]').forEach(b => b.classList.toggle('on', !!s && s.fx === b.dataset.fx));
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
-  if (s && !(+s.build >= 18)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the cartoons and the game.';
+  if (s && !(+s.build >= 19)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the cartoons and the game.';
   if (s) peeking = setTimeout(look, 6000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });

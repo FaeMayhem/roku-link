@@ -27,6 +27,25 @@ P['sprig'] = (140, 80, SPRIG)
 P['scratch'] = (110, 300, '<defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".12" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient></defs>'+''.join(f'<rect x="{x}" y="0" width="4" height="300" fill="url(#a)"/>' for x in (16, 41, 66, 91)))
 P['feather'] = (80, 180, f'<path d="M44 6 C74 40 74 100 40 150 C34 158 28 164 22 172 C20 150 12 130 14 96 C16 54 30 26 44 6Z" fill="#f0c9d8" {K}/><path d="M50 2 C52 60 42 120 22 172" stroke="#15100d" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M50 40 L66 34 M49 62 L68 58 M46 86 L64 86 M40 110 L56 114 M47 52 L24 46 M44 76 L17 72 M40 98 L15 98 M34 122 L18 124" stroke="#c78aa4" stroke-width="2.6" fill="none" stroke-linecap="round"/>')
 P['yarn'] = (72, 72, f'<circle cx="36" cy="36" r="31" fill="#7a5a9a" {K}/><path d="M10 28 q26 -20 50 2 M6 40 q30 -18 60 4 M14 54 q26 -14 46 0 M22 10 q-8 28 8 54 M44 8 q-18 26 -2 56" stroke="#c9a8d6" stroke-width="3.4" fill="none" stroke-linecap="round"/>')
+# ---- what goes round while the cats are at the catnip ----
+def bong(lit, flip):
+    b = f'''<g {K}><path d="M8 20 L34 12 L66 104 L42 112Z" fill="#b7a3dc" fill-opacity=".62"/><path d="M40 106 L68 98 C110 118 124 152 112 182 Q108 196 92 196 H38 Q22 196 18 182 C8 150 16 122 40 106Z" fill="#b7a3dc" fill-opacity=".62"/><path d="M3 20 L36 8 L39 17 L7 29Z" fill="#c29a4c"/><path d="M36 102 L68 92 L71 101 L39 112Z" fill="#c29a4c"/></g>
+ <path d="M17 150 Q64 142 115 150 C117 164 116 174 112 182 Q108 194 92 194 H38 Q24 194 20 182 C17 172 15 160 17 150Z" fill="#6fa8a0" fill-opacity=".8"/>
+ <path d="M84 166 L116 116" stroke="#15100d" stroke-width="12" stroke-linecap="round"/><path d="M84 166 L116 116" stroke="#c29a4c" stroke-width="6" stroke-linecap="round"/><path d="M103 104 L133 108 Q130 126 114 124 Q102 120 103 104Z" fill="#8a5a2c" {K}/><ellipse cx="118" cy="106" rx="14" ry="5" fill="{'#ffb040' if lit else '#4f7a3c'}" stroke="#15100d" stroke-width="2.6"/>
+ <path d="M26 140 Q22 160 30 178" stroke="#fff" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/><path d="M22 26 L46 94" stroke="#fff" stroke-width="4" fill="none" opacity=".5" stroke-linecap="round"/>'''
+    if lit: b += '<circle cx="118" cy="104" r="17" fill="#ff9a30" opacity=".35"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="{q}" fill="#e9f6f4" fill-opacity=".75" stroke="#15100d" stroke-width="1.6"/>' for x, y, q in ((44, 172, 6), (58, 160, 7), (70, 178, 5), (52, 148, 5), (80, 152, 6), (64, 138, 4)))
+    b += '<rect x="36" y="164" width="44" height="22" rx="3" fill="#ece3cc" stroke="#15100d" stroke-width="2.4" transform="rotate(-3 58 175)"/><text x="58" y="180" text-anchor="middle" font-family="DejaVu Serif" font-weight="bold" font-size="13" fill="#2a211b" transform="rotate(-3 58 175)">Rx</text>'
+    return b if not flip else f'<g transform="translate(140 0) scale(-1 1)">{b}</g>'.replace('<text x="58"', '<text transform_x="1" x="58"')
+for d in 'lr':
+    for k in (0, 1): P[f'bong_{d}{k}'] = (140, 204, bong(k, d == 'r').replace('>Rx<', '>Rx<' if d == 'l' else '>+<').replace('transform_x="1" ', ''))
+P['smoke'] = (120, 90, '<g fill="#e6dff2" opacity=".85"><circle cx="34" cy="52" r="24"/><circle cx="62" cy="38" r="29"/><circle cx="90" cy="54" r="22"/><circle cx="60" cy="62" r="22"/></g><path d="M40 42 q14 -18 32 -6 M76 56 q12 -8 20 2" stroke="#c9bfde" stroke-width="5" fill="none" stroke-linecap="round"/>')
+P['smokeboo'] = (120, 130, '<path d="M60 12C36 12 24 32 24 56v52c8-9 13-9 18 0s13 9 18 0 13-9 18 0 11-9 18 0V56C96 32 84 12 60 12z" fill="#e6dff2" opacity=".85"/><ellipse cx="48" cy="52" rx="6" ry="9" fill="#9d90b8"/><ellipse cx="72" cy="52" rx="6" ry="9" fill="#9d90b8"/><circle cx="60" cy="74" r="6" fill="#9d90b8"/>')
+I = 'fill="none" stroke="#1b1512" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"'
+# faces drawn for this, to sit where Marie's own faces sit (y is four lower on Atticus)
+FACES = {
+ 'blissed': lambda y: ''.join(f'<path d="M{x-7} {78+y} h14 a7 7 0 0 1 -14 0Z" fill="#f7d4d4" stroke="#1b1512" stroke-width="2"/><path d="M{x-3.6} {78+y} h7.2 a3.6 4.4 0 0 1 -7.2 0Z" fill="#1b1512"/><path d="M{x-8.5} {78+y} h17" {I}/>' for x in (47, 73)) + f'<path d="M50 {95+y} q11 10 21 -2" {I}/><ellipse cx="37" cy="{91+y}" rx="6" ry="3.6" fill="#f3a0a0" opacity=".85"/><ellipse cx="83" cy="{91+y}" rx="6" ry="3.6" fill="#f3a0a0" opacity=".85"/>',
+ 'puff': lambda y: f'<path d="M40 {80+y} q7 5 14 0 M66 {80+y} q7 5 14 0" {I}/><circle cx="60" cy="{97+y}" r="4.6" fill="#1b1512"/><ellipse cx="42" cy="{96+y}" rx="8" ry="6.5" fill="#f3b0a8" opacity=".9"/><ellipse cx="78" cy="{96+y}" rx="8" ry="6.5" fill="#f3b0a8" opacity=".9"/>',
+ 'ugly': lambda y: f'<path d="M38 {70+y} L54 {79+y} L39 {86+y} M82 {67+y} L66 {78+y} L81 {86+y}" {I}/><path d="M34 {62+y} q10 -6 20 4 M88 {57+y} q-12 -3 -21 8" {I}/><path d="M43 {98+y} q5 -7 10 -1 t10 -1 t11 -3 q4 9 -4 13 q-12 6 -22 1 q-6 -3 -5 -9Z" fill="#3a1218" stroke="#1b1512" stroke-width="3" stroke-linejoin="round"/><path d="M52 {104+y} q9 -5 16 0 q3 17 -6 19 q-10 1 -10 -19Z" fill="#e0788a" stroke="#1b1512" stroke-width="2.6" stroke-linejoin="round"/><path d="M60 {106+y} v9" stroke="#a84a5e" stroke-width="2" stroke-linecap="round"/><ellipse cx="36" cy="{93+y}" rx="6" ry="4.4" fill="#9dbb6a" opacity=".8"/><ellipse cx="85" cy="{91+y}" rx="6" ry="4.4" fill="#9dbb6a" opacity=".8"/><path d="M56 {88+y} l3 -4 l3 4 M58 {84+y} l-4 -3 M62 {84+y} l4 -3" stroke="#1b1512" stroke-width="2" fill="none" stroke-linecap="round"/>'}
 with sync_playwright() as pw:
     b = pw.chromium.launch(); pg = b.new_page(); L = []
     def shot(s, w, h):
@@ -35,11 +54,14 @@ with sync_playwright() as pw:
     for who in ('petunia', 'atticus', 'celandine'):
         for m in ('sleepy', 'wink'):
             s = open(f'{SITE}/assets/stickers/ghost-{who}-{m}.svg').read(); put(shot(s[s.index('<svg'):].replace('<svg', '<svg width="190" height="200" style="display:block"', 1), 190, 200), f'{who}_{m}')
+    for who, m in (('petunia', 'blissed'), ('petunia', 'puff'), ('celandine', 'blissed'), ('celandine', 'puff'), ('atticus', 'ugly')):
+        L0 = open(f'{SITE}/assets/stickers/ghost-{who}-sleepy.svg').read().split('\n'); assert 'M40 ' in L0[4]; L0[4] = FACES[m](4 if who == 'atticus' else 0); s = '\n'.join(L0)
+        put(shot(s[s.index('<svg'):].replace('<svg', '<svg width="190" height="200" style="display:block"', 1), 190, 200), f'{who}_{m}')
     for n, (w, h, s) in P.items(): put(shot(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" style="display:block">{s}</svg>', w, h), f'p_{n}')
     b.close()
 for n in ('heart-jar', 'eyeball-jar', 'hand-bones', 'raven-perched'):
     im = Image.open(f'{SITE}/assets/stickers/{n}.png').convert('RGBA'); im = im.crop(im.getbbox()); im.thumbnail((140, 140), Image.LANCZOS); im.quantize(128).save(f'{OUT}/p_{n}.png', optimize=True); L.append(im); print(n, im.size)
-S = Image.new('RGB', (1500, 900), (58, 34, 24)); x = y = 0
+S = Image.new('RGB', (1500, 1100), (58, 34, 24)); x = y = 0
 for im in L:
     if x+im.width > 1500: x = 0; y += 210
     S.paste(im, (x, y), im); x += im.width+10

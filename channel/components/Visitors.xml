@@ -20,8 +20,13 @@
         ves = newCat("ves", 1142, -1)
         tom = newCat("cat", 780, 1)
         m.cats = [tom, ves, yin]
-        m.g = { node: m.top.CreateChild("Group"), on: false, q: [], now: invalid, x: 0, y: 0, t: 0, who: "", mood: "", pics: {}, cur: "", bob: 0.0, dodge: 0, tint: "0xFFFFFFFF" }
-        m.prop = invalid
+        ' three ghosts at most; m.g is whichever one is being talked about, and the first of them otherwise
+        m.gs = [newGhost(), newGhost(), newGhost()]
+        m.g = m.gs[0]
+        ' the one thing that won't be going in the Peculiarium
+        m.bong = { node: m.top.CreateChild("Group"), on: false, pics: {}, cur: "", tint: "0xFFFFFFFF", x: 0, y: 0, holder: 0, lit: 0, t: 0 }
+        m.smoke = []
+        for i = 0 to 7: m.smoke.Push({ pic: addPoster(m.top, "", 120, 90), age: -1, x: 0, y: 0 }): end for
         ' the front of the television
         m.marks = [addPoster(m.top, "", 120, 10), addPoster(m.top, "", 120, 10)]
         m.pane = { node: m.top.CreateChild("Group"), on: false, t: 0, y: 0, x0: 0, c: invalid, cur: "", pics: {}, tint: "0xFFFFFFFF" }
@@ -63,6 +68,10 @@
             { who: "celandine", prop: "p_laundry", w: 220, h: 143, x: 6, y: 168, mood: "happy" }
             { who: "celandine", prop: "p_candle", w: 110, h: 130, x: 62, y: 150, mood: "normal" }
         ]
+    end function
+
+    function newGhost() as Object
+        return { node: m.top.CreateChild("Group"), on: false, q: [], now: invalid, x: 0, y: 0, t: 0, who: "", mood: "", big: true, dir: 1, pics: {}, cur: "", bob: Rnd(6) * 1.0, dodge: 0, tint: "0xFFFFFFFF", prop: invalid, propAt: [0, 0] }
     end function
 
     function newCat(name as String, bed as Integer, faces as Integer) as Object
@@ -148,9 +157,21 @@
             c.pose = "sleep"
             c.tint = tint
         end for
-        m.g.tint = tint
-        endGhost()
-        drop(m.g, true)
+        for each g in m.gs
+            m.g = g
+            g.tint = tint
+            endGhost()
+            drop(g, true)
+        end for
+        m.g = m.gs[0]
+        m.bong.tint = tint
+        m.bong.on = false
+        drop(m.bong, true)
+        for each p in m.smoke
+            p.age = -1
+            p.pic.visible = false
+            p.pic.blendColor = tint
+        end for
         endPane()
         drop(m.pane, true)
         m.nip.visible = false
@@ -306,14 +327,21 @@
                 n = n + 1
             end while
         end for
-        if m.g.on then flyGhost()
+        for each g in m.gs
+            m.g = g
+            if g.on then flyGhost()
+        end for
+        m.g = m.gs[0]
+        if m.bong.on then bongTick()
+        smokeTick()
         if m.pane.on then slide()
         if m.nipT >= 0 then nipTick()
         if m.ball.on then roll()
         if not anyBusy() then
             m.beat.control = "stop"
             for each c in m.cats: drop(c, false): end for
-            drop(m.g, true)
+            for each g in m.gs: drop(g, true): end for
+            drop(m.bong, true)
             drop(m.pane, true)
             if m.waiting <> "" then
                 w = m.waiting
@@ -326,7 +354,10 @@
     end sub
 
     function anyBusy() as Boolean
-        if m.g.on or m.pane.on or m.nipT >= 0 or m.ball.on then return true
+        for each g in m.gs
+            if g.on then return true
+        end for
+        if m.bong.on or m.pane.on or m.nipT >= 0 or m.ball.on then return true
         for each c in m.cats
             if busy(c) then return true
         end for
@@ -527,7 +558,10 @@
         else if what = "glass" then
             fling()
         else if what = "catnip" then
-            catnip()
+            ' one time in three, everybody has some
+            if Rnd(3) = 1 then session() else catnip()
+        else if what = "session" then
+            session()
         else if what = "supper" and m.fire then
             supper()
         else if what = "parade" then
@@ -774,11 +808,11 @@
         g.dodge = 0
         g.node.opacity = 0.92
         if a.prop <> "" then
-            m.prop = addPoster(g.node, "pkg:/images/" + a.prop + ".png", a.w, a.h)
-            m.prop.blendColor = g.tint
-            m.prop.translation = [a.x, a.y]
-            m.propAt = [a.x, a.y]
-            m.prop.visible = true
+            m.g.prop = addPoster(g.node, "pkg:/images/" + a.prop + ".png", a.w, a.h)
+            m.g.prop.blendColor = g.tint
+            m.g.prop.translation = [a.x, a.y]
+            m.g.propAt = [a.x, a.y]
+            m.g.prop.visible = true
         end if
         face(a.mood)
         m.beat.control = "start"
@@ -792,9 +826,9 @@
         if g.big then name = g.who + "_" + mood
         show(g, name, 230, 242)
         ' what they're carrying stays in front
-        if m.prop <> invalid then
-            g.node.removeChild(m.prop)
-            g.node.appendChild(m.prop)
+        if m.g.prop <> invalid then
+            g.node.removeChild(m.g.prop)
+            g.node.appendChild(m.g.prop)
         end if
     end sub
 
@@ -875,6 +909,12 @@
             g.x = s.x
             g.y = s.y
             g.now = invalid
+        else if s.k = "empty" then
+            if g.prop <> invalid then
+                g.node.removeChild(g.prop)
+                g.prop = invalid
+            end if
+            g.now = invalid
         else if s.k = "fade" then
             ' there, and then not there
             g.t = g.t + 1
@@ -889,7 +929,7 @@
         up = 0
         if g.dodge > 0 then up = 130 * Sin(3.1416 * g.dodge / 14)
         g.node.translation = [g.x, g.y + Sin(g.bob) * 18 - up]
-        if m.prop <> invalid then m.prop.translation = [m.propAt[0], m.propAt[1] + Sin(g.bob - 0.8) * 5]
+        if m.g.prop <> invalid then m.g.prop.translation = [m.g.propAt[0], m.g.propAt[1] + Sin(g.bob - 0.8) * 5]
     end sub
 
     sub endGhost()
@@ -898,9 +938,9 @@
         g.q = []
         g.now = invalid
         show(g, "", 0, 0)
-        if m.prop <> invalid then
-            g.node.removeChild(m.prop)
-            m.prop = invalid
+        if m.g.prop <> invalid then
+            g.node.removeChild(m.g.prop)
+            m.g.prop = invalid
         end if
         for each c in m.cats
             if c.wide > 3 then c.wide = 3
@@ -970,6 +1010,43 @@
             if v.home then chase()
         else if what = "leap" then
             leap(c)
+        else if what = "light" or what = "passp" then
+            ' Petunia's turn
+            m.bong.holder = 1
+            n = 14
+            if what = "light" then n = 4
+            g = m.gs[1]
+            g.q = [{ k: "hover", n: n }, { k: "mood", mood: "puff" }, cue("bubble"), { k: "hover", n: 28 }, cue("smoke"), { k: "mood", mood: "blissed" }, { k: "hover", n: 36 }]
+            if what = "light" then
+                g.q.Append([cue("passc"), { k: "hover", n: 9999 }])
+            else
+                g.q.Append([cue("smokeboo"), { k: "hover", n: 46 }, cue("wrap")])
+            end if
+            g.now = invalid
+        else if what = "passc" then
+            m.bong.holder = 0
+            g = m.gs[0]
+            g.q = [{ k: "hover", n: 14 }, { k: "mood", mood: "puff" }, cue("bubble"), { k: "hover", n: 28 }, cue("smoke"), { k: "mood", mood: "blissed" }, cue("atticus"), { k: "hover", n: 60 }, cue("passp"), { k: "hover", n: 9999 }]
+            g.now = invalid
+        else if what = "bubble" then
+            m.bong.lit = 28
+        else if what = "smoke" then
+            puff(g, 0)
+            puff(g, 7)
+            puff(g, 14)
+        else if what = "smokeboo" then
+            puff(g, -1)
+        else if what = "atticus" then
+            ' he came to read his paper
+            m.g = m.gs[2]
+            openGhost({ who: "atticus", big: true, mood: "normal", prop: "p_paper", w: 180, h: 116, x: 26, y: 212 }, -1, 250)
+            m.g.q = [fly(1330, 330, 11), { k: "mood", mood: "surprised" }, { k: "hover", n: 12 }, { k: "mood", mood: "ugly" }, { k: "hover", n: 52 }, fly(1250, 46, 9), fly(800, 46, 9), { k: "hover", n: 24 }, fly(-310, 60, 12)]
+        else if what = "wrap" then
+            g = m.gs[1]
+            g.q = [{ k: "mood", mood: "blissed" }, { k: "hover", n: 10 }, fly(-420, 270, 6)]
+            c = m.gs[0]
+            c.q = [{ k: "hover", n: 50 }, { k: "mood", mood: "happy" }, fly(1950, 250, 6)]
+            c.now = invalid
         else if what = "stir" then
             ' an eye opens. Nobody there.
             if m.sleeper <> invalid and m.sleeper.home then
@@ -1134,6 +1211,98 @@
         m.g.q = [fly(845, 400, 11), { k: "mood", mood: "wink" }, { k: "hover", n: 10 }, cue("nipdown"), { k: "mood", mood: "happy" }, { k: "hover", n: 150 }, fly(1950, 240, 8)]
         for each c in m.cats
             if c.home then c.wide = 30
+        end for
+    end sub
+
+    ' ---- and the ladies have theirs ----
+    sub session()
+        openGhost({ who: "celandine", big: true, mood: "happy", prop: "p_nipjar", w: 94, h: 120, x: 70, y: 150 }, 1, 260)
+        m.g.q = [fly(845, 400, 11), { k: "mood", mood: "wink" }, { k: "hover", n: 10 }, cue("nipdown"), { k: "mood", mood: "happy" }, { k: "hover", n: 12 }, { k: "empty" }, fly(970, 330, 8), { k: "hover", n: 9999 }]
+        m.g = m.gs[1]
+        openGhost({ who: "petunia", big: true, mood: "happy", prop: "" }, 1, 330)
+        m.g.x = -460
+        m.g.q = [fly(640, 330, 9), cue("light"), { k: "hover", n: 9999 }]
+        b = m.bong
+        b.on = true
+        b.holder = 1
+        b.lit = 0
+        b.x = m.g.x + 120
+        b.y = 475
+        m.g = m.gs[0]
+        for each c in m.cats
+            if c.home then c.wide = 30
+        end for
+    end sub
+
+    ' it goes wherever the one holding it goes, and glides across when it's passed
+    sub bongTick()
+        b = m.bong
+        g = m.gs[b.holder]
+        if not g.on then
+            b.on = false
+            show(b, "", 0, 0)
+            return
+        end if
+        x = g.x + 118
+        d = "l"
+        if b.holder = 0 then
+            x = g.x - 26
+            d = "r"
+        end if
+        y = g.y + Sin(g.bob) * 18 + 146
+        b.x = b.x + (x - b.x) * 0.2
+        b.y = b.y + (y - b.y) * 0.2
+        ' turns round halfway
+        if Abs(x - b.x) > 90 and g.x > 0 then
+            if d = "l" then d = "r" else d = "l"
+        end if
+        k = "0"
+        if b.lit > 0 then
+            b.lit = b.lit - 1
+            if (b.lit mod 6) > 1 then k = "1"
+        end if
+        show(b, "p_bong_" + d + k, 140, 204)
+        b.node.translation = [b.x, b.y]
+    end sub
+
+    sub puff(g as Object, late as Integer)
+        for each p in m.smoke
+            if p.age = -1 then
+                p.boo = (late < 0)
+                p.age = 0 - Abs(late) - 2
+                p.x = g.x + 115
+                p.y = g.y + 150
+                p.sway = Rnd(100) / 100 - 0.5
+                name = "p_smoke"
+                if p.boo then name = "p_smokeboo"
+                p.pic.uri = "pkg:/images/" + name + ".png"
+                return
+            end if
+        end for
+    end sub
+
+    sub smokeTick()
+        for each p in m.smoke
+            if p.age <> -1 then
+                p.age = p.age + 1
+                ' ages below zero are waiting their turn; -1 means free, so hop over it
+                if p.age = -1 then p.age = 0
+                if p.age >= 0 then
+                    k = p.age / 70
+                    w = 50 + 130 * k
+                    h = w * 0.75
+                    if p.boo then h = w * 1.08
+                    p.pic.width = w
+                    p.pic.height = h
+                    p.pic.translation = [p.x - w / 2 + p.sway * 160 * k + Sin(p.age / 9) * 8, p.y - h / 2 - 210 * k]
+                    p.pic.opacity = 0.9 * (1 - k)
+                    p.pic.visible = true
+                    if p.age >= 70 then
+                        p.age = -1
+                        p.pic.visible = false
+                    end if
+                end if
+            end if
         end for
     end sub
 
