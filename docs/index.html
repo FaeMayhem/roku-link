@@ -45,6 +45,7 @@
   .item .b { flex:none; margin:0; padding:10px 12px; }
   .star.on { color:#f2c35a; }
   .shelf { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; } .shelf button { all:unset; cursor:pointer; display:block; border-radius:12px; overflow:hidden; background:#221c2b; } .shelf button:focus-visible { outline:3px solid #e0a542; } .shelf button.on { outline:3px solid #e0a542; } .shelf img { width:100%; aspect-ratio:16/9; display:block; } .shelf b { display:block; padding:8px 10px 0; font-size:.98rem; } .shelf span { display:block; padding:2px 10px 10px; font-size:.82rem; color:#a79fb3; line-height:1.3; }
+  #fState { margin:12px 0 4px; padding:12px 14px; border-radius:12px; background:#1f1a26; border:1px solid #4a3d5c; min-height:1.3em; } [data-fate] { background:#2f2938 !important; border:2px solid #6a3fb0 !important; } [data-fate]:active, [data-fate].on { background:#e0a542 !important; color:#1b1208 !important; border-color:#e0a542 !important; }
   #fChat { display:flex; flex-direction:column; gap:8px; } #fChat p { margin:0; } #fChat .me, #fChat .her { scroll-margin:120px 0 170px; padding:10px 13px; border-radius:14px; max-width:84%; white-space:pre-line; overflow-wrap:anywhere; } #fChat .me { align-self:flex-end; background:#4b3470; } #fChat .her { align-self:flex-start; background:#efe3c4; color:#2a1408; } #fChat .her small { display:block; color:#8d2434; margin-bottom:3px; } #fChat .care { background:#dfeee6; }
   header, section, #bar { zoom:var(--z,1); } #aa { flex:none; margin-left:12px; background:#2a2630; color:#fff; border:0; border-radius:10px; font-size:1rem; padding:10px 13px; } h1 small { margin-left:auto; } .shelf em { font-style:normal; color:#e0a542; }
   .roomy button.b, .roomy a.b { padding:16px 18px; } .roomy .row, .roomy .shelf { gap:16px; } .roomy .item { padding:16px 6px; } .roomy nav button { padding:14px 16px; } .roomy button.b { margin-bottom:12px; }
@@ -136,6 +137,7 @@
 <section id='fate'>
   <img id='fImg' alt='Madame Verdigris, a green copper fortune teller in a wooden cabinet, with three tarot cards' style='width:100%;border-radius:12px;display:block;margin-bottom:12px'>
   <div class='row' style='margin-top:0'><button class='b' data-fate='fortune'>My fortune</button><button class='b' data-fate='one'>One card</button><button class='b' data-fate='three'>Three cards</button><button class='b' data-fate='stars'>My stars</button></div>
+  <p id='fState' role='status'>Tap one and watch the TV.</p>
   <div class='row'><label for='fSign' class='muted'>Your sign</label><select id='fSign' style='width:auto;margin:0'><option value=''>Choose</option><option value='0'>Aries</option><option value='1'>Taurus</option><option value='2'>Gemini</option><option value='3'>Cancer</option><option value='4'>Leo</option><option value='5'>Virgo</option><option value='6'>Libra</option><option value='7'>Scorpio</option><option value='8'>Sagittarius</option><option value='9'>Capricorn</option><option value='10'>Aquarius</option><option value='11'>Pisces</option></select><button class='b alt' id='fVoice'>Her voice: on</button></div>
   <h2>Talk to her</h2>
   <div id='fChat' role='log' aria-live='polite'><p class='muted'>Ask her anything. To talk instead of type, use the microphone on your phone's keyboard.</p></div>
@@ -404,7 +406,7 @@ function saveIp() { ip = $('ip').value.trim(); try { localStorage.setItem('rokuI
 const calls = {}; let callN = 0;
 window.rokuAnswer = (id, ok, body) => { const c = calls[id]; delete calls[id]; if (c) ok ? c[0]({ ok: true, text: async () => body, json: async () => JSON.parse(body) }) : c[1](new Error(body)); };
 const lan = (url, opts) => APP
-  ? new Promise((y, n) => { calls[++callN] = [y, n]; APP.request((opts && opts.method) || 'GET', url, callN); })
+  ? new Promise((y, n) => { const id = ++callN; calls[id] = [y, n]; setTimeout(() => { if (calls[id]) { delete calls[id]; n(new Error('no answer')); } }, 9000); APP.request((opts && opts.method) || 'GET', url, id); })
   : fetch(url, Object.assign({ mode: 'no-cors', targetAddressSpace: 'private' }, opts || {}));
 const nap = ms => new Promise(r => setTimeout(r, ms));
 const quick = ms => AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {};
@@ -824,7 +826,9 @@ function addOwn() {
 // ---- now playing ----
 const hm = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), c = ('0' + s % 60).slice(-2); return h ? h + ':' + ('0' + m).slice(-2) + ':' + c : m + ':' + c; };
 // books, the sleep timer and the new screens need channel build 14 or later
-async function tooOld(need) { const s = await status(); if (s && !(+s.build >= (need || 14))) { log('Your Roku has an older Roku Link. Reinstall the channel (see Setup) for this.'); return true; } return false; }
+// a channel that has only just opened hasn't said which build it is yet: that isn't the same as being old
+const isOld = (s, need) => !!s && s.build != null && !(+s.build >= need);
+async function tooOld(need) { const s = await status(); if (isOld(s, need || 14)) { log('Your Roku has an older Roku Link. Reinstall the channel (see Setup) for this.'); return true; } return false; }
 async function tell(what, v) {
   if (!ip) { showTab('setup'); return false; }
   try { if (await tooOld()) return false; await lan(chan() + '/' + what + '?v=' + encodeURIComponent(v)); peek(); return true; } catch (e) { log('Could not reach the Roku. Is Roku Link open on the TV?'); return false; }
@@ -938,36 +942,51 @@ $('fSign').value = fSign;
 function fSays(who, t, tag) { const c = $('fChat'); c.querySelectorAll('p').forEach(p => p.remove()); const d = document.createElement('div'); d.className = who; d.innerHTML = (tag ? '<small>' + esc(tag) + '</small>' : '') + esc(t); c.append(d); while (c.children.length > 30) c.firstChild.remove(); d.scrollIntoView({ block: 'nearest', behavior: ease.still ? 'auto' : 'smooth' }); return d; }
 async function fInfo() { const s = await status(); try { const g = JSON.parse(s.game); return g.id === 'oracle' ? g : null; } catch (e) { return null; } }
 // send her a request, then wait for what she says (or, with "phase", for the cards to be down)
+let fRun = 0;
+const fTell = t => { $('fState').textContent = t; };
+// the button lights up while she's working on it; tapping another one changes her mind
+function fBegin(v) { document.querySelectorAll('[data-fate]').forEach(b => { const on = b.dataset.fate === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return ++fRun; }
 async function fSend(v, phase) {
-  const was = await fInfo(), from = was ? was.n : 1;
-  if (!await newer('/oracle?v=' + encodeURIComponent(v), '', 21)) return null;
-  for (let i = 0; i < 14; i++) { await nap(900); const g = await fInfo(); if (g && g.n > from && g.phase !== 'think' && (!phase || g.phase === phase)) return g; }
+  const run = fRun; let s = null;
+  fTell('Calling the TV…');
+  if (!await here()) { fTell('Opening Roku Link on the TV. This takes about ten seconds…'); try { await launch(); } catch (e) { if (run === fRun) fTell($('log').textContent); return null; } }
+  s = await status(); if (run !== fRun) return null;
+  if (!s) { fTell('The TV didn’t answer. Is Roku Link open on it?'); return null; }
+  if (isOld(s, 21)) { fTell('She isn’t on your TV yet. It’s running build ' + (s.build || 'unknown') + ', and she needs 21 or later. Install the newest channel file, then open Roku Link on the TV again.'); return null; }
+  let was = null; try { was = JSON.parse(s.game); } catch (e) {}
+  const from = was && was.id === 'oracle' ? was.n : 1;
+  try { await lan(chan() + '/oracle?v=' + encodeURIComponent(v)); } catch (e) { fTell('The TV stopped answering. Try once more.'); return null; }
+  fTell('She’s thinking. Watch the TV.');
+  let quiet = 0;
+  for (let i = 0; i < 14; i++) {
+    await nap(900); if (run !== fRun) return null;
+    const g = await fInfo(); if (!g) quiet++;
+    if (g && g.n > from && g.phase !== 'think' && (!phase || g.phase === phase)) return g;
+  }
+  if (run === fRun) fTell(quiet > 9 ? 'I asked, but she didn’t turn up on the TV (build ' + (s.build || 'not said') + '). Tell Claude this, word for word.' : 'She’s on the TV but hasn’t answered (build ' + (s.build || 'not said') + '). Tap it again.');
   return null;
 }
 const fTag = g => (g.cards || []).map(c => c.name + (c.rev ? ', upside down' : '')).join('  ·  ');
-function fHear(g) { if (!g) { if ($('log').textContent === 'She’s thinking…') log('She didn’t answer. Is Roku Link open on the TV?'); return; } fSays('her', g.line, fTag(g)); fTalk.push({ role: 'assistant', content: g.line }); log('Madame Verdigris is on the TV.'); }
+function fHear(g) { fBegin(''); if (!g) return; fSays('her', g.line, fTag(g)); fTalk.push({ role: 'assistant', content: g.line }); fTell('She’s answered. Tap another whenever you like.'); log('Madame Verdigris is on the TV.'); }
 async function fDo(v, q) {
-  if (fBusy) return;
   if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
-  if (v === 'stars' && fSign === '') { $('fSign').focus(); log('Choose your sign first.'); return; }
-  fBusy = true; log('She’s thinking…');
-  try {
-    if (v === 'stars') await newer('/oracle?v=sign:' + fSign, '', 21);
-    if (v === 'three' && fKey()) {
-      const g = await fSend('deal3', 'wait');
-      if (g && g.cards.length === 3) {
-        const c = g.cards.map((x, i) => ['Behind you', 'Now', 'Ahead'][i] + ': ' + x.name + (x.rev ? ' (upside down)' : '')).join('. ');
-        const a = await claude((q ? q + '\n' : 'Read my cards, please.\n') + '[You have just dealt three cards on the table. ' + c + '. Read all three, and how they run together.]', g.sky);
-        if (a) { await newer('/oracle?v=' + encodeURIComponent('say:' + a), '', 21); fSays('her', a, fTag(g)); return; }
-        for (let i = 0; i < 32; i++) { await nap(1000); const n = await fInfo(); if (n && n.n > g.n) { fHear(n); return; } }   // she reads them herself
-      }
-      fHear(null); return;
+  if (v === 'stars' && fSign === '') { $('fSign').focus(); fTell('Choose your sign first, just below.'); return; }
+  const run = fBegin(v), mine = () => run === fRun; fBusy = false;
+  if (v === 'stars') { try { if (await here()) await lan(chan() + '/oracle?v=sign:' + fSign); } catch (e) {} }
+  if (v === 'three' && fKey()) {
+    const g = await fSend('deal3', 'wait'); if (!mine()) return;
+    if (g && g.cards.length === 3) {
+      const c = g.cards.map((x, i) => ['Behind you', 'Now', 'Ahead'][i] + ': ' + x.name + (x.rev ? ' (upside down)' : '')).join('. ');
+      const a = await claude((q ? q + '\n' : 'Read my cards, please.\n') + '[You have just dealt three cards on the table. ' + c + '. Read all three, and how they run together.]', g.sky); if (!mine()) return;
+      if (a) { await newer('/oracle?v=' + encodeURIComponent('say:' + a), '', 21); fBegin(''); fTell('She’s answered.'); fSays('her', a, fTag(g)); return; }
+      for (let i = 0; i < 32; i++) { await nap(1000); if (!mine()) return; const n = await fInfo(); if (n && n.n > g.n) { fHear(n); return; } }   // she reads them herself
     }
-    fHear(await fSend(v));
-  } finally { fBusy = false; }
+    fBegin(''); return;
+  }
+  const g = await fSend(v); if (mine() || g) fHear(g);
 }
 async function fAskHer(q) {
-  q = q.trim(); if (!q || fBusy) return;
+  q = q.trim(); if (!q) return; if (fBusy) { fTell('One moment, she’s still answering.'); return; }
   fSays('me', q); $('fAsk').value = '';
   if (PAIN.test(q)) {   // not for the television, and not for a puppet
     log('');
@@ -976,7 +995,7 @@ async function fAskHer(q) {
   }
   if (/\b(tarot|three cards|read my cards|card reading|(a|my) reading)\b/i.test(q)) return fDo('three', q);
   if (/\b(horoscope|my stars|astrolog\w*)\b/i.test(q)) return fDo('stars', q);
-  if (!fKey()) { fBusy = true; log('She’s thinking…'); try { const g = await fSend('ask:' + q); fTalk.push({ role: 'user', content: q }); fHear(g); } finally { fBusy = false; } return; }
+  if (!fKey()) { fBegin(''); fBusy = true; try { const g = await fSend('ask:' + q); fTalk.push({ role: 'user', content: q }); fHear(g); } finally { fBusy = false; } return; }
   fBusy = true; log('She’s thinking…');
   try {
     const tv = ip && await newer('/oracle?v=wait', '', 21), g = tv ? await fInfo() : null, a = await claude(q, g && g.sky);
@@ -1065,7 +1084,7 @@ async function look() {
   document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', !!s && s.look === b.dataset.look));
   onTv(s);
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
-  if (s && !(+s.build >= 22)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the fortune teller and the new games.';
+  if (isOld(s, 22)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the fortune teller and the new games.';
   if (s) peeking = setTimeout(look, 6000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });

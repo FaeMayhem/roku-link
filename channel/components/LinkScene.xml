@@ -82,6 +82,7 @@
         m.server = CreateObject("roSGNode", "WebServer")
         m.server.observeField("command", "onCommand")
         m.server.control = "RUN"
+        setStatus("idle", "")
     end sub
 
     sub onCommand()
