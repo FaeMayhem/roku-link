@@ -35,7 +35,7 @@ Both are the same page. Start with the hosted one; if your browser refuses to le
 
 Download [`roku-link.apk`](https://github.com/FaeMayhem/roku-link/releases/latest/download/roku-link.apk) on your phone and open it. Android will ask you to allow installs from your browser. The app shows the same page, plus a mini browser: start a video on a site and tap **Play on TV**. Locked (DRM) services won't work. GitHub builds it from the `android/` folder.
 
-To move your favorites from Chrome into the app, use **Setup → Share my lists → Make a link** in Chrome, then paste the link into Setup in the app.
+To move your favorites from Chrome into the app, install the app first, then in Chrome tap **Setup → Send my lists** and choose **Roku Link** from the menu. You can share any web page to the app the same way.
 
 ---
 

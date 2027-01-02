@@ -271,11 +271,11 @@
   <button class='b alt' onclick='launch()'>Open Roku Link on the TV</button>
   <p class='muted'>Chrome will ask once whether this page may reach devices on your network — allow it. The first time, install the Roku Link channel on your Roku: see the <a href='https://github.com/FaeMayhem/roku-link#readme' style='color:#c9b7e8'>setup guide</a>.</p>
   <button class='b alt' id='findBtn' style='display:none' onclick='findRoku()'>Find my Roku</button>
-  <h2>Share my lists</h2>
-  <p class='muted'>Copies your favorites, stations, saved streams and crate to another phone, a computer, or from Chrome into the app. Open the link there, or paste it below. Anyone with the link can see those lists.</p>
-  <button class='b' onclick='shareLists()'>Make a link</button>
-  <input id='inl' placeholder='Paste a lists link here'>
-  <button class='b alt' onclick='takeLists($("inl").value)'>Add these lists</button>
+  <h2>Move my lists</h2>
+  <p class='muted' id='mvHow'>Sends your favorites, stations, saved streams and crate somewhere else. To move them into the Roku Link app, tap the button and choose <b>Roku Link</b> from the menu. Anyone you send the link to can see those lists.</p>
+  <button class='b' onclick='shareLists()'>Send my lists</button>
+  <button class='b alt' onclick='pasteLists()'>Paste lists I copied</button>
+  <div id='inBox' style='display:none'><input id='inl' placeholder='Press and hold here, then Paste'><button class='b alt' onclick='takeLists($("inl").value)'>Add these lists</button></div>
 </section>
 
 <div id='bar'><div id='log'>Ready.</div><button class='b' onclick='stop()'>■ Stop</button></div>
@@ -853,7 +853,13 @@ async function shareLists() {
   const link = 'https://faemayhem.github.io/roku-link/#lists=' + btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   if (APP) { APP.share(link); return; }
   if (navigator.share) { try { await navigator.share({ title: 'My Roku Link lists', url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(link); log('Link copied. Open it on the other device.'); } catch (e) { $('inl').value = link; log('Copy the link from the box.'); }
+  try { await navigator.clipboard.writeText(link); log('Link copied. Open it on the other device.'); } catch (e) { $('inBox').style.display = ''; $('inl').value = link; log('Copy the link from the box.'); }
+}
+// reads the clipboard for you; the box only appears if that isn't allowed
+async function pasteLists() {
+  let t = ''; try { t = APP ? (APP.clip ? APP.clip() : '') : await navigator.clipboard.readText(); } catch (e) {}
+  if (/lists=[\w-]+/.test(t)) return takeLists(t);
+  $('inBox').style.display = ''; log(t ? "What you copied isn't a lists link. Tap Send my lists on the other device, then Copy." : 'Nothing to paste yet. On the other device, tap Send my lists, then Copy.');
 }
 async function takeLists(t) {
   const m = String(t || '').match(/lists=([\w-]+)/); if (!m) { log("That isn't a lists link."); return; }

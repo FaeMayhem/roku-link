@@ -38,7 +38,8 @@ public class MainActivity extends Activity {
     LinearLayout browser;
     EditText address;
     Button play;
-    String channel = "", ua = "";
+    String channel = "", ua = "", shared = "";
+    boolean hubReady = false;
     volatile String pageUrl = "", pageTitle = "";
     final List<Found> found = new ArrayList<>();
     final ExecutorService net = Executors.newFixedThreadPool(4);
@@ -70,6 +71,8 @@ public class MainActivity extends Activity {
                 if (isWeb(r.getUrl())) browse(r.getUrl().toString());
                 return true;
             }
+            @Override public void onPageFinished(WebView v, String u) { hubReady = ours(Uri.parse(u)); deliver(); }
+            @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap i) { hubReady = false; }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) v.loadData("<body style='background:#141216;color:#eee;font:18px sans-serif;padding:40px'>Roku Link needs the internet to start.<br><br><a style='color:#c9b7e8' href='" + HOME + "'>Try again</a>", "text/html", "utf-8");
             }
@@ -86,7 +89,19 @@ public class MainActivity extends Activity {
         ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { notice(r.getUrl().toString(), r.getRequestHeaders()); return null; }
         });
+        if (b == null) take(getIntent());
         hub.loadUrl(HOME);
+    }
+
+    // ---- things shared to us from other apps: a lists link, or any web page ----
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); take(i); deliver(); }
+    void take(Intent i) { if (i != null && Intent.ACTION_SEND.equals(i.getAction()) && i.getStringExtra(Intent.EXTRA_TEXT) != null) shared = i.getStringExtra(Intent.EXTRA_TEXT); }
+    void deliver() {
+        if (!hubReady || shared.isEmpty()) return;
+        String t = shared; shared = "";
+        if (t.contains("#lists=")) { if (browser.getVisibility() == View.VISIBLE) closeBrowser(); js("takeLists(" + JSONObject.quote(t) + ")"); return; }   // the page asks before adding
+        Matcher m = Pattern.compile("https?://\\S+").matcher(t);
+        if (m.find()) js("openSite(" + JSONObject.quote(m.group()) + ")"); else toast("There's no link in that.");
     }
 
     FrameLayout.LayoutParams full() { return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT); }
@@ -242,6 +257,10 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void browse(String url, String chan) { if (isWeb(Uri.parse(url))) runOnUiThread(() -> { channel = chan; MainActivity.this.browse(url); }); }
         @JavascriptInterface public void share(String text) { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share my lists")); }
+        /** what was last copied, read only when Paste is tapped */
+        @JavascriptInterface public String clip() {
+            try { android.content.ClipData c = ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip(); return c == null || c.getItemCount() == 0 ? "" : String.valueOf(c.getItemAt(0).coerceToText(MainActivity.this)); } catch (Exception e) { return ""; }
+        }
         /** asks the Wi-Fi "any Rokus here?" and returns the first that answers */
         @JavascriptInterface public void find() {
             net.execute(() -> {

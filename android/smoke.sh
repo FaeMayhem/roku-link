@@ -26,4 +26,9 @@ adb exec-out screencap -p > shot2.png
 say "film page" "$(dump | grep -oE 'text="[^"]*(Play on TV|play it on the TV)[^"]*"' | tr '\n' ' ')"
 alive
 adb shell input keyevent BACK; sleep 3; alive
+# sharing a lists link to the app, as Chrome does
+adb shell "am start -W -n $P/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://faemayhem.github.io/roku-link/#lists=H4sIAElcOGsC_6tWSkssK1ayUoiuVioBUkrFmSWpSjoKSqUgTkZJSUGxlb5-akVibkFOql5yfq4-SDIPJOmbX5aaogDUnl8E0lMbC5TILADJGFoa6RmaWegZ6hkZWSrVAgADhaaKZAAAAA'"; sleep 8
+dump | grep -q 'Add these lists to this device' || { echo "::error::The shared lists never arrived"; exit 1; }
+tap OK; sleep 10; tap Home; S=$(dump); echo "$S" | grep -q 'Moved favorite' || { echo "::error::The lists were not added"; exit 1; }
+say "lists" "arrived, and the favorite is on Home"
 say result "still running after all steps"
