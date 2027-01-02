@@ -378,6 +378,24 @@
         else if s.k = "hold" then
             act(c, s)
             return false
+        else if s.k = "cling" then
+            ' hanging off the hem, going wherever it goes
+            show(c, "cat_grab" + Str(Int(c.t / 3) mod 2).Trim(), 240, 374)
+            c.node.translation = [m.g.x - 5, m.g.y + Sin(m.g.bob) * 18 + 178]
+            c.t = c.t + 1
+            if c.t >= s.n or not m.g.on then c.now = invalid
+            return false
+        else if s.k = "fall" then
+            c.hop = c.hop - 30 - c.t * 9
+            c.t = c.t + 1
+            if c.hop <= 0 then
+                c.hop = 0
+                c.now = invalid
+            end if
+            c.g = 993
+            if not m.fire then c.g = 960
+            pose(c, "run_" + way(c) + "0", true)
+            return false
         else if s.k = "wait" then
             show(c, "", 0, 0)
             c.t = c.t + 1
@@ -485,6 +503,11 @@
     sub onDoor()
         if m.fire and not m.cats[0].home then
             start("tommy")
+            return
+        end if
+        ' and Kitten comes back once it's quiet
+        if m.fire and not m.cats[2].home and Rnd(3) = 1 then
+            start("yincome")
             return
         end if
         n = Rnd(100)
@@ -676,7 +699,7 @@
         b.Append([waits(13), going(-390, "run"), meetT])
         ' nose to nose in the middle, bapping
         b.Append([going(1000, "run"), { k: "put", x: 1000, dir: -1 }, hold("sit", [0], 9, 14), bap(5, 0, ""), bap(5, 0, ""), hold("sit", [0], 9, 26)])
-        a.Append([going(760, "run"), hold("sit", [0], 9, 10), bap(3, 0, ""), bap(3, 0, ""), bap(3, 0, ""), bap(3, 60, ""), going(-390, "run")])
+        a.Append([going(760, "run"), hold("sit", [0], 9, 10), bap(3, 0, ""), bap(3, 0, ""), bap(3, 60, ""), hold("belly", [0, 1], 2, 30), going(-390, "run")])
         a.Append(homeward(t, "walk"))
         b.Append(homeward(v, "walk"))
         tell(t, a)
@@ -688,14 +711,19 @@
         y = m.cats[2]
         if not y.home then return
         y.dir = y.faces
-        tell(y, [hold("cower", [0], 9, 70), { k: "bed" }])
+        ' mostly she just leaves
+        if Rnd(3) > 1 then
+            tell(y, [hold("cower", [0], 9, 26), going(-390, "slink"), { k: "off" }])
+        else
+            tell(y, [hold("cower", [0], 9, 70), { k: "bed" }])
+        end if
     end sub
 
     ' she hisses, she baps back with her eyes shut, she misses
     sub offended(y as Object)
         y.dir = y.faces
         list = [hold("cower", [0], 9, 16), hold("cower", [1], 9, 16), hold("cower", [2, 0], 5, 20), hold("cower", [0], 9, 26)]
-        if Rnd(3) = 1 then
+        if Rnd(5) > 1 then
             list.Append([going(-390, "slink"), { k: "off" }])
         else
             list.Append([{ k: "bed" }])
@@ -959,12 +987,30 @@
             if t.home then list.Append([hold("big", [2, 3], 3, 34)])
             ready(t, 1)
             ' under it, and up: once, twice, and a good one
-            list.Append([going(625, "run"), { k: "put", x: 625, dir: 1 }, hold("sit", [0], 9, 8), bap(5, 90, "swat"), hold("sit", [0], 9, 9), bap(5, 130, "swat"), hold("sit", [0], 9, 7), bap(5, 160, "swat"), cue("turnabout"), hold("sit", [0], 9, 9999)])
+            list.Append([going(625, "run"), { k: "put", x: 625, dir: 1 }, hold("sit", [0], 9, 8), bap(5, 90, "swat"), hold("sit", [0], 9, 9), bap(5, 130, "swat"), hold("sit", [0], 9, 7), bap(5, 160, "swat"), cue("decide"), hold("sit", [0], 9, 9999)])
             tell(t, list)
         else if what = "swat" then
             g.dodge = 14
             if g.big then
                 if g.mood = "surprised" then face("happy") else face("surprised")
+            end if
+        else if what = "decide" then
+            ' sometimes he gets too excited and it's claws and teeth
+            if Rnd(5) <= 3 then onCue("latch", t) else onCue("turnabout", t)
+        else if what = "latch" then
+            g.q = [{ k: "mood", mood: "surprised" }, fly(1300, 250, 15), fly(420, 190, 18), fly(1180, 300, 18), { k: "mood", mood: "happy" }, fly(880, 260, 12), cue("letgo"), { k: "mood", mood: "surprised" }, { k: "hover", n: 24 }, { k: "mood", mood: "wink" }, { k: "hover", n: 12 }, fly(1950, 240, 9)]
+            g.now = invalid
+            tell(t, [{ k: "cling", n: 999 }])
+        else if what = "letgo" then
+            if t.now <> invalid and t.now.k = "cling" then
+                t.x = g.x - 72
+                t.dir = -1
+                t.hop = 420
+                list = [{ k: "fall" }, hold("sit", [0], 9, 12), going(-390, "run"), going(1940, "run")]
+                list.Append(homeward(t, "run"))
+                hop = t.hop
+                tell(t, list)
+                t.hop = hop
             end if
         else if what = "turnabout" then
             ' now it's the ghost's turn

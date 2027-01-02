@@ -11,7 +11,7 @@ Roku doesn't speak Google Cast, and Pixels don't speak Miracast, so the usual "c
 - **URL** — any direct stream link: `.m3u8`, `.mp4`, `.mp3`, Internet Archive downloads
 - **Books** — free LibriVox audiobooks and old radio dramas, chapter by chapter; the Roku keeps your place
 - **Cartoons** — Petunia and Atticus from [Petunia's Peculiarium](https://petuniaspeculiarium.com/tv.html), on a little stage
-- **Play** — *Mind the Gerald*, a small ghost game on the TV with your phone as the controller
+- **Games** — the Game Room: eighteen small ghost and cat games on the TV, with your phone or the Roku remote as the controller (press OK on the idle channel to open it)
 - **Scanner** — random finds: numbers stations, world radio, TV from elsewhere, strange films and recordings
 - **Web** — open sites like webshare.tv in the Android app and send their video to the TV
 - **Home** — favorites, now playing, a sleep timer, and the screen shown while audio plays (fireside, dial glow, radio)

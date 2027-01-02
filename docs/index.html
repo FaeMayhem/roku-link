@@ -44,6 +44,7 @@
   .pick button.on { background:#e0a542; color:#1b1208; }
   .item .b { flex:none; margin:0; padding:10px 12px; }
   .star.on { color:#f2c35a; }
+  .shelf { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; } .shelf button { all:unset; cursor:pointer; display:block; border-radius:12px; overflow:hidden; background:#221c2b; } .shelf button:focus-visible { outline:3px solid #e0a542; } .shelf button.on { outline:3px solid #e0a542; } .shelf img { width:100%; aspect-ratio:16/9; display:block; } .shelf b { display:block; padding:8px 10px 0; font-size:.98rem; } .shelf span { display:block; padding:2px 10px 10px; font-size:.82rem; color:#a79fb3; line-height:1.3; }
   .scanwin { text-align:center; padding:22px 14px; } .scanwin .from { color:#e0a542; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; }
   button:focus-visible, .t:focus-visible, input:focus-visible { outline:2px solid #e0a542; outline-offset:2px; }
   a.b { display:inline-block; padding:11px 14px; border-radius:8px; background:#6a3fb0; color:#fff; text-decoration:none; }
@@ -56,7 +57,7 @@
   <nav>
     <button data-tab='hub' class='on'>Home</button>
     <button data-tab='toons'>Cartoons</button>
-    <button data-tab='play'>Play</button>
+    <button data-tab='play'>Games</button>
     <button data-tab='scan'>Scanner</button>
     <button data-tab='vault'>Vault</button>
     <button data-tab='live'>Live TV</button>
@@ -103,13 +104,15 @@
 </section>
 
 <section id='play'>
-  <img src='game.jpg' alt='A parlor at night: Petunia’s ghost chases floating specimens while Tommy the tabby rides Gerald the robot vacuum' style='width:100%;border-radius:12px;display:block' loading='lazy'>
-  <h2>Mind the Gerald</h2>
-  <p class='muted'>The specimens are loose. Catch them before Gerald the robot vacuum eats them, and keep off his floor. Ten a night, and the nights get quicker.</p>
-  <div class='row'><button class='b' onclick='game("on")'>▶ Open on the TV</button><button class='b alt' onclick='game("off")'>Put it away</button></div>
-  <p id='gInfo' class='muted' style='min-height:1.3em'></p>
-  <div class='pad game' id='gpad'><span></span><button class='b' data-k='up' aria-label='Up'>▲</button><span></span><button class='b' data-k='left' aria-label='Left'>◀</button><button class='b' data-k='OK'>OK</button><button class='b' data-k='right' aria-label='Right'>▶</button><span></span><button class='b' data-k='down' aria-label='Down'>▼</button><span></span></div>
-  <p class='muted'>Tap a direction once and your ghost keeps floating that way. OK hovers. The radio can keep playing while you play.</p>
+  <div id='gOn' style='display:none'>
+    <div class='card'><b id='gName'></b><div id='gInfo' class='muted' style='min-height:2.6em;margin-top:4px'></div></div>
+    <div class='pad game' id='gpad'><span></span><button class='b' data-k='up' aria-label='Up'>▲</button><span></span><button class='b' data-k='left' aria-label='Left'>◀</button><button class='b' data-k='OK'>OK</button><button class='b' data-k='right' aria-label='Right'>▶</button><button class='b alt' data-k='back' aria-label='Back to the Game Room'>↩</button><button class='b' data-k='down' aria-label='Down'>▼</button><button class='b alt' onclick='game("off")' aria-label='Put the games away'>✕</button></div>
+    <p class='muted'>↩ goes back, ✕ puts the games away. The radio can keep playing. The Roku remote works too.</p>
+  </div>
+  <h2>The Game Room</h2>
+  <div class='row'><button class='b' onclick='game("on")'>Open it on the TV</button></div>
+  <p class='muted'>Or pick one here and it starts on the TV. Your phone is the controller.</p>
+  <div class='shelf' id='shelf'></div>
 </section>
 
 <section id='scan'>
@@ -767,7 +770,15 @@ async function callOn(w) {
   newer('/call?v=' + w, said[w], 18);
 }
 function guests() { newer('/guests?v=' + (guestsOn ? 'off' : 'on'), guestsOn ? 'No more visitors.' : 'Visitors welcome.'); }
-function game(v) { newer('/game?v=' + v, v === 'on' ? 'Look at the TV. Left and right choose your ghost.' : 'Put away.'); }
+const GAMES = [["bap", "Bap!", "Ghosts in the trunks. You're the paw."], ["seance", "Séance", "Repeat what the candles do."], ["graves", "Grave Robbers", "Dig quietly. Mind the watchman."], ["stars", "Celandine's Stars", "Draw the constellations. No hurry."], ["gerald", "Mind the Gerald", "Catch the organs before the vacuum does."], ["zoom", "Tommy's Zoomies", "Three in the morning. Run."], ["race", "Zoomies Race", "Tommy against Vesalius. One or two players."], ["bites", "Two Bites", "Take the dish away at the right moment."], ["mantel", "Cat on the Mantel", "He's knocking it all off. Catch it."], ["hat", "Hat Trick", "Chase Atticus's hat through the graveyard."], ["dust", "Dust the Parlor", "Clean up without waking the cats."], ["night", "The Night Shift", "Something on the shelves has moved."], ["shelves", "Specimen Shelves", "Three jars of a kind. Slow and easy."], ["potion", "Potion Shelf", "Work out the recipe. Petunia drinks the mistakes."], ["dial", "Tune the Radio", "Find the voices in the static."], ["party", "Who's the Ghost?", "Somebody has no reflection."], ["lantern", "The Lantern", "Find your way out before the oil goes."], ["bones", "Put Him Back Together", "The doctor wants his skeleton."]];
+$('shelf').innerHTML = GAMES.map(g => '<button data-game="' + g[0] + '"><img loading="lazy" src="' + (ONROKU ? 'https://faemayhem.github.io/roku-link/' : '') + 'games/' + g[0] + '.jpg" alt=""><b>' + esc(g[1]) + '</b><span>' + esc(g[2]) + '</span></button>').join('');
+document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => game(b.dataset.game));
+async function game(v) {
+  const g = GAMES.find(x => x[0] === v);
+  if (!await newer('/game?v=' + v, v === 'off' ? 'Put away.' : v === 'on' ? 'The Game Room is open on the TV.' : g[1] + ' is on the TV. Press OK to start.', 20)) return;
+  if (v === 'off') { $('gOn').style.display = 'none'; return; }
+  $('gOn').style.display = ''; $('gName').textContent = g ? g[1] : 'The Game Room'; $('gInfo').textContent = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(peeking); peeking = setTimeout(look, 900);
+}
 document.querySelectorAll('#gpad [data-k]').forEach(b => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); gkey(b.dataset.k); });
   b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); gkey(b.dataset.k); } });
@@ -800,7 +811,12 @@ async function look() {
   if (!ip || document.hidden || !(playing || $('hub').classList.contains('on'))) return;   // nobody looking, nothing running
   if (playing) {
     const s = await status(); let g = null; try { g = s && s.game && JSON.parse(s.game); } catch (e) {}
-    $('gInfo').textContent = !g ? '' : g.phase === 'play' ? 'Night ' + g.night + ' · saved ' + g.score + ' · ' + g.lives + ' lives left' : g.phase === 'over' ? 'Gerald wins. You saved ' + g.score + '. Press OK to play again.' : 'Playing as ' + g.ghost + '. Press OK to start.' + (g.best ? ' Best so far: ' + g.best + '.' : '');
+    $('gOn').style.display = g ? '' : 'none';
+    document.querySelectorAll('[data-game]').forEach(b => b.classList.toggle('on', !!g && g.id === b.dataset.game));
+    if (g) {
+      $('gName').textContent = (g.name || 'Mind the Gerald') + (g.phase === 'play' ? '  ·  ' + (g.unit || 'Saved') + ' ' + g.score + (g.lives ? '  ·  ' + g.lives + ' left' : '') : '');
+      $('gInfo').textContent = g.phase === 'play' ? (g.line || '') : (g.line || (g.phase === 'over' ? 'Press OK to play again.' : 'Press OK to start.')) + (g.best && g.phase === 'title' ? ' Best so far: ' + g.best + '.' : '');
+    }
     if (g) peeking = setTimeout(look, 3000);
     return;
   }
@@ -814,7 +830,7 @@ async function look() {
   document.querySelectorAll('[data-tube]').forEach(b => b.classList.toggle('on', !!s && !!s.fx && (s.tv ? 'on' : 'off') === b.dataset.tube));
   document.querySelectorAll('[data-fx]').forEach(b => b.classList.toggle('on', !!s && s.fx === b.dataset.fx));
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
-  if (s && !(+s.build >= 19)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the cartoons and the game.';
+  if (s && !(+s.build >= 20)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV and the Game Room.';
   if (s) peeking = setTimeout(look, 6000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });

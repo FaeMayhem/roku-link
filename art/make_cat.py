@@ -156,7 +156,7 @@ def walk(k, n=8, head_at=None):
     t = tail([(70, 90+b), (34, 84+b), (38-sway*7, 42), (16-sway*13, 24+abs(sway)*3)])
     if P['name'] == 'yin':
         t = tail([(74, 92+b), (38, 92+b), (44-sway*5, 56), (30-sway*8, 30+abs(sway)*3)])
-        return foot(.5, 92, 118, True, True) + foot(.25, 200, 116, False, True) + t + body + foot(0, 86, 116, True, False) + foot(.75, 192, 116, False, False) + ruff(b) + head(240, 62+b*.7, sway*2)
+        return foot(.5, 92, 118, True, True) + foot(.25, 200, 116, False, True) + t + body + foot(0, 86, 116, True, False) + foot(.75, 192, 116, False, False) + (ruff(b) + head(240, 62+b*.7, sway*2) if not head_at else f'<path d="M210 92 Q234 104 {head_at[0]-6} {head_at[1]}" stroke="{P["line"]}" stroke-width="52" fill="none" stroke-linecap="round"/><path d="M200 92 Q232 104 {head_at[0]-6} {head_at[1]}" stroke="{P["white"]}" stroke-width="46" fill="none" stroke-linecap="round"/>' + head(*head_at))
     return foot(.5, 92, 118, True, True) + foot(.25, 200, 116, False, True) + t + body + foot(0, 86, 116, True, False) + foot(.75, 192, 116, False, False) + (head(240, 62+b*.7, sway*2) if not head_at else f'<path d="M214 92 Q236 104 {head_at[0]-6} {head_at[1]}" stroke="{P["line"]}" stroke-width="50" fill="none" stroke-linecap="round"/><path d="M206 92 Q234 104 {head_at[0]-6} {head_at[1]}" stroke="{P["base"]}" stroke-width="44" fill="none" stroke-linecap="round"/>' + head(*head_at))
 
 def lying(k, awake=False):
@@ -277,6 +277,17 @@ def glass(k):
     if P['tabby']: body += ''.join(f'<path d="M{x} {y} q{q} 4 {q*1.7:.0f} 1" fill="none" stroke="{P["dark"]}" stroke-width="7" stroke-linecap="round"/>' for y in (196, 220, 244, 268) for x, q in ((88, 10), (212, -10)))
     return t + arm(112, 292, 66, 290, 54+d, 336, -28) + arm(188, 292, 234, 290, 246+d, 336, 28) + body + arm(112, 170, 62, 158, 48, 66+d, -14) + arm(188, 170, 238, 158, 252, 66-d, 14) + f'<g transform="translate(150 {118+abs(d)}) scale(1.6) translate(-1 0)">{head(0, 0, (0, -9, 9)[k], ("big", "big", "shut")[k])}</g>'
 
+def grab(k):
+    """claws in, teeth in, not letting go: hangs from whatever he's caught (200 x 312)"""
+    global HISS
+    L, B = P['line'], P['base']; d = (0, 10)[k]; w = lambda s: f'<g stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none">{s}</g>'
+    t = tail([(100, 232), (100, 262), (132+d, 268), (140+d, 298)], 15)
+    body = f'<path d="M74 112 C58 150 58 206 76 236 C88 252 112 252 124 236 C142 206 142 150 126 112 Z" fill="{B}" stroke="{L}" stroke-width="3.4"/><path d="M84 120 C74 156 74 200 86 226 C94 238 106 238 114 226 C126 200 126 156 116 120Z" fill="#e9dfc9"/>' + ''.join(f'<path d="M{x} {y} q{q} 3 {q*1.7:.0f} 1" stroke="{P["dark"]}" stroke-width="5.4" fill="none" stroke-linecap="round"/>' for y in (150, 170, 190, 210) for x, q in ((65, 8), (135, -8)))
+    hind = leg(82, 226, 56, 228-d, 52+d, 262-d*2.4, -30, 2, 18, 13) + leg(118, 226, 144, 220+d, 148-d, 240+d*2.4, 34, 2, 18, 13)
+    arms = leg(80, 128, 50, 96, 64, 34, -8, 3, 18, 14) + leg(120, 128, 150, 96, 136, 34, 8, 3, 18, 14) + w('M50 22 q-5 -8 1 -14 M58 14 q-3 -9 3 -14 M70 14 q0 -9 5 -13 M78 22 q3 -8 8 -11 M122 22 q-3 -8 -8 -11 M130 14 q0 -9 -5 -13 M142 14 q3 -9 -3 -14 M150 22 q5 -8 -1 -14')
+    HISS = True; h = head(100, 84, (-7, 7)[k], 'big').replace('<path d="M1 14 v3 M1 17 q-5 5 -9 1 M1 17 q5 5 9 1" fill="none" stroke="#17100b" stroke-width="2" stroke-linecap="round"/>', MAW); HISS = False
+    return t + hind + body + arms + h
+
 def eating(k):
     """0: nose in the dish, 1: chewing it over"""
     body = walk(2, head_at=(246, 150 if k == 0 else 120, 12 if k == 0 else 4, 'shut' if k == 0 else 'open'))
@@ -313,8 +324,13 @@ if __name__ == '__main__':
                 for k in range(3):
                     pg.set_viewport_size({'width': 450, 'height': 600}); pg.set_content(f'<body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" width="450" height="600" viewBox="0 0 300 400">{glass(k)}</svg></body>')
                     im = Image.open(io.BytesIO(pg.screenshot(omit_background=True))).convert('RGBA'); im.quantize(128).save(f'{OUT}/{n}_glass{k}.png', optimize=True); im.save(f'/tmp/g_{n}{k}.png')
-        P = TOMMY
-        for k in (0, 1): L.append(shot(eating, k, f'cat_eat{k}', 200, True))
+        for c in (VES, YIN, TOMMY):
+            P = c
+            if c is TOMMY:
+                for k in (0, 1):
+                    pg.set_viewport_size({'width': 200, 'height': 312}); pg.set_content(f'<body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" width="200" height="312">{grab(k)}</svg></body>')
+                    im = Image.open(io.BytesIO(pg.screenshot(omit_background=True))).convert('RGBA'); im.quantize(128).save(f'{OUT}/cat_grab{k}.png', optimize=True); im.save(f'/tmp/grab{k}.png')
+            for k in (0, 1): L.append(shot(eating, k, f'{c["name"]}_eat{k}', 200, True))
         pg.set_viewport_size({'width': 150, 'height': 66}); pg.set_content(f'<body style="margin:0">{DISH}</body>')
         d = Image.open(io.BytesIO(pg.screenshot(omit_background=True))).convert('RGBA'); d.quantize(64).save(f'{OUT}/dish.png', optimize=True); L.append(d)
         b.close()

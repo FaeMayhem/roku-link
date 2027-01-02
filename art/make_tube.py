@@ -27,7 +27,7 @@ SVG = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><de
 <text x="840" y="992" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-weight="bold" font-size="30" letter-spacing="6" fill="#d8b766">Peculiarium</text></svg>'''
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1920, 'height': 1080}); pg.set_content(f'<body style="margin:0;background:transparent">{SVG}</body>')
-    im = Image.open(io.BytesIO(pg.screenshot(omit_background=True))).convert('RGBA'); im.save(f'{OUT}/tube_tv.png', optimize=True); b.close()
+    im = Image.open(io.BytesIO(pg.screenshot(omit_background=True))).convert('RGBA'); im.quantize(256, method=Image.FASTOCTREE, dither=Image.FLOYDSTEINBERG).save(f'{OUT}/tube_tv.png', optimize=True); b.close()
 r = np.random.default_rng(7)
 for i in range(3):
     n = r.integers(20, 200, (207, 275)).astype(float)*(.75+.25*np.sin(np.arange(207)/207*6.3+i*2.1))[:, None]
@@ -41,7 +41,7 @@ def save(a, n): Image.fromarray(a.clip(0, 255).astype('uint8'), 'RGBA').save(f'{
 H, W = 270, 480; y, x = np.mgrid[0:H, 0:W]
 d = np.hypot((x-W/2)/(W/2), (y-H/2)/(H/2)); v = np.zeros((H, W, 4)); v[..., 3] = np.clip((d-.72)/.68, 0, 1)**1.4*215; save(v, 'fx_vig')
 for i in range(3):                                                 # gray grain, mostly clear
-    a = np.zeros((H, W, 4)); g = r.integers(0, 256, (H, W)); a[..., :3] = np.where(g > 127, 235, 12)[..., None]; a[..., 3] = np.abs(g-127.5)*1.5; Image.fromarray(a.astype('uint8'), 'RGBA').save(f'{OUT}/fx_snow{i}.png', optimize=True)
+    h2, w2 = H*2//3, W*2//3; a = np.zeros((h2, w2, 4)); g = r.integers(0, 8, (h2, w2))*36; a[..., :3] = np.where(g > 127, 235, 12)[..., None]; a[..., 3] = np.abs(g-127.5)*1.5; Image.fromarray(a.astype('uint8'), 'RGBA').save(f'{OUT}/fx_snow{i}.png', optimize=True)
 ln = np.zeros((1080, 8, 4)); ln[2::4, :, 3] = 62; ln[3::4, :, 3] = 62; save(ln, 'fx_lines')
 bar = np.zeros((190, 8, 4)); bar[..., :3] = 255; bar[..., 3] = (np.sin(np.linspace(0, math.pi, 190))**2*26)[:, None]; save(bar, 'fx_bar')
 bd = np.zeros((35, 480, 4))                                        # torn tape: short bright dashes

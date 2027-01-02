@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Game Room: eighteen pictures on a wall, arrows and OK. -->
+<component name="GameRoom" extends="Group">
+  <interface>
+    <field id="key" type="string" value="" alwaysNotify="true" onChange="onKey"/>
+    <field id="from" type="string" value="remote"/>
+    <field id="done" type="boolean" value="false" alwaysNotify="true"/>
+    <field id="picked" type="string" value="" alwaysNotify="true"/>
+    <field id="at" type="integer" value="0" onChange="onAt"/>
+    <field id="info" type="string" value=""/>
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/arcade/catalog.brs"/>
+  <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.games = catalog()
+        m.prefs = CreateObject("roRegistrySection", "prefs")
+        m.cards = []
+        words("The Game Room", 0, 24, 1920, 76, "center", "0xF0E2C0FF")
+        m.ring = m.top.CreateChild("Rectangle")
+        m.ring.width = 292
+        m.ring.height = 172
+        m.ring.color = "0xF2C35AFF"
+        for i = 0 to m.games.Count() - 1
+            g = m.games[i]
+            x = 75 + (i mod 6) * 300
+            y = 140 + (i \ 6) * 262
+            p = m.top.CreateChild("Poster")
+            p.width = 270
+            p.height = 152
+            p.translation = [x, y]
+            p.uri = "pkg:/images/t_" + g.id + ".jpg"
+            n = words(g.name, x - 15, y + 166, 300, 27, "center", "0xC9BCA0FF")
+            key = "best_" + g.id
+            if g.id = "gerald" then key = "gerald"
+            b = ""
+            if m.prefs.Exists(key) then b = "Best " + m.prefs.Read(key)
+            words(b, x - 15, y + 202, 300, 22, "center", "0x8A7C66FF")
+            m.cards.Push({ p: p, n: n, x: x, y: y })
+        end for
+        m.line = words("", 160, 958, 1600, 44, "center", "0xF2C35AFF")
+        words("Arrows to choose, OK to play, Back to leave", 160, 1022, 1600, 26, "center", "0x8A7C66FF")
+        m.nap = m.top.CreateChild("Timer")
+        m.nap.duration = 300
+        m.nap.observeField("fire", "onNap")
+        onAt()
+    end sub
+
+    function words(t as String, x as Integer, y as Integer, w as Integer, size as Integer, align as String, c as String) as Object
+        l = m.top.CreateChild("Label")
+        f = CreateObject("roSGNode", "Font")
+        f.uri = "pkg:/fonts/fell.ttf"
+        f.size = size
+        l.font = f
+        l.text = t
+        l.width = w
+        l.translation = [x, y]
+        l.horizAlign = align
+        l.color = c
+        return l
+    end function
+
+    sub onAt()
+        for i = 0 to m.cards.Count() - 1
+            c = m.cards[i]
+            c.p.opacity = 0.8
+            c.n.color = "0xC9BCA0FF"
+            if i = m.top.at then
+                c.p.opacity = 1
+                c.n.color = "0xF2C35AFF"
+                m.ring.translation = [c.x - 11, c.y - 10]
+            end if
+        end for
+        g = m.games[m.top.at]
+        m.line.text = g.line
+        m.top.info = FormatJson({ id: "room", name: "The Game Room", phase: "title", score: 0, best: 0, lives: 0, line: g.name + ": " + g.line })
+        m.nap.control = "stop"
+        m.nap.control = "start"
+    end sub
+
+    sub onNap()
+        m.top.done = true
+    end sub
+
+    sub onKey()
+        k = m.top.key
+        n = m.top.at
+        if k = "left" then n = (n + 17) mod 18
+        if k = "right" then n = (n + 1) mod 18
+        if k = "up" and n > 5 then n = n - 6
+        if k = "down" and n < 12 then n = n + 6
+        if n <> m.top.at then m.top.at = n
+        if k = "OK" or k = "play" then m.top.picked = m.games[n].id
+    end sub
+  ]]></script>
+  <children>
+    <Rectangle width="1920" height="1080" color="0x15101AFF"/>
+  </children>
+</component>

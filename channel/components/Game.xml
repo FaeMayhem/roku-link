@@ -3,6 +3,7 @@
 <component name="Game" extends="Group">
   <interface>
     <field id="key" type="string" value="" alwaysNotify="true" onChange="onKey"/>
+    <field id="from" type="string" value="remote"/>
     <field id="done" type="boolean" value="false" alwaysNotify="true"/>
     <field id="info" type="string" value=""/>
   </interface>
@@ -114,7 +115,7 @@
     end sub
 
     sub tell()
-        m.top.info = FormatJson({ phase: m.phase, score: m.saved, best: m.best, lives: m.hp, night: m.night, ghost: m.names[m.pick] })
+        m.top.info = FormatJson({ id: "gerald", name: "Mind the Gerald", unit: "Saved", line: m.line.text, phase: m.phase, score: m.saved, best: m.best, lives: m.hp, night: m.night, ghost: m.names[m.pick] })
     end sub
 
     ' ---- title and end cards ----
