@@ -22,7 +22,7 @@ jobs:
         with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, script: bash android/smoke.sh }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: shot, path: shot.png }
+        with: { name: shot, path: 'shot*.png' }
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release view app >/dev/null 2>&1 || gh release create app --title "Roku Link for Android" --notes "Download roku-link.apk on your phone and open it to install." --latest

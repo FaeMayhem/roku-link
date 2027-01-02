@@ -11,12 +11,19 @@ alive() { adb shell pidof $P >/dev/null || { say crash "$(adb logcat -d -b crash
 adb install -r roku-link.apk || exit 1
 adb logcat -c; adb shell am start -W -n $P/.MainActivity; sleep 25; alive
 say "page text" "$(dump | grep -oE '(text|content-desc)="[^"]+"' | head -30 | tr '\n' ' ')"
-adb shell input swipe 250 190 1000 190 200; sleep 1
-tap Web; alive
-tap Open; adb shell input tap 300 300; sleep 1
-say "web tab" "$(dump | grep -oE 'text="[^"]+"' | head -40 | tr '\n' ' ')"
-tap "webshare.tv" || tap "webshare.tv Open TV guide"; sleep 35; alive
-say "mini browser" "$(dump | grep -oE '(text|content-desc)="[^"]+"' | tr '\n' ' ' | cut -c1-1500)"
-adb exec-out screencap -p > shot.png
+for t in URL Web Web; do tap "$t"; sleep 2; done   # each tap slides the tab bar along
+alive
+tap "webshare\.tv[^\"]*" || tap Open
+sleep 40; alive
+S=$(dump); adb exec-out screencap -p > shot.png
+say "mini browser" "$(echo "$S" | grep -oE '(text|content-desc)="[^"]+"' | tr '\n' ' ' | cut -c1-1200)"
+echo "$S" | grep -q 'Close the browser' || { echo "::error::The mini browser did not open"; exit 1; }
+# a page with an ordinary embedded film: the button must light up
+tap "https?://[^\"]*"; adb shell input keyevent --longpress KEYCODE_MOVE_END; adb shell input keycombination 113 29; adb shell input keyevent DEL
+adb shell input text "https://archive.org/details/night_of_the_living_dead?autoplay=1"; adb shell input keyevent ENTER; sleep 30
+for k in 1 2 3; do S=$(dump); echo "$S" | grep -q 'Play on TV  \|▶  Play' && break; adb shell input tap 540 700; sleep 12; done
+adb exec-out screencap -p > shot2.png
+say "film page" "$(dump | grep -oE 'text="[^"]*(Play on TV|play it on the TV)[^"]*"' | tr '\n' ' ')"
+alive
 adb shell input keyevent BACK; sleep 3; alive
 say result "still running after all steps"
