@@ -43,6 +43,12 @@ To move your favorites from Chrome into the app, install the app first, then in 
 
 ---
 
+## The Game Room on your phone
+
+All the games also run by themselves at **https://faemayhem.github.io/roku-link/gameroom/**. Open it in Chrome and choose **Install**. It keeps everything on the phone, so it plays with no signal.
+
+It is made from the channel's own BrightScript: `node phone/build.js` translates every game into `docs/gameroom/`. Run it after changing or adding a game. How a finger plays each one is in `phone/touch.js`.
+
 ## Setup (once, about 10 minutes)
 
 You need: a Roku on the same Wi-Fi as your phone, the Roku mobile app (or physical remote), and Chrome.

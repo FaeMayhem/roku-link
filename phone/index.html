@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Game Room</title>
+<meta name="description" content="Petunia, Atticus, Celandine and the cats: card games, puzzles and small disasters, to play anywhere, with or without a signal.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#15101a"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="shelf">
+  <header><h1>The Game Room</h1><button id="set" class="plain" aria-label="Settings">Settings</button></header>
+  <p id="off" role="status"></p>
+  <button id="install" class="big" hidden>Install on this phone</button>
+  <div id="kinds"></div>
+  <footer>The pictures, sounds and games are all kept on your phone, so it works in a tunnel.</footer>
+</main>
+<div id="play" hidden>
+  <div id="top"><button id="back" class="plain">‹ Games</button><div id="who"><b id="name"></b><span id="score"></span></div><button id="mute" class="plain" aria-pressed="false"></button><button id="side" class="plain" aria-label="Play sideways">⤢</button></div>
+  <div id="stage"><canvas id="tv" aria-label="The game"></canvas><div id="card" hidden><div><h2></h2><p></p><button class="big" id="go"></button><button class="plain" id="again" hidden></button></div></div></div>
+  <div id="under"><p id="line" aria-live="polite"></p><div id="read"></div><div id="opts"></div><div id="pad"></div><div id="her" hidden></div></div>
+</div>
+<dialog id="prefs"><h2>Settings</h2><div id="list"></div><button class="big" id="done">Done</button></dialog>
+<script src="games.js"></script><script src="touch.js"></script><script src="app.js"></script>
+</body>
+</html>
