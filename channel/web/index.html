@@ -46,6 +46,16 @@
   .star.on { color:#f2c35a; }
   .shelf { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; } .shelf button { all:unset; cursor:pointer; display:block; border-radius:12px; overflow:hidden; background:#221c2b; } .shelf button:focus-visible { outline:3px solid #e0a542; } .shelf button.on { outline:3px solid #e0a542; } .shelf img { width:100%; aspect-ratio:16/9; display:block; } .shelf b { display:block; padding:8px 10px 0; font-size:.98rem; } .shelf span { display:block; padding:2px 10px 10px; font-size:.82rem; color:#a79fb3; line-height:1.3; }
   #fChat { display:flex; flex-direction:column; gap:8px; } #fChat p { margin:0; } #fChat .me, #fChat .her { scroll-margin:120px 0 170px; padding:10px 13px; border-radius:14px; max-width:84%; white-space:pre-line; overflow-wrap:anywhere; } #fChat .me { align-self:flex-end; background:#4b3470; } #fChat .her { align-self:flex-start; background:#efe3c4; color:#2a1408; } #fChat .her small { display:block; color:#8d2434; margin-bottom:3px; } #fChat .care { background:#dfeee6; }
+  header, section, #bar { zoom:var(--z,1); } #aa { flex:none; margin-left:12px; background:#2a2630; color:#fff; border:0; border-radius:10px; font-size:1rem; padding:10px 13px; } h1 small { margin-left:auto; } .shelf em { font-style:normal; color:#e0a542; }
+  .roomy button.b, .roomy a.b { padding:16px 18px; } .roomy .row, .roomy .shelf { gap:16px; } .roomy .item { padding:16px 6px; } .roomy nav button { padding:14px 16px; } .roomy button.b { margin-bottom:12px; }
+  .contrast body, .contrast header, .contrast #ctl { background:#000; } .contrast .muted, .contrast h1 small, .contrast .item .t span, .contrast nav button, .contrast #ctlTop span, .contrast .shelf span { color:#fff; } .contrast h2, .contrast a { color:#ffe08a !important; } .contrast .b, .contrast input, .contrast select, .contrast .card, .contrast #ctl button, .contrast .shelf button { outline:2px solid #fff; outline-offset:-2px; } .contrast #log { color:#fff; }
+  .still *, .still *::before { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+  #ctl { position:fixed; inset:0; z-index:50; background:#141216; display:flex; flex-direction:column; touch-action:none; overscroll-behavior:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom)); box-sizing:border-box; }
+  #ctl[hidden], #ctl [hidden] { display:none !important; } #ctl button { border:0; border-radius:18px; color:#fff; background:#6a3fb0; font:600 1.15rem system-ui,sans-serif; touch-action:none; }
+  #ctlTop { display:flex; gap:12px; align-items:flex-start; min-height:84px; } #ctlTop div { flex:1; min-width:0; } #ctlTop b { display:block; font-size:1.15rem; } #ctlTop span { color:#bbb; } #ctlTop button { background:#333; padding:16px 20px; }
+  #ctlPad { flex:1; min-height:0; display:grid; place-content:center; gap:10px; grid-template-columns:repeat(3,minmax(0,150px)); grid-template-rows:repeat(3,minmax(0,150px)); grid-template-areas:'. up .' 'left ok right' '. down .'; }
+  #ctlPad button { font-size:2.3rem; pointer-events:none; } #ctlPad button.hit { background:#e0a542; color:#1b1208; } #ctlPad [data-k=up] { grid-area:up; } #ctlPad [data-k=left] { grid-area:left; } #ctlPad [data-k=OK] { grid-area:ok; background:#8a5cd8; } #ctlPad [data-k=right] { grid-area:right; } #ctlPad [data-k=down] { grid-area:down; }
+  #ctlAsk { flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; } #ctlAsk button { padding:22px 16px; } #ctlAsk button + button { background:#333; }
   .scanwin { text-align:center; padding:22px 14px; } .scanwin .from { color:#e0a542; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; }
   button:focus-visible, .t:focus-visible, input:focus-visible { outline:2px solid #e0a542; outline-offset:2px; }
   a.b { display:inline-block; padding:11px 14px; border-radius:8px; background:#6a3fb0; color:#fff; text-decoration:none; }
@@ -54,7 +64,7 @@
 </head>
 <body>
 <header>
-  <h1>Roku Link <small id='ipTag'>no Roku set</small></h1>
+  <h1>Roku Link <small id='ipTag'>no Roku set</small><button id='aa' aria-label='Accessibility' onclick='showTab("ease")'>Aa</button></h1>
   <nav>
     <button data-tab='hub' class='on'>Home</button>
     <button data-tab='toons'>Cartoons</button>
@@ -68,6 +78,7 @@
     <button data-tab='url'>URL</button>
     <button data-tab='web'>Web</button>
     <button data-tab='remote'>Remote</button>
+    <button data-tab='ease'>Accessibility</button>
     <button data-tab='setup'>Setup</button>
   </nav>
 </header>
@@ -102,19 +113,22 @@
   <button class='b' onclick='playToons(toons)'>▶ Play them all</button>
   <button class='b alt' onclick='playToons(shuffled(toons))'>Shuffle</button>
   <p class='muted'>Petunia and Atticus, from <a href='https://petuniaspeculiarium.com/tv.html' target='_blank' rel='noopener' style='color:#c9b7e8'>Petunia's Peculiarium</a>. New ones turn up here on the day they're released.</p>
+  <h2>How it looks on the TV</h2>
+  <div class='row pick'><button class='b alt' data-tube='off'>Whole screen</button><button class='b alt' data-tube='on'>Old TV set</button></div>
+  <div class='row pick' style='margin-top:8px'><button class='b alt' data-fx='clear'>Clear picture</button><button class='b alt' data-fx='film'>Old film</button><button class='b alt' data-fx='static'>Static</button><button class='b alt' data-fx='vhs'>VHS</button><button class='b alt' data-fx='glitch'>Glitch</button><button class='b alt' data-fx='green'>Green screen</button></div>
   <div id='tlist' class='list'></div>
 </section>
 
 <section id='play'>
   <div id='gOn' style='display:none'>
     <div class='card'><b id='gName'></b><div id='gInfo' class='muted' style='min-height:2.6em;margin-top:4px'></div></div>
-    <div class='pad game' id='gpad'><span></span><button class='b' data-k='up' aria-label='Up'>▲</button><span></span><button class='b' data-k='left' aria-label='Left'>◀</button><button class='b' data-k='OK'>OK</button><button class='b' data-k='right' aria-label='Right'>▶</button><button class='b alt' data-k='back' aria-label='Back to the Game Room'>↩</button><button class='b' data-k='down' aria-label='Down'>▼</button><button class='b alt' onclick='game("off")' aria-label='Put the games away'>✕</button></div>
-    <p class='muted'>↩ goes back, ✕ puts the games away. The radio can keep playing. The Roku remote works too.</p>
+    <div class='row'><button class='b' onclick='ctlOpen()'>Open the controller</button><button class='b alt' onclick='game("off")'>Put the games away</button></div>
+    <p class='muted'>The controller fills the phone and stays put. The radio can keep playing, and the Roku remote works too.</p>
   </div>
   <h2>The Game Room</h2>
   <div class='row'><button class='b' onclick='game("on")'>Open it on the TV</button></div>
   <p class='muted'>Or pick one here and it starts on the TV. Your phone is the controller.</p>
-  <div class='shelf' id='shelf'></div>
+  <div id='shelves'></div>
 </section>
 
 <section id='fate'>
@@ -188,6 +202,9 @@
     <button class='b' onclick='vaultPick("mediatype:movies AND (language:(Japanese OR Korean OR Chinese OR Cantonese OR Mandarin OR Thai OR Tagalog OR Hindi OR Indonesian) OR subject:(Japan OR Japanese OR kaidan OR yokai OR Korea OR Hong Kong OR Chinese OR Thai OR Filipino OR Bollywood)) AND subject:(horror OR ghost OR ghosts OR kaidan OR yokai OR supernatural OR terror)","Japan & Asia")'>Japan &amp; Asia</button>
     <button class='b' onclick='vaultPick("mediatype:movies AND (subject:(witchcraft OR occult OR occultism OR seance OR spiritualism OR alchemy OR demonology OR satan OR devil OR sorcery OR tarot OR necromancy OR haxan OR golem OR faust) OR title:(witch OR witchcraft OR occult OR seance OR haxan OR golem OR faust OR sorcerer OR demon OR devil))","The occult")'>The occult</button>
   </div>
+  <h2>How it looks on the TV</h2>
+  <div class='row pick'><button class='b alt' data-tube='off'>Whole screen</button><button class='b alt' data-tube='on'>Old TV set</button></div>
+  <div class='row pick' style='margin-top:8px'><button class='b alt' data-fx='clear'>Clear picture</button><button class='b alt' data-fx='film'>Old film</button><button class='b alt' data-fx='static'>Static</button><button class='b alt' data-fx='vhs'>VHS</button><button class='b alt' data-fx='glitch'>Glitch</button><button class='b alt' data-fx='green'>Green screen</button></div>
   <div id='vlist' class='list'><p class='muted'>Pick a shelf or search. Tap a title to play it on the TV.</p></div>
 
   <h2 style='font-size:1rem;margin:18px 0 8px;color:#c9b7e8'>The Weird Channel</h2>
@@ -314,6 +331,23 @@
   <button class='b alt' onclick="key('Home')">Home</button>
 </section>
 
+<section id='ease'>
+  <p class='muted'>These change Roku Link on this phone, and they stay how you leave them.</p>
+  <h2 id='e_size'>Text and buttons</h2>
+  <div class='row pick' role='group' aria-labelledby='e_size'><button class='b alt' data-ease='size' data-v='1'>Normal</button><button class='b alt' data-ease='size' data-v='1.15'>Large</button><button class='b alt' data-ease='size' data-v='1.3'>Larger</button><button class='b alt' data-ease='size' data-v='1.5'>Largest</button></div>
+  <h2 id='e_contrast'>Contrast</h2>
+  <div class='row pick' role='group' aria-labelledby='e_contrast'><button class='b alt' data-ease='contrast' data-v=''>Normal</button><button class='b alt' data-ease='contrast' data-v='on'>High</button></div>
+  <h2 id='e_roomy'>Space between buttons</h2>
+  <div class='row pick' role='group' aria-labelledby='e_roomy'><button class='b alt' data-ease='roomy' data-v=''>Normal</button><button class='b alt' data-ease='roomy' data-v='on'>More</button></div>
+  <h2 id='e_bounce'>Accidental double taps</h2>
+  <div class='row pick' role='group' aria-labelledby='e_bounce'><button class='b alt' data-ease='bounce' data-v='90'>Allow</button><button class='b alt' data-ease='bounce' data-v='350'>Ignore quick ones</button><button class='b alt' data-ease='bounce' data-v='700'>Ignore most</button></div>
+  <p class='muted'>For the game controller. The same button won't count twice until the pause is over.</p>
+  <h2 id='e_buzz'>Buzz when I press a game button</h2>
+  <div class='row pick' role='group' aria-labelledby='e_buzz'><button class='b alt' data-ease='buzz' data-v=''>On</button><button class='b alt' data-ease='buzz' data-v='off'>Off</button></div>
+  <h2 id='e_still'>Movement on the page</h2>
+  <div class='row pick' role='group' aria-labelledby='e_still'><button class='b alt' data-ease='still' data-v=''>Normal</button><button class='b alt' data-ease='still' data-v='on'>Less</button></div>
+</section>
+
 <section id='setup'>
   <p class='muted'>Your Roku's IP address (on the TV: Settings → Network → About).</p>
   <input id='ip' placeholder='192.168.1.xx' inputmode='decimal'>
@@ -330,6 +364,11 @@
 
 <div id='bar'><div id='log'>Ready.</div><button class='b' onclick='stop()'>■ Stop</button></div>
 
+<div id='ctl' role='dialog' aria-modal='true' aria-label='Game controller' hidden>
+  <div id='ctlTop'><div><b id='ctlName'></b><span id='ctlInfo'></span></div><button id='ctlExit'>Leave</button></div>
+  <div id='ctlPad'><button data-k='up' aria-label='Up'>▲</button><button data-k='left' aria-label='Left'>◀</button><button data-k='OK'>OK</button><button data-k='right' aria-label='Right'>▶</button><button data-k='down' aria-label='Down'>▼</button></div>
+  <div id='ctlAsk' hidden><button data-leave='stay'>Keep playing</button><button data-leave='room'>Back to the Game Room</button><button data-leave='close'>Close the controller, leave the game on</button><button data-leave='off'>Put the games away</button></div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 const log = m => { $('log').textContent = m; };
@@ -380,6 +419,7 @@ function showTab(t) {
   window.scrollTo(0, 0);
   if (t === 'hub' || t === 'play') peek();
   if (t === 'toons' && window.ready) loadToons();
+  if ((t === 'toons' || t === 'vault') && window.ready && ip) status().then(onTv);
   if (t === 'fate' && window.ready && ip) fMeet();
 }
 // (the last tab is reopened at the end, once everything is defined)
@@ -772,7 +812,8 @@ async function tell(what, v) {
   try { if (await tooOld()) return false; await lan(chan() + '/' + what + '?v=' + encodeURIComponent(v)); peek(); return true; } catch (e) { log('Could not reach the Roku. Is Roku Link open on the TV?'); return false; }
 }
 async function sleepIn(m) { if (await tell('sleep', m)) log(m ? 'Stopping in ' + m + ' minutes, even if your phone is off.' : 'Sleep timer off.'); }
-['tube', 'fx'].forEach(w => document.querySelectorAll('[data-' + w + ']').forEach(b => b.onclick = () => newer('/' + w + '?v=' + b.dataset[w], b.textContent + ' for anything you watch.', 18)));
+const onTv = s => { if (!s || !s.fx) return; document.querySelectorAll('[data-tube]').forEach(b => b.classList.toggle('on', (s.tv ? 'on' : 'off') === b.dataset.tube)); document.querySelectorAll('[data-fx]').forEach(b => b.classList.toggle('on', s.fx === b.dataset.fx)); };
+['tube', 'fx'].forEach(w => document.querySelectorAll('[data-' + w + ']').forEach(b => b.onclick = async () => { if (await newer('/' + w + '?v=' + b.dataset[w], b.textContent + ' for anything you watch.', 18)) onTv(await status()); }));
 document.querySelectorAll('[data-look]').forEach(b => b.onclick = async () => { if (await tell('look', b.dataset.look)) log('On screen: ' + b.textContent); });
 // ---- visitors, cartoons and the game ----
 let guestsOn = true;
@@ -791,19 +832,54 @@ async function callOn(w) {
 }
 function guests() { newer('/guests?v=' + (guestsOn ? 'off' : 'on'), guestsOn ? 'No more visitors.' : 'Visitors welcome.'); }
 const GAMES = [["bap", "Bap!", "Ghosts in the trunks. You're the paw."], ["seance", "Séance", "Repeat what the candles do."], ["graves", "Grave Robbers", "Dig quietly. Mind the watchman."], ["stars", "Celandine's Stars", "Draw the constellations. No hurry."], ["gerald", "Mind the Gerald", "Catch the organs before the vacuum does."], ["zoom", "Tommy's Zoomies", "Three in the morning. Run."], ["race", "Zoomies Race", "Tommy against Vesalius. One or two players."], ["bites", "Two Bites", "Take the dish away at the right moment."], ["mantel", "Cat on the Mantel", "He's knocking it all off. Catch it."], ["hat", "Hat Trick", "Chase Atticus's hat through the graveyard."], ["dust", "Dust the Parlor", "Clean up without waking the cats."], ["night", "The Night Shift", "Something on the shelves has moved."], ["shelves", "Specimen Shelves", "Three jars of a kind. Slow and easy."], ["potion", "Potion Shelf", "Work out the recipe. Petunia drinks the mistakes."], ["dial", "Tune the Radio", "Find the voices in the static."], ["party", "Who's the Ghost?", "Somebody has no reflection."], ["lantern", "The Lantern", "Find your way out before the oil goes."], ["bones", "Put Him Back Together", "The doctor wants his skeleton."]];
-$('shelf').innerHTML = GAMES.map(g => '<button data-game="' + g[0] + '"><img loading="lazy" src="' + (ONROKU ? 'https://faemayhem.github.io/roku-link/' : '') + 'games/' + g[0] + '.jpg" alt=""><b>' + esc(g[1]) + '</b><span>' + esc(g[2]) + '</span></button>').join('');
+// the shelf, by kind; a new game only needs its kind here
+const KINDS = [['Puzzles', ['seance', 'stars', 'shelves', 'potion', 'night', 'party', 'dial', 'bones']], ['Cards', []], ['Trivia', []], ['Tabletop', []], ['Action', ['bap', 'graves', 'gerald', 'zoom', 'race', 'bites', 'mantel', 'hat', 'dust', 'lantern']]].filter(k => k[1].length);
+const CALM = ['seance', 'stars', 'shelves', 'potion', 'night', 'party'];
+$('shelves').innerHTML = KINDS.map(([kind, ids]) => '<h2>' + kind + '</h2><div class="shelf">' + ids.map(id => GAMES.find(g => g[0] === id)).map(g => '<button data-game="' + g[0] + '"><img loading="lazy" src="' + (ONROKU ? 'https://faemayhem.github.io/roku-link/' : '') + 'games/' + g[0] + '.jpg" alt=""><b>' + esc(g[1]) + '</b><span>' + esc(g[2]) + (CALM.includes(g[0]) ? ' <em>No clock.</em>' : '') + '</span></button>').join('') + '</div>').join('');
 document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => game(b.dataset.game));
 async function game(v) {
   const g = GAMES.find(x => x[0] === v);
   if (!await newer('/game?v=' + v, v === 'off' ? 'Put away.' : v === 'on' ? 'The Game Room is open on the TV.' : g[1] + ' is on the TV. Press OK to start.', 20)) return;
   if (v === 'off') { $('gOn').style.display = 'none'; return; }
-  $('gOn').style.display = ''; $('gName').textContent = g ? g[1] : 'The Game Room'; $('gInfo').textContent = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(peeking); peeking = setTimeout(look, 900);
+  $('gOn').style.display = ''; $('ctlName').textContent = $('gName').textContent = g ? g[1] : 'The Game Room'; $('ctlInfo').textContent = $('gInfo').textContent = ''; ctlOpen(); clearTimeout(peeking); peeking = setTimeout(look, 900);
 }
-document.querySelectorAll('#gpad [data-k]').forEach(b => {
-  b.addEventListener('pointerdown', e => { e.preventDefault(); gkey(b.dataset.k); });
-  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); gkey(b.dataset.k); } });
+// ---- accessibility: kept on this phone ----
+const ease = Object.assign({ size: '1', contrast: '', roomy: '', bounce: '90', buzz: '', still: '' }, load('ease', {}));
+function easeOn() {
+  const r = document.documentElement; r.style.setProperty('--z', ease.size); ['contrast', 'roomy', 'still'].forEach(k => r.classList.toggle(k, ease[k] === 'on'));
+  document.querySelectorAll('[data-ease]').forEach(b => { const on = ease[b.dataset.ease] === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+document.querySelectorAll('[data-ease]').forEach(b => b.onclick = () => { ease[b.dataset.ease] = b.dataset.v; keepL('ease', ease); easeOn(); });
+easeOn();
+// ---- the controller: fills the phone, never scrolls, and a near miss counts as the nearest button ----
+let ctlAt = 0, ctlKey = '', ctlLock = null;
+const ctlUp = () => !$('ctl').hidden;
+async function ctlOpen() {
+  if (ctlUp()) return;
+  $('ctl').hidden = false; $('ctlPad').hidden = false; $('ctlAsk').hidden = true; document.documentElement.style.overflow = 'hidden';
+  history.pushState({ ctl: 1 }, '');
+  try { ctlLock = await navigator.wakeLock.request('screen'); } catch (e) {}   // keep the phone awake while you play, where it can
+  clearTimeout(peeking); peeking = setTimeout(look, 900);
+}
+function ctlHide() { $('ctl').hidden = true; document.documentElement.style.overflow = ''; if (ctlLock) { ctlLock.release().catch(() => {}); ctlLock = null; } }
+function ctlClose() { if (!ctlUp()) return; ctlHide(); if (history.state && history.state.ctl) history.back(); }
+function ctlAsking(on) { $('ctlPad').hidden = on; $('ctlAsk').hidden = !on; }
+// the phone's own Back asks first instead of throwing you out
+window.addEventListener('popstate', () => { if (ctlUp()) { history.pushState({ ctl: 1 }, ''); ctlAsking(true); } });
+$('ctl').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+$('ctl').addEventListener('contextmenu', e => e.preventDefault());
+$('ctlPad').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  let best = null, near = 1e9;
+  for (const b of $('ctlPad').children) { const r = b.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)); if (d < near) { near = d; best = b; } }
+  if (!best || near > 60) return;
+  const k = best.dataset.k; if (k === ctlKey && e.timeStamp - ctlAt < +ease.bounce) return;   // a shaky double touch is one press
+  ctlKey = k; ctlAt = e.timeStamp; best.classList.add('hit'); setTimeout(() => best.classList.remove('hit'), 160); gkey(k);
 });
-function gkey(k) { if (!ip) { showTab('setup'); return; } if (navigator.vibrate) navigator.vibrate(12); lan(chan() + '/key?v=' + k).catch(() => log('Could not reach the Roku. Open the game first.')); clearTimeout(peeking); peeking = setTimeout(look, 1500); }
+document.addEventListener('keydown', e => { const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'OK', ' ': 'OK' }[e.key]; if (ctlUp() && !$('ctlPad').hidden && k && document.activeElement !== $('ctlExit')) { e.preventDefault(); gkey(k); } });
+$('ctlExit').onclick = () => ctlAsking($('ctlAsk').hidden);
+document.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => { const w = b.dataset.leave; ctlAsking(false); if (w === 'room') gkey('back'); if (w === 'close') ctlClose(); if (w === 'off') { ctlClose(); game('off'); } });
+function gkey(k) { if (!ip) { showTab('setup'); return; } if (navigator.vibrate && ease.buzz !== 'off') navigator.vibrate(12); lan(chan() + '/key?v=' + k).catch(() => log('Could not reach the Roku. Open the game first.')); clearTimeout(peeking); peeking = setTimeout(look, 1500); }
 
 // ---- Madame Verdigris ----
 // Her own brain is on the Roku. With an API key (kept in this phone only, never in SHARED) she borrows Claude's.
@@ -812,7 +888,7 @@ let fSign = load('sign', ''), fVoice = true, fBusy = false, fTalk = [];
 const fKey = () => load('oracleKey', '');
 const PAIN = /kill(ing)? my ?self|suicid|end(ing)? my life|take my (own )?life|wan(t to|na) die|wish i (was|were) dead|better off (dead|without me)|(hurt|harm|cut)(ing|ting)? my ?self|self.?harm|don.?t want to (be alive|live|be here any ?more)|no reason to live|end it all/i;
 $('fSign').value = fSign;
-function fSays(who, t, tag) { const c = $('fChat'); c.querySelectorAll('p').forEach(p => p.remove()); const d = document.createElement('div'); d.className = who; d.innerHTML = (tag ? '<small>' + esc(tag) + '</small>' : '') + esc(t); c.append(d); while (c.children.length > 30) c.firstChild.remove(); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return d; }
+function fSays(who, t, tag) { const c = $('fChat'); c.querySelectorAll('p').forEach(p => p.remove()); const d = document.createElement('div'); d.className = who; d.innerHTML = (tag ? '<small>' + esc(tag) + '</small>' : '') + esc(t); c.append(d); while (c.children.length > 30) c.firstChild.remove(); d.scrollIntoView({ block: 'nearest', behavior: ease.still ? 'auto' : 'smooth' }); return d; }
 async function fInfo() { const s = await status(); try { const g = JSON.parse(s.game); return g.id === 'oracle' ? g : null; } catch (e) { return null; } }
 // send her a request, then wait for what she says (or, with "phase", for the cards to be down)
 async function fSend(v, phase) {
@@ -929,7 +1005,8 @@ async function look() {
       $('gName').textContent = (g.name || 'Mind the Gerald') + (g.phase === 'play' ? '  ·  ' + (g.unit || 'Saved') + ' ' + g.score + (g.lives ? '  ·  ' + g.lives + ' left' : '') : '');
       $('gInfo').textContent = g.phase === 'play' ? (g.line || '') : (g.line || (g.phase === 'over' ? 'Press OK to play again.' : 'Press OK to start.')) + (g.best && g.phase === 'title' ? ' Best so far: ' + g.best + '.' : '');
     }
-    if (g) peeking = setTimeout(look, 3000);
+    if (g) { $('ctlName').textContent = $('gName').textContent; $('ctlInfo').textContent = $('gInfo').textContent; } else if (s) ctlClose();
+    if (g || ctlUp()) peeking = setTimeout(look, 3000);
     return;
   }
   const s = await status(), on = s && /playing|buffering|loading|paused/.test(s.state || '');
@@ -939,8 +1016,7 @@ async function look() {
   if (on) { $('npBar').style.width = s.dur > 0 ? Math.min(100, s.at / s.dur * 100) + '%' : '0'; $('npTime').textContent = s.dur > 0 ? hm(s.at) + ' of ' + hm(s.dur) : 'Live'; }
   $('sleepLeft').textContent = s && s.sleepat > s.t ? 'Stops in ' + Math.ceil((s.sleepat - s.t) / 60) + ' min' : '';
   document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', !!s && s.look === b.dataset.look));
-  document.querySelectorAll('[data-tube]').forEach(b => b.classList.toggle('on', !!s && !!s.fx && (s.tv ? 'on' : 'off') === b.dataset.tube));
-  document.querySelectorAll('[data-fx]').forEach(b => b.classList.toggle('on', !!s && s.fx === b.dataset.fx));
+  onTv(s);
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
   if (s && !(+s.build >= 21)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the Game Room and the fortune teller.';
   if (s) peeking = setTimeout(look, 6000);
