@@ -5,9 +5,9 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = f'{HERE}/../channel/images'; R = random.Random(8)
 K = 'stroke="#15100d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"'
-CU, CU2, BR, BR2 = '#6fa893', '#4f8273', '#c29a4c', '#8a6428'
+CU, CU2, BR, BR2 = '#f7e4d4', '#e0bfa9', '#c29a4c', '#8a6428'      # CU is her porcelain now; the copper is underneath
 def doc(w, h, s, d=''): return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{h}" style="display:block"><defs>{d}</defs>{s}</svg>'
-def rivets(pts): return ''.join(f'<circle cx="{x}" cy="{y}" r="4" fill="#3d675b"/>' for x, y in pts)
+def rivets(pts): return ''.join(f'<circle cx="{x}" cy="{y}" r="4" fill="#c79a83"/>' for x, y in pts)
 def gear(cx, cy, r, n, c=BR, hole=.35):
     p = []
     for i in range(n*4):
@@ -16,13 +16,27 @@ def gear(cx, cy, r, n, c=BR, hole=.35):
 WALL = '<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1424"/><stop offset="1" stop-color="#0e0a13"/></linearGradient><linearGradient id="wd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b3a20"/><stop offset=".5" stop-color="#8a4c28"/><stop offset="1" stop-color="#57301a"/></linearGradient><radialGradient id="in"><stop offset="0" stop-color="#5a2a5e"/><stop offset="1" stop-color="#1e0d24"/></radialGradient>'
 folds = ''.join(f'<path d="M{x} 190 C{x+14} 400 {x-10} 560 {x+6} 760" stroke="#2c1234" stroke-width="9" fill="none" opacity=".7"/>' for x in range(190, 800, 46))
 # behind her: wall, cabinet interior, and her body (head, jaw and ball are separate)
-BODY = f'''<path d="M218 770 C226 640 290 566 380 552 L570 552 C660 566 724 640 732 770Z" fill="#3a2348" {K}/><path d="M330 566 C340 640 360 700 372 770 M620 566 C610 640 590 700 578 770" stroke="#56386a" stroke-width="6" fill="none"/>
-<path d="M392 540 H558 L584 604 Q475 660 366 604Z" fill="#efe6d2" {K}/><path d="M392 556 q12 16 26 0 t26 0 t26 0 t26 0 t26 0 t26 0" fill="none" stroke="#b9ab8c" stroke-width="5"/>
-<path d="M475 604 C440 588 418 606 424 628 C440 640 462 634 475 622 C488 634 510 640 526 628 C532 606 510 588 475 604Z" fill="#b9a27a" {K}/><circle cx="446" cy="616" r="5" fill="#4a2c38"/><circle cx="504" cy="616" r="5" fill="#4a2c38"/><rect x="469" y="596" width="12" height="44" rx="6" fill="#6b4a2a" {K}/>
-<rect x="438" y="496" width="74" height="52" fill="{CU2}" {K}/><path d="M438 512 H512 M438 528 H512" stroke="#2f5348" stroke-width="5"/>
-<g><path d="M236 770 C240 716 290 690 356 704 L388 742 L360 770Z" fill="#3a2348" {K}/><path d="M714 770 C710 716 660 690 594 704 L562 742 L590 770Z" fill="#3a2348" {K}/>
-<path d="M350 712 L398 730 L390 766 L344 764Z" fill="#efe6d2" {K}/><path d="M600 712 L552 730 L560 766 L606 764Z" fill="#efe6d2" {K}/></g>'''
-hand = lambda f: f'<g transform="translate({475} 0) scale({f} 1) translate(-475 0)"><path d="M392 742 C372 736 366 768 386 778 L432 782 C446 780 446 764 434 762 L412 758" fill="{CU}" {K}/><path d="M396 760 l34 6 M392 770 l36 6" stroke="#3d675b" stroke-width="4"/></g>'
+DR, DR2, DR3, RF, RF2, PLUM, GOLD = '#2f7278', '#1f5259', '#4a979a', '#b5d6c0', '#7fae98', '#8a4a7a', '#e0b04a'
+def frill(x0, y0, x1, y1, n, r, c, c2, bow=0):
+    o = ''
+    for i in range(n):
+        t = (i+.5)/n; x = x0+(x1-x0)*t; y = y0+(y1-y0)*t+bow*4*t*(1-t); a = math.degrees(math.atan2(y1-y0+bow*4*(1-2*t), x1-x0))
+        o += f'<g transform="translate({x:.0f} {y:.0f}) rotate({a:.0f})"><path d="M{-r} {-r*.5:.0f} C{-r*1.1:.0f} {r*.9:.0f} {-r*.3:.0f} {r*1.15:.0f} 0 {r*.8:.0f} C{r*.3:.0f} {r*1.15:.0f} {r*1.1:.0f} {r*.9:.0f} {r} {-r*.5:.0f} Q0 {-r*.95:.0f} {-r} {-r*.5:.0f}Z" fill="{c}" {K} stroke-width="3"/><path d="M{-r*.4:.0f} {-r*.3:.0f} L{-r*.35:.0f} {r*.6:.0f} M{r*.4:.0f} {-r*.3:.0f} L{r*.35:.0f} {r*.6:.0f}" stroke="{c2}" stroke-width="3"/></g>'
+    return o
+BODY = f'''<path d="M214 770 C216 660 262 590 352 566 L598 566 C688 590 734 660 736 770Z" fill="{DR2}" {K}/>
+<path d="M350 566 C270 560 214 604 220 668 C226 708 286 716 330 676 C352 650 360 604 350 566Z" fill="{DR}" {K}/><path d="M600 566 C680 560 736 604 730 668 C724 708 664 716 620 676 C598 650 590 604 600 566Z" fill="{DR}" {K}/>
+<path d="M330 584 C290 590 252 620 246 664 M310 620 C286 632 268 654 266 684 M620 584 C660 590 698 620 704 664 M640 620 C664 632 682 654 684 684" stroke="{DR3}" stroke-width="5" fill="none" stroke-linecap="round"/>
+{frill(226, 682, 336, 690, 5, 17, GOLD, '#b0822a', 8)}{frill(228, 704, 338, 710, 5, 17, PLUM, '#5f2f54', 8)}{frill(614, 690, 724, 682, 5, 17, GOLD, '#b0822a', 8)}{frill(612, 710, 722, 704, 5, 17, PLUM, '#5f2f54', 8)}
+<path d="M442 490 H508 V560 H442Z" fill="{CU2}" {K}/><path d="M454 500 V552" stroke="{CU}" stroke-width="12"/>
+<path d="M236 770 C240 728 290 712 356 716 L390 746 L362 770Z" fill="{DR}" {K}/><path d="M714 770 C710 728 660 712 594 716 L560 746 L588 770Z" fill="{DR}" {K}/>{frill(350, 716, 352, 768, 3, 17, '#f4ead2', '#c9b88f')}{frill(598, 768, 600, 716, 3, 17, '#f4ead2', '#c9b88f')}'''
+# sheer yoke, high collar, ruffle, moth, and the embroidered front: this is what rises and falls
+star = lambda x, y, r, c: f'<path transform="translate({x} {y}) scale({r/14:.2f})" d="M0 -14 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4Z" fill="{c}"/>'
+BUST = doc(400, 290, f'''<path d="M84 100 L62 288 H338 L316 100Z" fill="{DR}" {K}/><path d="M128 130 L150 288 M272 130 L250 288" stroke="{DR2}" stroke-width="6"/><path d="M96 140 L82 284 M304 140 L318 284" stroke="{DR3}" stroke-width="5"/>{star(108, 210, 13, GOLD)}{star(292, 210, 13, GOLD)}{star(100, 256, 9, RF)}{star(300, 256, 9, RF)}
+<path d="M162 34 C112 46 74 74 64 112 Q200 190 336 112 C326 74 288 46 238 34Z" fill="#2b1b26" {K}/>{''.join(f'<path d="M{96-k*7} {70+k*13} Q200 {118+k*16} {304+k*7} {70+k*13}" stroke="#4a3142" stroke-width="5" fill="none"/>' for k in range(4))}
+{frill(56, 100, 344, 100, 11, 22, RF, RF2, 46)}{frill(66, 84, 334, 84, 10, 17, RF2, '#4f8273', 46)}
+<path d="M158 14 Q200 30 242 14 L246 46 Q200 64 154 46Z" fill="#5f9aa0" {K}/><path d="M162 24 Q200 40 238 24" stroke="#8fc4c4" stroke-width="4" fill="none"/>
+<g transform="translate(200 148)"><path d="M0 -14 C-26 -32 -56 -26 -52 0 C-44 14 -20 10 0 -4 C20 10 44 14 52 0 C56 -26 26 -32 0 -14Z" fill="#d9c08a" {K}/><circle cx="-31" cy="-7" r="6" fill="{PLUM}" stroke="#15100d" stroke-width="2.5"/><circle cx="31" cy="-7" r="6" fill="{PLUM}" stroke="#15100d" stroke-width="2.5"/><rect x="-6" y="-22" width="12" height="38" rx="6" fill="#7a5424" {K}/></g>''')
+hand = lambda f: f'<g transform="translate({475} 0) scale({f} 1) translate(-475 0)"><path d="M392 742 C372 736 366 768 386 778 L432 782 C446 780 446 764 434 762 L412 758" fill="{CU}" {K}/><path d="M396 760 l34 6 M392 770 l36 6" stroke="#c79a83" stroke-width="4"/></g>'
 BG = doc(1920, 1080, f'''<rect width="1920" height="1080" fill="url(#w)"/>{''.join(f'<path d="M{x} 0 V1080" stroke="#fff" stroke-width="26" opacity=".018"/>' for x in range(20, 1920, 84))}<rect y="960" width="1920" height="120" fill="#22140c"/><rect y="954" width="1920" height="10" fill="#4a2c18"/>
 <rect x="160" y="170" width="630" height="610" fill="url(#in)"/>{folds}{gear(236, 330, 62, 12)}{gear(716, 300, 74, 14, '#a8763a')}{BODY}''', WALL)
 FRONT = doc(960, 1080, f'''<path fill-rule="evenodd" fill="url(#wd)" {K} d="M96 1010 V250 C96 90 300 40 475 40 C650 40 854 90 854 250 V1010Z M170 770 V300 C170 190 330 160 475 160 C620 160 780 190 780 300 V770Z"/>
@@ -33,28 +47,53 @@ FRONT = doc(960, 1080, f'''<path fill-rule="evenodd" fill="url(#wd)" {K} d="M96 
 <path d="M130 960 H820" stroke="#57301a" stroke-width="8"/><path d="M475 70 C462 70 454 82 454 94 C454 112 470 122 486 118 C474 112 470 104 470 94 C470 84 474 76 486 72 C482 70 478 70 475 70Z" fill="#f2c35a" {K}/>''', WALL)
 BP = [(130+0*i, 740-62*i) for i in range(8)]+[(150, 240), (200, 180), (268, 138), (346, 112)]; BP = BP+[(950-x, y) for x, y in BP]
 def bulbs(k): return doc(960, 1080, ''.join(f'<circle cx="{x}" cy="{y}" r="{26 if (i+k)%2 else 0}" fill="#ffb450" opacity=".35"/><circle cx="{x}" cy="{y}" r="12" fill="{"#ffe9a8" if (i+k)%2 else "#8a6a3a"}" {K} stroke-width="3"/>' for i, (x, y) in enumerate(BP)))
-# her head, 340 x 420, the neck joint at (170, 350)
-curls = ''.join(f'<path d="M{x} {y} a{r} {r} 0 1 1 {f*r*1.2:.0f} {r*1.2:.0f} a{r*.5:.0f} {r*.5:.0f} 0 1 1 {-f*r*.6:.0f} {-r*.5:.0f}" fill="none" stroke="#15100d" stroke-width="15" stroke-linecap="round"/><path d="M{x} {y} a{r} {r} 0 1 1 {f*r*1.2:.0f} {r*1.2:.0f} a{r*.5:.0f} {r*.5:.0f} 0 1 1 {-f*r*.6:.0f} {-r*.5:.0f}" fill="none" stroke="{BR}" stroke-width="8" stroke-linecap="round"/>' for x, y, r, f in ((66, 180, 24, -1), (54, 236, 22, -1), (274, 180, 24, 1), (286, 236, 22, 1)))
-HEAD = doc(340, 420, f'''{curls}<path d="M170 92 C104 92 78 140 78 200 C78 262 96 306 122 318 H218 C244 306 262 262 262 200 C262 140 236 92 170 92Z" fill="{CU}" {K}/>
-<path d="M84 176 C96 112 130 96 170 96 C210 96 244 112 256 176 C232 140 206 130 170 130 C134 130 108 140 84 176Z" fill="{BR}" {K}/><path d="M170 130 V96" stroke="{BR2}" stroke-width="5"/>
-<path d="M100 120 L90 60 L124 92 L140 34 L170 84 L200 34 L216 92 L250 60 L240 120 C216 100 124 100 100 120Z" fill="{BR}" {K}/><circle cx="140" cy="32" r="8" fill="#b9d6e8" {K}/><circle cx="200" cy="32" r="8" fill="#b9d6e8" {K}/><path d="M170 40 a16 16 0 1 0 14 24 a12 12 0 1 1 -14 -24Z" fill="#f6efd6" {K}/>
-<ellipse cx="132" cy="206" rx="24" ry="19" fill="#f4ecd6" {K}/><ellipse cx="208" cy="206" rx="24" ry="19" fill="#f4ecd6" {K}/><circle cx="132" cy="206" r="11" fill="#7a3fa0" stroke="#15100d" stroke-width="3"/><circle cx="208" cy="206" r="11" fill="#7a3fa0" stroke="#15100d" stroke-width="3"/><circle cx="132" cy="206" r="4.5" fill="#15100d"/><circle cx="208" cy="206" r="4.5" fill="#15100d"/><circle cx="136" cy="202" r="3" fill="#fff"/><circle cx="212" cy="202" r="3" fill="#fff"/>
-<path d="M108 178 Q132 162 154 178 M186 178 Q208 162 232 178" stroke="#2f5348" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M170 208 L160 246 Q170 254 181 246" stroke="#3d675b" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="110" cy="248" r="16" fill="#c9786a" opacity=".55"/><circle cx="230" cy="248" r="16" fill="#c9786a" opacity=".55"/><path d="M150 276 Q170 266 190 276 Q180 282 170 280 Q160 282 150 276Z" fill="#8d2434" {K} stroke-width="3"/>
-<path d="M100 146 q-14 50 -6 96 M244 150 q10 40 4 84" stroke="#9cccb8" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/><path d="M196 300 C214 292 232 276 240 258" stroke="#8a5a3a" stroke-width="7" opacity=".5" fill="none"/>{rivets([(92, 220), (248, 220), (98, 270), (242, 270), (126, 308), (214, 308)])}
-<path d="M84 262 q-10 30 0 44" stroke="{BR}" stroke-width="5" fill="none"/><circle cx="84" cy="312" r="9" fill="#8d2434" {K}/><path d="M256 262 q10 30 0 44" stroke="{BR}" stroke-width="5" fill="none"/><circle cx="256" cy="312" r="9" fill="#8d2434" {K}/>''')
-JAW = doc(340, 420, f'<path d="M132 284 H208 V330 C206 350 190 362 170 362 C150 362 134 350 132 330Z" fill="{CU}" {K}/><path d="M146 290 Q170 302 194 290" stroke="#8d2434" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M152 336 q18 8 36 0" stroke="#3d675b" stroke-width="4" fill="none"/>')
-MOUTH = doc(340, 420, '<path d="M130 268 H210 V336 H130Z" fill="#1a0c10"/>')
-LIDS = doc(340, 420, ''.join(f'<path d="M{x-25} 208 C{x-22} 180 {x+22} 180 {x+25} 208 Q{x} 222 {x-25} 208Z" fill="{CU2}" {K}/><path d="M{x-16} 214 l-4 8 M{x} 217 v9 M{x+16} 214 l4 8" {K} stroke-width="3"/>' for x in (132, 208)))
+# her head, 340 x 420. Hair behind, then face; the jaw is the lower half of her face, cut out from the corners of her mouth
+HA, HA2, HA3 = '#cfb384', '#ecdcb2', '#8d7346'
+def curl(x, y, r, f=1, c=None): return f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}" fill="{c or HA}" {K} stroke-width="3.5"/><path d="M{x-f*r*.62:.0f} {y+r*.1:.0f} a{r*.6:.0f} {r*.6:.0f} 0 1 {1 if f > 0 else 0} {f*r*1.05:.0f} {r*.34:.0f} a{r*.36:.0f} {r*.36:.0f} 0 1 {1 if f > 0 else 0} {-f*r*.6:.0f} {-r*.3:.0f}" stroke="{HA3}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M{x-r*.45:.0f} {y-r*.66:.0f} q{r*.45:.0f} {-r*.26:.0f} {r*.9:.0f} 0" stroke="{HA2}" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+def ringlet(x, y, n, f): return ''.join(f'<path d="M{x-17+f*i*2.4:.0f} {y+i*22} q16 -17 34 1 q4 18 -16 23 q-22 2 -18 -24Z" fill="{HA}" {K} stroke-width="3.5"/><path d="M{x-8+f*i*2.4:.0f} {y+1+i*22} q9 -7 18 1" stroke="{HA2}" stroke-width="4" fill="none" stroke-linecap="round"/>' for i in range(n))
+ring = lambda a, rx, ry, cx=170, cy=176: (cx+rx*math.cos(math.radians(a)), cy-ry*math.sin(math.radians(a)))
+def lock(d, w=24):
+    "one wave of hair: dark edge, body, a shadow line and a light"
+    return f'<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="{d}" stroke="#15100d" stroke-width="{w+7}"/><path d="{d}" stroke="{HA3}" stroke-width="{w}"/><path d="{d}" stroke="{HA}" stroke-width="{w-6}" transform="translate(-1 -2)"/><path d="{d}" stroke="{HA2}" stroke-width="{max(3, w*.16):.1f}" transform="translate({-w*.1:.0f} {-w*.2:.0f})"/></g>'
+def both(d, w=24):
+    "the same wave on both sides of her, mirrored about x=170"
+    return f'{lock(d, w)}<g transform="translate(340 0) scale(-1 1)">{lock(d, w)}</g>'
+HAIRBACK = doc(340, 420, f'''<path d="M170 34 C74 30 34 96 42 186 C44 240 56 280 92 300 L248 300 C284 280 296 240 298 186 C306 96 266 30 170 34Z" fill="{HA3}" {K}/>
+{both('M78 262 C44 284 50 316 72 326 C96 340 84 372 60 376 C48 378 44 392 56 398', 24)}{both('M84 250 C88 290 104 300 92 326 C84 346 100 356 94 374', 18)}
+{both('M92 120 C40 130 22 176 40 200 C56 220 34 240 26 222', 30)}{both('M90 170 C52 184 34 226 54 246 C72 262 54 284 38 268', 30)}
+{both('M120 80 C66 74 28 108 34 146 C38 166 20 170 16 156', 32)}''')
+EYE = lambda x: f'M{x-28} 210 Q{x-4} 184 {x+28} 208 Q{x+6} 229 {x-28} 210Z'
+iris = lambda x: f'<circle cx="{x+1}" cy="206" r="15" fill="#4f7f96" stroke="#15100d" stroke-width="3"/><circle cx="{x+1}" cy="206" r="10.5" fill="#8fbccb"/><circle cx="{x+1}" cy="206" r="6.4" fill="#15100d"/><circle cx="{x+6}" cy="200" r="3.8" fill="#fff"/>'
+EYES = doc(340, 420, iris(130)+iris(210))
+eye = lambda x: f'''<path d="{EYE(x)}" fill="none" {K} stroke-width="3.5"/><path d="M{x-30} 211 Q{x-4} 182 {x+30} 208" fill="none" stroke="#15100d" stroke-width="6" stroke-linecap="round"/><path d="M{x-26} 196 Q{x-2} 173 {x+27} 194" fill="none" stroke="#c79a83" stroke-width="4" stroke-linecap="round"/>'''+''.join(f'<path d="M{x+a} {y} l{ex} {ey}" stroke="#15100d" stroke-width="2.6" stroke-linecap="round"/>' for a, y, ex, ey in ((-27, 207, -8, -6), (-18, 199, -5, -7), (-7, 194, -2, -8), (5, 193, 2, -8), (17, 198, 5, -7), (27, 206, 8, -6)))
+HEAD = doc(340, 420, f'''<path fill-rule="evenodd" d="{EYE(130)} {EYE(210)} M170 90 C108 90 82 140 82 204 C82 264 104 314 138 342 L142 345 V298 H198 V345 L202 342 C236 314 258 264 258 204 C258 140 232 90 170 90Z" fill="{CU}"/>
+<path d="M142 345 C104 318 82 264 82 204 C82 140 108 90 170 90 C232 90 258 140 258 204 C258 264 236 318 198 345" fill="none" {K}/><path d="M142 345 V300 M198 345 V300" stroke="#b98a72" stroke-width="3"/>
+<path d="M97 256 C104 292 118 316 134 332" stroke="{CU2}" stroke-width="8" fill="none" stroke-linecap="round"/>
+<path d="M141 292 h58" stroke="{CU}" stroke-width="14"/>
+<ellipse cx="108" cy="250" rx="25" ry="22" fill="#ef8f9a" opacity=".5"/><ellipse cx="232" cy="250" rx="25" ry="22" fill="#ef8f9a" opacity=".5"/><ellipse cx="108" cy="250" rx="14" ry="12" fill="#e8708a" opacity=".4"/><ellipse cx="232" cy="250" rx="14" ry="12" fill="#e8708a" opacity=".4"/>
+{eye(130)}{eye(210)}
+<path d="M101 176 Q122 152 152 168" stroke="#6a4a2c" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M188 168 Q218 152 239 176" stroke="#6a4a2c" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<path d="M178 206 Q182 236 184 252 Q176 262 160 255" stroke="#d3a68e" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M163 257 q4 3 7 1 M177 258 q4 1 6 -2" stroke="#a8745e" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M232 300 l8 -10 11 -2 -4 12 -10 8Z" fill="#b06a3c" {K} stroke-width="2.5"/><path d="M240 290 l4 -14 -5 -9 M232 300 l-11 5 -2 10" stroke="#8a6a5a" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M237 297 l6 -3" stroke="#6fa893" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M140 296 C148 285 160 280 170 286 C180 280 192 285 200 296 Q170 292 140 296Z" fill="#a8182c" {K} stroke-width="2.5"/>
+{both('M112 150 C84 166 70 196 84 222 C94 242 74 258 62 244', 22)}
+<path d="M170 128 C140 132 106 138 84 190 C70 150 84 70 170 66 C256 70 270 150 256 190 C234 138 200 132 170 128Z" fill="{HA}" {K}/>
+{both('M158 122 C110 118 92 142 78 176 C70 196 52 190 54 176', 26)}{both('M164 106 C112 92 74 108 62 144 C56 162 40 156 42 142', 28)}{both('M168 88 C130 56 82 62 62 96 C52 112 38 104 42 92', 30)}
+{both('M172 66 C150 28 104 30 92 56 C86 72 104 80 110 68', 28)}{lock('M206 112 C186 98 178 74 190 54 C200 38 184 26 172 36 C150 52 152 92 136 112', 26)}
+<g transform="translate(0 20)"><path d="M178 14 C158 14 148 30 148 44 C148 62 164 74 182 72 C168 66 162 56 162 44 C162 30 168 18 178 14Z" fill="{GOLD}" {K} stroke-width="3.5"/>{star(190, 42, 13, '#fff3c4')}<path d="M146 76 h48" stroke="{GOLD}" stroke-width="7" stroke-linecap="round"/><circle cx="146" cy="76" r="5" fill="#fff" stroke="#15100d" stroke-width="2.5"/><circle cx="194" cy="76" r="5" fill="#fff" stroke="#15100d" stroke-width="2.5"/></g>
+{''.join(f'<path d="M{x-4} 300 l-4 34 M{x} 300 v40 M{x+4} 300 l4 34" stroke="#15100d" stroke-width="5" stroke-linecap="round"/><path d="M{x-4} 300 l-4 33 M{x} 300 v39 M{x+4} 300 l4 33" stroke="#eef4f8" stroke-width="2.6" stroke-linecap="round"/><circle cx="{x}" cy="294" r="8" fill="#fff" {K} stroke-width="3"/>' for x in (82, 258))}''')
+JAW = doc(340, 420, f'<path d="M142 300 H198 V345 C190 357 181 362 170 362 C159 362 150 357 142 345Z" fill="{CU}"/><path d="M142 345 C150 357 159 362 170 362 C181 362 190 357 198 345" fill="none" {K}/><path d="M142 302 V345 M198 302 V345" stroke="#b98a72" stroke-width="3"/><path d="M143 299 Q170 302 197 299 Q188 315 170 316 Q152 315 143 299Z" fill="#c2263a" {K} stroke-width="2.5"/><path d="M159 307 q11 4 22 0" stroke="#f0a0a4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M160 338 q10 5 20 0" stroke="#d3a68e" stroke-width="3.5" fill="none" stroke-linecap="round"/>')
+MOUTH = doc(340, 420, '<path d="M138 280 H202 V354 H138Z" fill="#1a0c10"/><path d="M150 294 h40 v7 h-40Z" fill="#fffaf0"/><path d="M98 180 H242 V236 H98Z" fill="#fffaf0"/>')
+LIDS = doc(340, 420, ''.join(f'<path d="M{x-29} 210 Q{x-4} 182 {x+29} 208 Q{x+6} 234 {x-29} 210Z" fill="{CU}"/><path d="M{x-24} 202 Q{x-2} 184 {x+25} 201" stroke="#a9c7c4" stroke-width="8" fill="none" opacity=".7" stroke-linecap="round"/><path d="M{x-29} 210 Q{x+4} 232 {x+29} 208" fill="none" stroke="#15100d" stroke-width="5.5" stroke-linecap="round"/>'+''.join(f'<path d="M{x+a} {y} l{e} 9" stroke="#15100d" stroke-width="3.5" stroke-linecap="round"/>' for a, y, e in ((-19, 216, -4), (-7, 221, -2), (7, 222, 1), (19, 216, 4))) for x in (130, 210)))
 HANDS = doc(960, 1080, hand(1)+hand(-1))
 # panel on the right, and bits
 PANEL = doc(900, 920, f'<rect x="10" y="10" width="880" height="900" rx="26" fill="#efe3c4" {K}/><rect x="28" y="28" width="844" height="864" rx="16" fill="none" stroke="#a3742e" stroke-width="4"/><rect x="38" y="38" width="824" height="844" rx="12" fill="none" stroke="#a3742e" stroke-width="2"/>'+''.join(f'<g transform="translate({x} {y})"><circle r="17" fill="#efe3c4" stroke="#a3742e" stroke-width="3"/><path d="M0 -11 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z" fill="#8d2434"/></g>' for x, y in ((40, 40), (860, 40), (40, 880), (860, 880))))
-Z = '♈♉♊♋♌♍♎♏♐♑♒♓'; PL = dict(sun='☉', moon='☽', mercury='☿', venus='♀', mars='♂', jupiter='♃', saturn='♄')
+Z = '♈♉♊♋♌♍♎♏♐♑♒♓'; PL = dict(sun='☉', moon='☽', mercury='☿', venus='♀', mars='♂', jupiter='♃', saturn='♄', uranus='♅', neptune='♆', pluto='♇')
 def pt(r, a): a = math.radians(a); return f'{240-r*math.cos(a):.1f} {240+r*math.sin(a):.1f}'
 WHEEL = doc(480, 480, f'<circle cx="240" cy="240" r="234" fill="#2a2350" {K}/><circle cx="240" cy="240" r="178" fill="#1a1636" stroke="{BR}" stroke-width="5"/><circle cx="240" cy="240" r="228" fill="none" stroke="{BR}" stroke-width="5"/>'+''.join(f'<path d="M{pt(178, i*30)} L{pt(228, i*30)}" stroke="{BR}" stroke-width="4"/><text x="{pt(203, i*30+15).split()[0]}" y="{float(pt(203, i*30+15).split()[1])+13:.1f}" text-anchor="middle" font-family="DejaVu Sans" font-size="36" fill="#f6efd6">{c}&#xFE0E;</text>' for i, c in enumerate(Z))+''.join(f'<circle cx="{R.randint(120,360)}" cy="{R.randint(120,360)}" r="1.6" fill="#dfe3ff" opacity=".6"/>' for _ in range(40))+f'<circle cx="240" cy="240" r="20" fill="#4a7a8a" {K}/><path d="M228 232 q8 -6 12 2 q8 2 10 10 q-10 6 -16 -2Z" fill="#6ab06a"/>')
-S = {'panel': (900, 920, PANEL), 'head': (340, 420, HEAD), 'jaw': (340, 420, JAW), 'mouth': (340, 420, MOUTH), 'lids': (340, 420, LIDS), 'hands': (960, 1080, HANDS), 'bulbs0': (960, 1080, bulbs(0)), 'bulbs1': (960, 1080, bulbs(1)), 'wheel': (480, 480, WHEEL),
+S = {'panel': (900, 920, PANEL), 'head': (340, 420, HEAD), 'jaw': (340, 420, JAW), 'mouth': (340, 420, MOUTH), 'hair': (340, 420, HAIRBACK), 'bust': (400, 290, BUST), 'eyes': (340, 420, EYES), 'lids': (340, 420, LIDS), 'hands': (960, 1080, HANDS), 'bulbs0': (960, 1080, bulbs(0)), 'bulbs1': (960, 1080, bulbs(1)), 'wheel': (480, 480, WHEEL),
      'ticket': (560, 250, doc(560, 250, f'<path d="M10 10 H550 V90 a22 22 0 0 0 0 70 V240 H10 V160 a22 22 0 0 0 0 -70Z" fill="#f6efd6" {K}/><path d="M40 36 H520 M40 214 H520" stroke="#a3742e" stroke-width="4" stroke-dasharray="4 10" stroke-linecap="round"/>'))}
-for n, g in PL.items(): S[f'pl_{n}'] = (60, 60, doc(60, 60, f'<circle cx="30" cy="30" r="25" fill="{dict(sun="#f2c35a", moon="#e9e4f2", mercury="#9fb6c9", venus="#e6a0b4", mars="#d8705a", jupiter="#d9b48a", saturn="#b9a25a")[n]}" {K} stroke-width="3"/><text x="30" y="43" text-anchor="middle" font-family="DejaVu Sans" font-size="36" fill="#15100d">{g}&#xFE0E;</text>'))
+for n, g in PL.items(): S[f'pl_{n}'] = (60, 60, doc(60, 60, f'<circle cx="30" cy="30" r="25" fill="{dict(sun="#f2c35a", moon="#e9e4f2", mercury="#9fb6c9", venus="#e6a0b4", mars="#d8705a", jupiter="#d9b48a", saturn="#b9a25a", uranus="#8fd0d6", neptune="#7f9be0", pluto="#a98aa6")[n]}" {K} stroke-width="3"/><text x="30" y="43" text-anchor="middle" font-family="DejaVu Sans" font-size="36" fill="#15100d">{g}&#xFE0E;</text>'))
 S['glow'] = (420, 420, doc(420, 420, '<circle cx="210" cy="210" r="210" fill="url(#gl)"/>', '<radialGradient id="gl"><stop offset=".3" stop-color="#c9a0ff" stop-opacity=".9"/><stop offset="1" stop-color="#8a5cd8" stop-opacity="0"/></radialGradient>'))
 S['mark'] = (74, 74, doc(74, 74, '<circle cx="37" cy="37" r="32" fill="none" stroke="#f2c35a" stroke-width="6"/>'))
 # ---- the deck ----
@@ -116,6 +155,6 @@ if __name__ == '__main__':
     for i, c in enumerate(D): T.paste(c, (i % 11*240+5, i//11*408+4))
     T.save('/tmp/deck.png')
     im = Image.open(f'{OUT}/bg_oracle.jpg').convert('RGBA')
-    for n, x, y in (('o_mouth', 305, 190), ('o_jaw', 305, 198), ('o_head', 305, 190)): im.alpha_composite(Image.open(f'{OUT}/{n}.png').convert('RGBA'), (x, y))
+    for n, x, y in (('o_hair', 305, 158), ('o_mouth', 305, 158), ('o_jaw', 305, 170), ('o_head', 305, 158)): im.alpha_composite(Image.open(f'{OUT}/{n}.png').convert('RGBA'), (x, y))
     bl = Image.open(f'{OUT}/g_ball.png').convert('RGBA').resize((180, 196)); im.alpha_composite(bl, (385, 606)); im.alpha_composite(Image.open(f'{OUT}/o_hands.png').convert('RGBA')); im.alpha_composite(Image.open(f'{OUT}/o_front.png').convert('RGBA')); im.alpha_composite(Image.open(f'{OUT}/o_bulbs0.png').convert('RGBA')); im.alpha_composite(Image.open(f'{OUT}/o_panel.png').convert('RGBA'), (960, 60)); im.alpha_composite(Image.open(f'{OUT}/o_wheel.png').convert('RGBA'), (1170, 110))
     im.convert('RGB').resize((1600, 900)).save('/tmp/oracle.png')

@@ -28,6 +28,9 @@ function orbits() as Object
         mars: [1.52371034#, 0.0933941#, 1.84969142#, -4.55343205#, -23.94362959#, 49.55953891#, 19140.30268499#, 0.44441088#, -0.29257343#]
         jupiter: [5.202887#, 0.04838624#, 1.30439695#, 34.39644051#, 14.72847983#, 100.47390909#, 3034.74612775#, 0.21252668#, 0.20469106#]
         saturn: [9.53667594#, 0.05386179#, 2.48599187#, 49.95424423#, 92.59887831#, 113.66242448#, 1222.49362201#, -0.41897216#, -0.28867794#]
+        uranus: [19.18916464#, 0.04725744#, 0.77263783#, 313.23810451#, 170.9542763#, 74.01692503#, 428.48202785#, 0.40805281#, 0.04240589#]
+        neptune: [30.06992276#, 0.00859048#, 1.77004347#, -55.12002969#, 44.96476227#, 131.78422574#, 218.45945325#, -0.32241464#, -0.00508664#]
+        pluto: [39.48211675#, 0.2488273#, 17.14001206#, 238.92903833#, 224.06891629#, 110.30393684#, 145.20780515#, -0.04062942#, -0.01183482#]
     }
 end function
 
@@ -66,7 +69,7 @@ function longitudes(d as Double) as Object
     e = place(o.earth, t#)
     drift# = 1.396971# * t#
     sky = { sun: wrap(bearing(-e.y, -e.x) + drift#) }
-    for each n in ["mercury", "venus", "mars", "jupiter", "saturn"]
+    for each n in ["mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]
         p = place(o[n], t#)
         sky[n] = wrap(bearing(p.y - e.y, p.x - e.x) + drift#)
     end for
@@ -108,4 +111,64 @@ end function
 
 function signs() as Object
     return ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"]
+end function
+
+' the degree of the zodiac coming up over the eastern horizon: d as above, at this latitude and longitude (east is plus)
+function rising(d as Double, lat as Double, lon as Double) as Double
+    ramc# = wrap(280.46061837# + 360.98564736629# * d + lon)
+    eps# = 23.4393# - 0.00000035626# * d
+    return bearing(dcos(ramc#), 0 - (dsin(ramc#) * dcos(eps#) + dsin(lat) / dcos(lat) * dsin(eps#)))
+end function
+
+' a birth chart. b is [day number since 1970, seconds into that day, latitude, longitude, 1 if the time is known]
+function chartOf(b as Object) as Object
+    d# = b[0] - 10957.5# + b[1] / 86400#
+    c = { at: longitudes(d#), timed: (b[4] = 1) }
+    if c.timed then c.at.rising = rising(d#, b[2], b[3])
+    return c
+end function
+
+' how two places in the sky stand to each other: [name, how far off exact, 0 for together 1 for easy 2 for hard], or invalid
+function aspect(a as Double, b as Double, orb as Double) as Dynamic
+    g# = wrap(a - b)
+    if g# > 180 then g# = 360# - g#
+    for each k in [[0, "conjunct", 0], [60, "sextile", 1], [90, "square", 2], [120, "trine", 1], [180, "opposite", 2]]
+        off# = Abs(g# - k[0])
+        if off# <= orb then return [k[1], off#, k[2]]
+    end for
+    return invalid
+end function
+
+' what today's sky is doing to a birth chart, strongest first: the slow planets to the personal ones count for most
+function transits(now as Object, c as Object) as Object
+    weight = { pluto: 10, neptune: 9, uranus: 9, saturn: 10, jupiter: 7, mars: 5, sun: 2, venus: 2, mercury: 2 }
+    wide = { pluto: 2, neptune: 2, uranus: 2, saturn: 2.5, jupiter: 2, mars: 1.5, sun: 1, venus: 1, mercury: 1 }
+    near = { sun: 10, moon: 10, rising: 10, mercury: 6, venus: 7, mars: 7, jupiter: 3, saturn: 4 }
+    o = []
+    for each t in weight
+        for each n in near
+            if c.at[n] <> invalid then
+                skip = (n = "moon" and not c.timed)
+                if not skip then
+                    a = aspect(now.at[t], c.at[n], wide[t])
+                    if a <> invalid then
+                        s = weight[t] + near[n] - a[1] * 3
+                        ' a planet coming home is an event in itself
+                        if t = n and a[0] = "conjunct" and (t = "saturn" or t = "jupiter") then s = s + 12
+                        o.Push({ t: t, n: n, a: a[0], off: a[1], k: a[2], s: s })
+                    end if
+                end if
+            end if
+        end for
+    end for
+    for i = 0 to o.Count() - 2
+        for j = i + 1 to o.Count() - 1
+            if o[j].s > o[i].s then
+                q = o[i]
+                o[i] = o[j]
+                o[j] = q
+            end if
+        end for
+    end for
+    return o
 end function

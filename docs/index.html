@@ -135,10 +135,23 @@
 </section>
 
 <section id='fate'>
-  <img id='fImg' alt='Madame Verdigris, a green copper fortune teller in a wooden cabinet, with three tarot cards' style='width:100%;border-radius:12px;display:block;margin-bottom:12px'>
+  <img id='fImg' alt='Madame Verdigris, a doll-faced fortune teller with piled-up blonde curls and a teal gown, in a wooden cabinet, with three tarot cards' style='width:100%;border-radius:12px;display:block;margin-bottom:12px'>
   <div class='row' style='margin-top:0'><button class='b' data-fate='fortune'>My fortune</button><button class='b' data-fate='one'>One card</button><button class='b' data-fate='three'>Three cards</button><button class='b' data-fate='stars'>My stars</button></div>
   <p id='fState' role='status'>Tap one and watch the TV.</p>
   <div class='row'><label for='fSign' class='muted'>Your sign</label><select id='fSign' style='width:auto;margin:0'><option value=''>Choose</option><option value='0'>Aries</option><option value='1'>Taurus</option><option value='2'>Gemini</option><option value='3'>Cancer</option><option value='4'>Leo</option><option value='5'>Virgo</option><option value='6'>Libra</option><option value='7'>Scorpio</option><option value='8'>Sagittarius</option><option value='9'>Capricorn</option><option value='10'>Aquarius</option><option value='11'>Pisces</option></select><button class='b alt' id='fVoice'>Her voice: on</button></div>
+  <div id='fSound' style='display:none'><div class='row'><label for='fWho' class='muted'>Voice</label><select id='fWho' style='width:auto;max-width:60%;margin:0'></select></div>
+    <div class='row pick' role='group' aria-label='How fast she talks'><button class='b alt' data-speed='normal'>Normal speed</button><button class='b alt' data-speed='slow'>Slow</button><button class='b alt' data-speed='slower'>Slower</button></div></div>
+  <details class='card' id='fBirth'><summary style='cursor:pointer'><b id='bTitle'>Give her your birth details for a real chart</b></summary>
+    <p class='muted'>With only your sign, she reads the sky the way a newspaper does. With your birth date, time and place she works out your own chart: Moon sign, rising sign, and what today's planets are doing to it.</p>
+    <label for='bDate' class='muted'>Birth date</label><input id='bDate' type='date'>
+    <label for='bTime' class='muted'>Time, as the clock said where you were born</label><input id='bTime' type='time'>
+    <label style='display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:8px 0'><input id='bNone' type='checkbox' style='width:26px;height:26px;margin:0;flex:none'>I don't know the time</label>
+    <label for='bPlace' class='muted'>Town or city</label><div style='display:flex;gap:6px'><input id='bPlace' autocomplete='off' placeholder='Boston' style='margin:0'><button class='b' id='bFind' style='margin:0'>Find</button></div>
+    <div id='bFound' class='list'></div>
+    <div class='row'><button class='b' id='bSave'>Save my chart</button><button class='b alt' id='bForget' style='display:none'>Forget it</button></div>
+    <p class='muted' id='bSay' role='status'></p>
+    <p class='muted'>Kept on this phone and your Roku only. Looking up the town sends just its name to open-meteo.com.</p>
+  </details>
   <h2>Talk to her</h2>
   <div id='fChat' role='log' aria-live='polite'><p class='muted'>Ask her anything. To talk instead of type, use the microphone on your phone's keyboard.</p></div>
   <form id='fForm' style='display:flex;gap:6px;margin-top:8px'><input id='fAsk' aria-label='Ask Madame Verdigris' placeholder='Will I ever find my other glove?' maxlength='500' autocomplete='off' style='margin:0'><button class='b' style='margin:0'>Ask</button></form>
@@ -373,6 +386,11 @@
   <button class='b alt' onclick='launch()'>Open Roku Link on the TV</button>
   <p class='muted'>Chrome will ask once whether this page may reach devices on your network — allow it. The first time, install the Roku Link channel on your Roku: see the <a href='https://github.com/FaeMayhem/roku-link#readme' style='color:#c9b7e8'>setup guide</a>.</p>
   <button class='b alt' id='findBtn' style='display:none' onclick='findRoku()'>Find my Roku</button>
+  <h2>Waking the Roku</h2>
+  <div class='card' id='wake'><b>Can this app wake your Roku?</b><p class='muted' id='wakeSay' role='status' style='margin:6px 0 10px'>Tap the button to find out.</p>
+    <button class='b' onclick='checkWake()'>Check</button>
+    <p class='muted'>Newer Rokus only obey Roku's own app until you allow others. On the TV, with any remote or the Roku app:</p>
+    <p>Settings → System → Advanced system settings → Control by mobile apps → Network access → <b>Enabled</b></p></div>
   <h2>Move my lists</h2>
   <p class='muted' id='mvHow'>Sends your favorites, stations, saved streams and crate somewhere else. To move them into the Roku Link app, tap the button and choose <b>Roku Link</b> from the menu. Anyone you send the link to can see those lists.</p>
   <button class='b' onclick='shareLists()'>Send my lists</button>
@@ -411,21 +429,32 @@ const lan = (url, opts) => APP
 const nap = ms => new Promise(r => setTimeout(r, ms));
 const quick = ms => AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {};
 async function here() { try { await lan(chan() + '/ping', quick(2500)); return true; } catch (e) { return false; } }
-// a sleeping Roku ignores "launch" until a button is pressed, so press some first
+// Newer Rokus ignore buttons from any app but Roku's own until you allow it, and a sleeping one needs a button to wake
+const ALLOW = 'On the TV: Settings → System → Advanced system settings → Control by mobile apps → Network access → Enabled.';
+const press = k => lan(ecp() + '/keypress/' + k, Object.assign({ method: 'POST' }, quick(5000)));
+let blocked = false;
+const refused = e => /\b40[13]\b/.test(String(e && e.message));
+// what the Roku says about itself; only the phone app is allowed to read it
+async function device() { if (!APP || !ip) return null; try { const t = await (await lan(ecp() + '/query/device-info', quick(4000))).text(), f = k => (t.match(new RegExp('<' + k + '>([^<]*)<')) || [])[1] || ''; return { power: f('power-mode'), ecp: f('ecp-setting-mode').toLowerCase(), name: f('user-device-name') || f('model-name') }; } catch (e) { return null; } }
 async function launch() {
   if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
-  const press = k => lan(ecp() + '/keypress/' + k, Object.assign({ method: 'POST' }, quick(5000)));
   log('Waking the Roku…');
-  let heard = false;
-  for (const k of ['PowerOn', 'Home']) { try { await press(k); heard = true; } catch (e) {} await nap(1300); }
+  let heard = false; blocked = false;
+  for (const k of ['PowerOn', 'Home']) { try { await press(k); heard = true; } catch (e) { if (refused(e)) { blocked = true; heard = true; } } await nap(1300); }
   for (let t = 0; t < 2; t++) {
-    try { await lan(ecp() + '/launch/dev', Object.assign({ method: 'POST' }, quick(5000))); heard = true; } catch (e) {}
+    try { await lan(ecp() + '/launch/dev', Object.assign({ method: 'POST' }, quick(5000))); heard = true; } catch (e) { if (refused(e)) { blocked = true; heard = true; } }
     log('Opening Roku Link on the TV…');
     for (let k = 0; k < 7; k++) { await nap(1200); if (await here()) { log('Roku Link is open.'); return; } }
   }
-  log(heard ? 'The Roku is awake but Roku Link did not open. Try once more.' : 'Could not reach the Roku. Same Wi-Fi? Did you allow local network access?');
+  if (blocked) { showWake(); log('Your Roku won’t let this app wake it until you allow it. ' + ALLOW); }
+  else log(heard ? 'The Roku is awake but Roku Link did not open. Try once more.' : 'Could not reach the Roku. Same Wi-Fi? Did you allow local network access?');
   throw new Error('no answer');
 }
+function showWake(d) {
+  const no = blocked || (d && /limited|disabled/.test(d.ecp)), yes = d && !no && (d.ecp || '');
+  $('wake').style.borderColor = no ? '#e0a542' : ''; $('wakeSay').textContent = no ? 'Your Roku is blocking it. Change the setting below once, and it stays changed.' : yes ? 'Your Roku allows it. It’s ' + (d.power === 'PowerOn' ? 'awake now.' : 'asleep now (' + (d.power || 'unknown') + ').') : APP ? 'Tap the button to find out.' : 'Only the Roku Link phone app can check this. The setting below is worth a look either way.';
+}
+async function checkWake() { if (!APP) { showWake(); return; } $('wakeSay').textContent = 'Asking the Roku…'; const d = await device(); if (!d) { $('wakeSay').textContent = 'The Roku didn’t answer at all. It may be fully asleep or off the Wi-Fi.'; return; } blocked = false; showWake(d); }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // tabs
@@ -458,7 +487,14 @@ function guessFormat(u) {
   return 'hls';
 }
 const ytId = u => (String(u).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/) || [])[1];
-async function awake() { if (!await here()) await launch(); }
+// Roku Link can still be running behind a dark screen, so look at the power too, now and then
+let lookedAt = 0;
+async function awake() {
+  if (!await here()) { await launch(); lookedAt = Date.now(); return; }
+  if (!APP || Date.now() - lookedAt < 120000) return;
+  lookedAt = Date.now(); const d = await device();
+  if (d && d.power && d.power !== 'PowerOn') await launch();
+}
 let viaScan = false, scanTv = (() => { try { return localStorage.getItem('scanTv') !== 'false'; } catch (e) { return true; } })();
 async function playUrl(u, name, fmt, x) {
   u = (u || '').trim(); x = x || {};
@@ -480,7 +516,7 @@ async function stop() {
 async function key(k) {
   if (!ip) { showTab('setup'); return; }
   try { await lan(ecp() + '/keypress/' + k, { method: 'POST' }); log('Sent ' + k); }
-  catch (e) { log('Could not reach the Roku.'); }
+  catch (e) { if (refused(e)) { blocked = true; log('Your Roku is blocking buttons from this app. ' + ALLOW); return; }  log('Could not reach the Roku.'); }
 }
 
 async function rokuSearch() {
@@ -967,12 +1003,12 @@ async function fSend(v, phase) {
   return null;
 }
 const fTag = g => (g.cards || []).map(c => c.name + (c.rev ? ', upside down' : '')).join('  ·  ');
-function fHear(g) { fBegin(''); if (!g) return; fSays('her', g.line, fTag(g)); fTalk.push({ role: 'assistant', content: g.line }); fTell('She’s answered. Tap another whenever you like.'); log('Madame Verdigris is on the TV.'); }
+function fHear(g) { fBegin(''); if (!g) return; fSounds(g); fSays('her', g.line, fTag(g)); fTalk.push({ role: 'assistant', content: g.line }); fTell('She’s answered. Tap another whenever you like.'); log('Madame Verdigris is on the TV.'); }
 async function fDo(v, q) {
   if (!ip) { showTab('setup'); log('Enter the Roku IP first.'); return; }
-  if (v === 'stars' && fSign === '') { $('fSign').focus(); fTell('Choose your sign first, just below.'); return; }
+  if (v === 'stars' && fSign === '' && !born) { $('fSign').focus(); fTell('Choose your sign first, just below.'); return; }
   const run = fBegin(v), mine = () => run === fRun; fBusy = false;
-  if (v === 'stars') { try { if (await here()) await lan(chan() + '/oracle?v=sign:' + fSign); } catch (e) {} }
+  if (v === 'stars') { try { if (await here()) await lan(chan() + '/oracle?v=' + encodeURIComponent(born ? 'born:' + bornLine() : 'sign:' + fSign)); } catch (e) {} }
   if (v === 'three' && fKey()) {
     const g = await fSend('deal3', 'wait'); if (!mine()) return;
     if (g && g.cards.length === 3) {
@@ -1003,7 +1039,7 @@ async function fAskHer(q) {
     else if (tv) { const why = $('log').textContent, r = await fSend('ask:' + q); fHear(r); log(why); }
   } finally { fBusy = false; }
 }
-const WHO = `You are Madame Verdigris, a copper fortune-telling automaton gone green with age, bolted into a wooden cabinet in an old house full of ghosts and cats. People talk to you from a phone and your words are typed out on a television and spoken aloud.
+const WHO = `You are Madame Verdigris, a clockwork doll who tells fortunes, porcelain-faced and copper underneath, bolted into a wooden cabinet in an old house full of ghosts and cats. People talk to you from a phone and your words are typed out on a television and spoken aloud.
 How you talk: dry, warm, a little nosy, plain words, short sentences. You call people "dear" now and then, not every time. Specific and funny about small household things. No purple mysticism, no vague inspirational phrases, no lists, no emoji, no stage directions or asterisks. At most 60 words, or 90 when reading three cards. End when you've said it; don't always ask a question back.
 Who else lives here: Petunia, a ghost who was a Victorian anatomist and labels everything; Atticus, a ghost fond of his top hat; Celandine, a ghost who keeps herbs; Tommy, a tabby who takes two bites of his supper and leaves, and grabs with claws when he's wound up; Yin, called Kitten or Princess Pretty Paws, a shy ragdoll who hisses and slinks off; Vesalius, a bold black cat; Gerald, a robot vacuum and a menace. Mention them only when it fits.
 What you do: tarot, fortunes, the stars, and ordinary conversation. Only name cards you're told are on the table; if someone wants cards, tell them to press Three cards. Only state planet positions you've been given. If you're asked sincerely whether you're a real machine or an AI, say you're a character, with Claude, an AI, doing the talking.
@@ -1036,7 +1072,52 @@ $('fSign').onchange = e => { fSign = e.target.value; keepL('sign', fSign); };
 $('fVoice').onclick = async () => { if (await newer('/oracle?v=voice:' + (fVoice ? 'off' : 'on'), fVoice ? 'She’ll keep it to writing.' : 'She’ll speak up.', 21)) { fVoice = !fVoice; $('fVoice').textContent = 'Her voice: ' + (fVoice ? 'on' : 'off'); } };
 document.querySelectorAll('[data-fate]').forEach(b => b.onclick = () => fDo(b.dataset.fate));
 $('fForm').onsubmit = e => { e.preventDefault(); fAskHer($('fAsk').value); };
-async function fMeet() { const g = await fInfo(); if (!g) return; fVoice = g.voice !== false; $('fVoice').textContent = 'Her voice: ' + (fVoice ? 'on' : 'off'); if (fSign === '' && g.sign >= 0) { fSign = String(g.sign); $('fSign').value = fSign; } }
+function fSounds(g) {
+  if (!g || g.voices == null) return;
+  const l = g.voices ? g.voices.split('|') : [], sel = $('fWho'), was = [...sel.options].map(o => o.value).slice(1).join('|');
+  $('fSound').style.display = l.length ? '' : 'none';
+  if (was !== g.voices) sel.innerHTML = '<option value="">The Roku’s own choice</option>' + l.map((v, i) => '<option value="' + esc(v) + '">' + (i + 1) + '. ' + esc(v) + '</option>').join('');
+  sel.value = g.voicename || ''; document.querySelectorAll('[data-speed]').forEach(b => { const on = b.dataset.speed === g.speed; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+async function fTry(v) { fBegin(''); const g = await fSend(v); if (g) { fSounds(g); fVoice = true; $('fVoice').textContent = 'Her voice: on'; fTell('That’s how she sounds now.'); } }
+$('fWho').onchange = e => fTry('as:' + e.target.value);
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => fTry('speed:' + b.dataset.speed));
+// ---- a birth chart ----
+let born = load('born', null), bSpot = born ? born.spot : null;
+// clock time somewhere, on some date, to real time: ask what that zone's clock said and correct for it (twice, for the daylight-saving edges)
+function zoned(date, time, tz) {
+  const want = Date.parse(date + 'T' + time + ':00Z'); let t = want;
+  for (let i = 0; i < 2; i++) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(t)).map(x => [x.type, x.value])); t += want - Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second); }
+  return t;
+}
+function bShow() {
+  $('bTitle').textContent = born ? 'Your birth chart: ' + born.date + ', ' + born.spot.n : 'Give her your birth details for a real chart'; $('bForget').style.display = born ? '' : 'none';
+  if (born) { $('bDate').value = born.date; $('bTime').value = born.time || ''; $('bNone').checked = !born.time; $('bPlace').value = born.spot.n; } $('bTime').disabled = $('bNone').checked;
+}
+$('bNone').onchange = () => { $('bTime').disabled = $('bNone').checked; };
+$('bPlace').oninput = () => { bSpot = null; };
+$('bFind').onclick = async () => {
+  const q = $('bPlace').value.split(',')[0].trim(); if (q.length < 2) { $('bSay').textContent = 'Type a town first.'; return; }
+  $('bFound').innerHTML = '<p class="muted">Looking…</p>';
+  try {
+    const l = ((await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&name=' + encodeURIComponent(q), quick(9000))).json()).results || []).filter(r => r.timezone);
+    $('bFound').innerHTML = l.length ? '' : '<p class="muted">Nothing found. Try the nearest bigger town.</p>';
+    l.forEach(r => { const b = document.createElement('button'); b.className = 'b alt'; b.style.cssText = 'display:block;width:100%;text-align:left;padding:14px'; b.textContent = [r.name, r.admin1, r.country].filter(Boolean).join(', '); b.onclick = () => { bSpot = { n: b.textContent, la: r.latitude, lo: r.longitude, tz: r.timezone }; $('bPlace').value = bSpot.n; $('bFound').innerHTML = ''; $('bSay').textContent = 'Good. Now save it.'; }; $('bFound').append(b); });
+  } catch (e) { $('bFound').innerHTML = '<p class="muted">Couldn’t look it up. Try again in a moment.</p>'; }
+};
+// days and seconds apart, because the Roku rounds big numbers
+function bornLine() { const t = Math.round(zoned(born.date, born.time || '12:00', born.spot.tz) / 1000), d = Math.floor(t / 86400); return [d, t - d * 86400, (+born.spot.la).toFixed(3), (+born.spot.lo).toFixed(3), born.time ? 1 : 0].join(','); }
+$('bSave').onclick = async () => {
+  const date = $('bDate').value, time = $('bNone').checked ? '' : $('bTime').value;
+  const no = !date ? 'She needs the date.' : !time && !$('bNone').checked ? 'She needs the time, or tick the box if you don’t know it.' : !bSpot ? 'Tap Find, then choose your town from the list.' : '';
+  if (no) { $('bSay').textContent = no; return; }
+  born = { date, time, spot: bSpot }; keepL('born', born); bShow(); $('bSay').textContent = 'Saved. Telling her…';
+  if (await newer('/oracle?v=' + encodeURIComponent('born:' + bornLine()), '', 24)) { $('bSay').textContent = 'She has it. Tap My stars.'; await nap(600); const g = await fInfo(); if (g && g.sign >= 0) { fSign = String(g.sign); keepL('sign', fSign); $('fSign').value = fSign; } }
+  else $('bSay').textContent = 'Saved on your phone. The TV needs Roku Link build 24 for this, open and awake.';
+};
+$('bForget').onclick = async () => { try { localStorage.removeItem('born'); } catch (e) {} born = null; bSpot = null; $('bDate').value = $('bTime').value = $('bPlace').value = ''; $('bNone').checked = false; bShow(); $('bSay').textContent = await newer('/oracle?v=born:', '', 24) ? 'Forgotten, here and on the Roku.' : 'Forgotten here. Open Roku Link on the TV and tap it again to clear it there.'; };
+bShow();
+async function fMeet() { const g = await fInfo(); if (!g) return; fSounds(g); fVoice = g.voice !== false; $('fVoice').textContent = 'Her voice: ' + (fVoice ? 'on' : 'off'); if (fSign === '' && g.sign >= 0) { fSign = String(g.sign); $('fSign').value = fSign; } }
 fShow();
 
 const SITE = 'https://petuniaspeculiarium.com/', SITE_RAW = 'https://raw.githubusercontent.com/FaeMayhem/petunias-peculiarium/main/';
@@ -1084,7 +1165,7 @@ async function look() {
   document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', !!s && s.look === b.dataset.look));
   onTv(s);
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
-  if (isOld(s, 22)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the fortune teller and the new games.';
+  if (isOld(s, 24)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the fortune teller and the new games.';
   if (s) peeking = setTimeout(look, 6000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });

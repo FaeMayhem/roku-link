@@ -1,4 +1,4 @@
-' Madame Verdigris, a copper fortune teller in a glass box. She has her own brain (oracle.json and sky.brs),
+' Madame Verdigris, a clockwork doll of a fortune teller in a glass box. She has her own brain (oracle.json and sky.brs),
 ' and she'll also read out whatever the phone sends her.
 ' ask = "fortune", "one", "three", "deal3" (deal, then wait for the phone to send the reading), "stars",
 '       "sign:4", "voice:off", "wait", "ask:some words", "say:some words", "hush"
@@ -7,14 +7,21 @@ sub init()
     m.prefs = CreateObject("roRegistrySection", "prefs")
     m.sign = -1
     if m.prefs.Exists("sign") then m.sign = Int(Val(m.prefs.Read("sign")))
+    m.chart = invalid
+    if m.prefs.Exists("born") then readBirth(m.prefs.Read("born"))
     m.loud = true
     if m.prefs.Exists("voice") then m.loud = (m.prefs.Read("voice") <> "off")
     m.back = pict(m.top, "", 1920, 1080, 0, 0)
     m.back.uri = "pkg:/images/bg_oracle.jpg"
+    m.bust = pict(m.top, "o_bust", 400, 290, 275, 512)
+    m.bust.scaleRotateCenter = [200, 290]
     m.skull = m.top.CreateChild("Group")
-    m.skull.translation = [305, 190]
+    m.skull.translation = [305, 158]
     m.skull.scaleRotateCenter = [170, 350]
+    pict(m.skull, "o_hair", 340, 420, 0, 0)
     pict(m.skull, "o_mouth", 340, 420, 0, 0)
+    m.eyes = pict(m.skull, "o_eyes", 340, 420, 0, 0)
+    m.look = 0
     m.jaw = pict(m.skull, "o_jaw", 340, 420, 0, 0)
     pict(m.skull, "o_head", 340, 420, 0, 0)
     m.lids = pict(m.skull, "o_lids", 340, 420, 0, 0)
@@ -47,6 +54,7 @@ sub init()
     m.arg = ""
     m.sounds = {}
     m.voice = m.top.CreateChild("Voice")
+    m.voice.observeField("voices", "onVoices")
     m.voice.control = "RUN"
     m.idle = CreateObject("roTimespan")
     m.ticker = m.top.CreateChild("Timer")
@@ -139,11 +147,12 @@ sub speak(t as String, kind as String)
         if t.Len() > 300 then size = 31
         if t.Len() > 420 then size = 27
     else if kind = "sky" then
-        top = 560
-        tall = 380
-        size = 36
-        if t.Len() > 300 then size = 32
-        if t.Len() > 420 then size = 28
+        top = 462
+        tall = 480
+        size = 40
+        if t.Len() > 300 then size = 36
+        if t.Len() > 430 then size = 32
+        if t.Len() > 560 then size = 29
     else if kind = "ticket" then
         top = 400
         tall = 210
@@ -161,8 +170,8 @@ sub speak(t as String, kind as String)
     m.body.width = 780
     x = 1020
     if kind = "ticket" then
-        m.body.width = 500
-        x = 1160
+        m.body.width = 450
+        x = 1185
     end if
     m.body.height = tall
     m.body.vertAlign = "center"
@@ -177,13 +186,18 @@ sub tellPhone()
     for each d in m.drawn
         c.Push({ name: d.name, rev: d.rev })
     end for
-    o = { id: "oracle", name: "Madame Verdigris", phase: m.mode, score: 0, best: 0, lives: 0, line: m.full, n: m.serial, kind: m.kind, cards: c, voice: m.loud, sign: m.sign }
+    o = { id: "oracle", name: "Madame Verdigris", phase: m.mode, score: 0, best: 0, lives: 0, line: m.full, n: m.serial, kind: m.kind, cards: c, voice: m.loud, sign: m.sign, born: (m.chart <> invalid), voices: m.voice.voices, voicename: setting("voicename", ""), speed: setting("speed", "slow") }
     if m.mode = "wait" or m.kind = "sky" then o.sky = skyWords()
     m.top.info = FormatJson(o)
     m.nap.control = "stop"
     m.nap.control = "start"
     m.idle.Mark()
 end sub
+
+function setting(k as String, d as String) as String
+    if m.prefs.Exists(k) then return m.prefs.Read(k)
+    return d
+end function
 
 ' stop and think a moment, then do it
 sub ponder(what as String, arg as String)
@@ -207,6 +221,17 @@ sub clearTable()
     end while
     m.cards = []
     m.drawn = []
+end sub
+
+' a birth: day number, seconds, latitude, longitude, whether the time's known. It never leaves this Roku.
+sub readBirth(t as String)
+    m.chart = invalid
+    a = t.Split(",")
+    if a.Count() < 5 then return
+    b = []
+    for each x in a: b.Push(Val(x)): end for
+    m.chart = chartOf(b)
+    m.sign = Int(m.chart.at.sun / 30)
 end sub
 
 ' ---- what she's been asked for ----
@@ -234,12 +259,38 @@ sub onAsk()
         m.mode = "wait"
         m.wait = 600
         tellPhone()
+    else if a.Left(5) = "born:" then
+        t = a.Mid(5)
+        if t = "" then
+            m.prefs.Delete("born")
+            m.chart = invalid
+        else
+            m.prefs.Write("born", t)
+            readBirth(t)
+            m.prefs.Write("sign", num(m.sign))
+        end if
+        m.prefs.Flush()
+        hints()
+        tellPhone()
     else if a.Left(5) = "sign:" then
         m.sign = Int(Val(a.Mid(5)))
         m.prefs.Write("sign", num(m.sign))
         m.prefs.Flush()
         hints()
         tellPhone()
+    else if a.Left(3) = "as:" or a.Left(6) = "speed:" then
+        ' try on a voice, or a speed, and say something in it
+        k = "speed"
+        if a.Left(3) = "as:" then k = "voicename"
+        m.prefs.Write(k, a.Mid(a.Instr(":") + 1))
+        m.prefs.Write("voice", "on")
+        m.prefs.Flush()
+        m.loud = true
+        m.voice.tune = "go"
+        clearTable()
+        m.pick = false
+        hints()
+        speak(fresh(["How's this? I can be somebody else if you'd rather.", "Testing. One, two, kidneys.", "Is that clearer, dear? I've had my gears oiled."]), "talk")
     else if a.Left(6) = "voice:" then
         m.loud = (a.Mid(6) = "on")
         m.prefs.Write("voice", a.Mid(6))
@@ -247,6 +298,11 @@ sub onAsk()
         if not m.loud then m.voice.say = ""
         tellPhone()
     end if
+end sub
+
+' the Roku has told us which voices it's got
+sub onVoices()
+    tellPhone()
 end sub
 
 sub onHush()
@@ -494,7 +550,7 @@ end function
 function skyWords() as String
     k = rightNow()
     t = "The Moon is " + phaseName(k.phase) + " in " + signs()[k.sign.moon] + ". The Sun is in " + signs()[k.sign.sun] + "."
-    for each n in ["mercury", "venus", "mars", "jupiter", "saturn"]
+    for each n in ["mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]
         t = t + " " + proper(n) + " is in " + signs()[k.sign[n]]
         if k.back[n] then t = t + ", retrograde"
         t = t + "."
@@ -505,16 +561,25 @@ end function
 function stars() as String
     k = rightNow()
     clearTable()
-    w = 440
+    w = 376
+    f = w / 440
     cx = 1410
-    cy = 320
+    cy = 268
     pict(m.table, "o_wheel", w, w, cx - w / 2, cy - w / 2)
     ' your own sign has a gold star on it
     a = (m.sign * 30 + 15) * 0.0174533
-    pict(m.table, "pl_mark", 74, 74, cx - 186 * Cos(a) - 37, cy + 186 * Sin(a) - 37)
+    pict(m.table, "pl_mark", 64, 64, cx - 186 * f * Cos(a) - 32, cy + 186 * f * Sin(a) - 32)
     put = []
-    ring = 138
-    for each n in ["sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn"]
+    if m.chart <> invalid then
+        ' where things stood the day you were born, pale, just inside the signs
+        for each n in ["sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn"]
+            a = m.chart.at[n] * 0.0174533
+            q = pict(m.table, "pl_" + n, 28, 28, cx - 150 * f * Cos(a) - 14, cy + 150 * f * Sin(a) - 14)
+            q.opacity = 0.55
+        end for
+    end if
+    ring = 102
+    for each n in ["sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]
         a = k.at[n] * 0.0174533
         r = ring
         ' step inwards when two are standing in the same place
@@ -522,15 +587,16 @@ function stars() as String
             for each q in put
                 dx = (cx - r * Cos(a)) - q[0]
                 dy = (cy + r * Sin(a)) - q[1]
-                if dx * dx + dy * dy < 1700 then r = r - 42
+                if dx * dx + dy * dy < 1050 then r = r - 32
             end for
         end for
-        if r < 40 then r = 40
+        if r < 34 then r = 34
         x = cx - r * Cos(a)
         y = cy + r * Sin(a)
         put.Push([x, y])
-        pict(m.table, "pl_" + n, 44, 44, x - 22, y - 22)
+        pict(m.table, "pl_" + n, 34, 34, x - 17, y - 17)
     end for
+    if m.chart <> invalid then return chartWords(k)
     s = signs()
     t = "The Moon is " + phaseName(k.phase) + " in " + s[k.sign.moon] + ". For a " + s[m.sign] + " that's " + m.words.houses[(k.sign.moon - m.sign + 12) mod 12] + ". " + m.words.moonsign[k.sign.moon]
     if m.sign = 0 or m.sign = 10 then t = t.Replace("For a " + s[m.sign], "For an " + s[m.sign])
@@ -543,6 +609,46 @@ function stars() as String
     t = t + " " + proper(n) + " is in " + s[k.sign[n]]
     if b = 1 then t = t + ", going backwards"
     t = t + ", over " + m.words.houses[(k.sign[n] - m.sign + 12) mod 12] + ". " + m.words.planets[n][b]
+    return t
+end function
+
+' a proper reading: your chart, what today's sky is doing to it, and where the Moon is
+function chartWords(k as Object) as String
+    s = signs()
+    c = m.chart
+    t = "You've the Sun in " + s[Int(c.at.sun / 30)]
+    inSign = c.at.moon - Int(c.at.moon / 30) * 30
+    if c.timed then
+        t = t + ", the Moon in " + s[Int(c.at.moon / 30)] + ", and " + s[Int(c.at.rising / 30)] + " rising. "
+    else if inSign > 7 and inSign < 23 then
+        t = t + " and the Moon in " + s[Int(c.at.moon / 30)] + ". "
+    else
+        t = t + ". "
+    end if
+    said = ""
+    n = 0
+    for each x in transits(k, c)
+        if n < 2 and x.t <> said then
+            said = x.t
+            n = n + 1
+            t = t + proper(x.t)
+            if k.back[x.t] then t = t + ", retrograde,"
+            who = proper(x.n)
+            if x.n = "rising" then who = "Ascendant"
+            t = t + " is " + x.a + " your " + who + ". "
+            if x.t = x.n and x.a = "conjunct" and m.words.back[x.t] <> invalid then
+                t = t + m.words.back[x.t] + " "
+            else
+                w = m.words.trans[x.t][x.k]
+                t = t + w.Replace("{n}", m.words.natal[x.n]).Replace("{N}", proper(m.words.natal[x.n])) + " "
+            end if
+        end if
+    end for
+    if n = 0 then t = t + "Nothing in the sky is leaning on you this week. Enjoy the quiet. "
+    first = Int(c.at.sun / 30)
+    if c.timed then first = Int(c.at.rising / 30)
+    h = (k.sign.moon - first + 12) mod 12
+    t = t + "The Moon's in " + s[k.sign.moon] + " tonight, your " + ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"][h] + " house: " + m.words.houses[h] + "."
     return t
 end function
 
@@ -655,6 +761,13 @@ sub onTick()
     if busy then tilt = 0.05
     m.skull.rotation = m.skull.rotation + (tilt - m.skull.rotation) * 0.2
     m.lids.visible = (busy or m.t mod 90 < 3)
+    ' she breathes, and her glass eyes click from side to side
+    breath = Sin(m.t * 0.1)
+    m.bust.scale = [1 + 0.008 * breath, 1 + 0.022 * breath]
+    m.skull.translation = [305, 156 - 3 * breath]
+    if m.t mod 47 = 0 then m.look = [0, -8, 0, 8, 0, 6, -6][Rnd(7) - 1]
+    if m.mode = "talk" and m.t mod 94 < 60 then m.look = 0
+    m.eyes.translation = [m.look, 0]
     if busy then
         m.glow.opacity = 0.55 + 0.35 * Sin(m.t * 0.35)
     else if m.glow.opacity > 0 then
@@ -674,7 +787,7 @@ sub onTick()
             n = Int(m.shown)
             m.body.text = m.full.Left(n)
             ch = m.full.Mid(n, 1)
-            if ch <> " " and ch <> "." and ch <> "," then drop = [4, 14, 9, 17, 2][(m.t \ 2) mod 5]
+            if ch <> " " and ch <> "." and ch <> "," then drop = [3, 14, 8, 17, 1][(m.t \ 2) mod 5]
             if n >= m.full.Len() then
                 m.body.text = m.full
                 m.mode = "idle"
