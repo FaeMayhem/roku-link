@@ -913,14 +913,14 @@
     <Group id="fire" visible="false">
       <Poster uri="pkg:/images/fire_bg.jpg" width="1920" height="1080"/>
       <Poster id="tubes" uri="pkg:/images/tubes.png" translation="[1280,320]" width="460" height="400" opacity="0.8"/>
-      <Poster id="flame0" uri="pkg:/images/flame_0.png" translation="[450,360]" width="560" height="470" visible="true"/>
-      <Poster id="flame1" uri="pkg:/images/flame_1.png" translation="[450,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame2" uri="pkg:/images/flame_2.png" translation="[450,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame3" uri="pkg:/images/flame_3.png" translation="[450,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame4" uri="pkg:/images/flame_4.png" translation="[450,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame5" uri="pkg:/images/flame_5.png" translation="[450,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame6" uri="pkg:/images/flame_6.png" translation="[450,360]" width="560" height="470" visible="false"/>
-      <Poster id="flame7" uri="pkg:/images/flame_7.png" translation="[450,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame0" uri="pkg:/images/flame_0.png" translation="[500,360]" width="560" height="470" visible="true"/>
+      <Poster id="flame1" uri="pkg:/images/flame_1.png" translation="[500,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame2" uri="pkg:/images/flame_2.png" translation="[500,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame3" uri="pkg:/images/flame_3.png" translation="[500,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame4" uri="pkg:/images/flame_4.png" translation="[500,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame5" uri="pkg:/images/flame_5.png" translation="[500,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame6" uri="pkg:/images/flame_6.png" translation="[500,360]" width="560" height="470" visible="false"/>
+      <Poster id="flame7" uri="pkg:/images/flame_7.png" translation="[500,360]" width="560" height="470" visible="false"/>
     </Group>
     <Animation id="tubeAnim" duration="9" repeat="true" easeFunction="linear">
       <FloatFieldInterpolator fieldToInterp="tubes.opacity" key="[0,0.18,0.3,0.45,0.62,0.8,1]" keyValue="[0.75,0.95,0.82,1.0,0.78,0.92,0.75]"/>

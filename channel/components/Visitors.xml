@@ -11,14 +11,14 @@
   <script type="text/brightscript"><![CDATA[
     sub init()
         m.dish = addPoster(m.top, "pkg:/images/dish.png", 150, 66)
-        m.dish.translation = [60, 934]
+        m.dish.translation = [300, 934]
         m.nip = addPoster(m.top, "", 140, 80)
         m.ball = { pic: addPoster(m.top, "", 72, 72), on: false, q: [], now: invalid, x: 0, t: 0 }
         m.ball.pic.scaleRotateCenter = [36, 36]
         m.sleeper = invalid
-        yin = newCat("yin", 392, 1)
-        ves = newCat("ves", 1142, -1)
-        tom = newCat("cat", 780, 1)
+        yin = newCat("yin", 423, 1)
+        ves = newCat("ves", 1143, -1)
+        tom = newCat("cat", 773, 1)
         m.cats = [tom, ves, yin]
         ' three ghosts at most; m.g is whichever one is being talked about, and the first of them otherwise
         m.gs = [newGhost(), newGhost(), newGhost()]
@@ -76,7 +76,7 @@
 
     function newCat(name as String, bed as Integer, faces as Integer) as Object
         c = { n: name, bed: bed, faces: faces, node: m.top.CreateChild("Group"), pics: {}, cur: "" }
-        c.Append({ q: [], now: invalid, t: 0, home: false, x: 0, g: 993, hop: 0, dir: 1, f: 0.0, awake: 0, wide: 0, pose: "sleep", beat: Rnd(4), met: 0, tint: "0xFFFFFFFF" })
+        c.Append({ up: 0, aim: 0, q: [], now: invalid, t: 0, home: false, x: 0, g: 993, hop: 0, dir: 1, f: 0.0, awake: 0, wide: 0, pose: "sleep", beat: Rnd(4), met: 0, tint: "0xFFFFFFFF" })
         return c
     end function
 
@@ -155,6 +155,7 @@
             c.awake = 0
             c.hop = 0
             c.pose = "sleep"
+            c.up = 0
             c.tint = tint
         end for
         for each g in m.gs
@@ -184,9 +185,13 @@
         if m.top.mode = "" then return
         if m.fire then
             settle(m.cats[0])
+            if Rnd(4) = 1 then perch(m.cats[0], 2)
             ' some nights the others are already there
             if m.top.guests and Rnd(2) = 1 then settle(m.cats[1])
-            if m.top.guests and Rnd(3) > 1 then settle(m.cats[2])
+            if m.top.guests and Rnd(3) > 1 then
+                settle(m.cats[2])
+                if Rnd(3) = 1 then perch(m.cats[2], 1)
+            end if
             m.rest.control = "start"
         end if
         nextVisit()
@@ -199,6 +204,53 @@
         c.hop = 0
         c.pose = napFor(c)
         nap(c)
+    end sub
+
+    ' ---- the cat tree: 1 is the middle shelf, 2 the top ----
+    function shelfAt(n as Integer) as Integer
+        return [967, 620, 330][n]
+    end function
+
+    sub perch(c as Object, n as Integer)
+        c.up = n
+        c.x = -22
+        c.g = shelfAt(n)
+        c.dir = 1
+        nap(c)
+    end sub
+
+    function shelfFree(n as Integer, who as Object) as Boolean
+        for each o in m.cats
+            if o.n <> who.n and (o.up = n or o.aim = n) then return false
+        end for
+        return true
+    end function
+
+    ' up by way of the step and the middle shelf, with a look round before the last hop
+    function climbing(c as Object, n as Integer, gait as String) as Object
+        c.aim = n
+        a = [going(250, gait), { k: "put", x: 250, dir: -1 }, hold("sit", [0], 9, 14), { k: "hop", x: -110, g: 822, n: 11 }, { k: "hop", x: -22, g: 620, n: 11 }]
+        if n = 2 then
+            a.Append([hold("sit", [0], 9, 16), { k: "hop", x: -22, g: 330, n: 12 }])
+        end if
+        a.Append([hold("sit", [0], 9, 40), { k: "bed", up: n }])
+        return a
+    end function
+
+    ' off to climb the tree, if there's a shelf going: Kitten likes the middle, the other two want the top
+    function shelfFor(c as Object) as Integer
+        n = 2
+        if c.n = "yin" then n = 1
+        if shelfFree(n, c) then return n
+        if c.n <> "yin" and shelfFree(1, c) then return 1
+        return 0
+    end function
+
+    sub climb(c as Object)
+        n = shelfFor(c)
+        if not m.fire or n = 0 or c.up > 0 then return
+        if not c.home then enter(c, 1)
+        tell(c, climbing(c, n, "walk"))
     end sub
 
     sub nextVisit()
@@ -278,6 +330,10 @@
         c.q = list
         c.now = invalid
         c.home = false
+        c.aim = 0
+        for each s in list
+            if s.up <> invalid then c.aim = s.up
+        end for
         c.hop = 0
         m.beat.control = "start"
     end sub
@@ -292,7 +348,11 @@
 
     ' home to the hearth, or away if there isn't one
     function homeward(c as Object, gait as String) as Object
-        if m.fire then return [going(c.bed, gait), { k: "bed" }]
+        if m.fire then
+            n = shelfFor(c)
+            if n > 0 and Rnd(4) = 1 then return climbing(c, n, gait)
+            return [going(c.bed, gait), { k: "bed" }]
+        end if
         edge = -390
         if c.dir > 0 then edge = 1940
         return [going(edge, gait), { k: "off" }]
@@ -372,13 +432,42 @@
             c.t = 0
         end if
         s = c.now
-        if s.k = "go" then
+        if c.up > 0 and s.k = "go" then
+            ' he's up the tree: down first
+            c.up = 0
+            c.q.Unshift(s)
+            s = { k: "hop", x: 250, g: 993, n: 12 }
+            c.now = s
+            c.t = 0
+            c.dir = 1
+        end if
+        if s.k = "hop" then
+            if c.t = 0 then
+                c.x0 = c.x
+                c.g0 = c.g
+                c.hop = 0
+                if s.x > c.x then c.dir = 1
+                if s.x < c.x then c.dir = -1
+            end if
+            c.t = c.t + 1
+            u = c.t / s.n
+            c.x = Int(c.x0 + (s.x - c.x0) * u)
+            c.g = Int(c.g0 + (s.g - c.g0) * u - 90 * Sin(3.1416 * u))
+            pose(c, "run_" + way(c) + Str(Int(u * 2.9)).Trim(), true)
+            if c.t >= s.n then
+                c.x = s.x
+                c.g = s.g
+                c.now = invalid
+            end if
+            return false
+        else if s.k = "go" then
             walk(c, s)
             return false
         else if s.k = "hold" then
             act(c, s)
             return false
         else if s.k = "cling" then
+            c.up = 0
             ' hanging off the hem, going wherever it goes
             show(c, "cat_grab" + Str(Int(c.t / 3) mod 2).Trim(), 240, 374)
             c.node.translation = [m.g.x - 5, m.g.y + Sin(m.g.bob) * 18 + 178]
@@ -412,9 +501,13 @@
         else if s.k = "off" then
             show(c, "", 0, 0)
             c.home = false
+            c.up = 0
         else if s.k = "bed" then
             c.home = true
-            c.g = 967
+            if s.up <> invalid then c.up = s.up
+            c.aim = 0
+            c.g = shelfAt(c.up)
+            if c.up > 0 then c.x = -22
             c.hop = 0
             c.pose = "sleep"
             c.awake = 7
@@ -424,6 +517,10 @@
                 if o.home then o.awake = 7
             end for
         else if s.k = "put" then
+            if c.up > 0 then
+                c.up = 0
+                c.g = 993
+            end if
             c.x = s.x
             c.dir = s.dir
         else if s.k = "cue" then
@@ -528,7 +625,9 @@
                 start("catnip")
             else if n <= 81 then
                 start("supper")
-            else if n <= 91 then
+            else if n <= 86 then
+                start("climb")
+            else if n <= 93 then
                 start("vescome")
             else
                 start("yincome")
@@ -585,6 +684,13 @@
             if Rnd(3) = 1 then session() else catnip()
         else if what = "session" then
             session()
+        else if what = "climb" then
+            ' whoever's nearest, and Tommy most often
+            c = [t, t, v, y][Rnd(4) - 1]
+            for each o in [t, v, y]
+                if c.up > 0 or shelfFor(c) = 0 then c = o
+            end for
+            climb(c)
         else if what = "supper" and m.fire then
             supper()
         else if what = "parade" then
@@ -650,7 +756,7 @@
         t = m.cats[0]
         ready(t, -1)
         t.dir = -1
-        tell(t, [going(100, "walk"), hold("eat", [0, 1, 0, 1], 13, 52), going(-390, "walk"), { k: "off" }])
+        tell(t, [going(340, "walk"), hold("eat", [0, 1, 0, 1], 13, 52), going(-390, "walk"), { k: "off" }])
     end sub
 
     ' ---- the wild man ----
@@ -662,11 +768,11 @@
         list.Append([going(1940, "run"), going(-390, "run")])
         v = m.cats[1]
         y = m.cats[2]
-        if y.home and Rnd(3) > 1 then
+        if y.home and y.up = 0 and Rnd(3) > 1 then
             ' come up on her from behind Vesalius, bap, and go
             list.Append([going(1940, "run"), going(y.bed + 275, "run"), hold("sit", [0], 9, 9), bap(4, 0, "bapyin"), bap(3, 0, ""), going(1940, "run"), going(-390, "run")])
         end if
-        if v.home and Rnd(3) > 1 then
+        if v.home and v.up = 0 and Rnd(3) > 1 then
             list.Append([going(v.bed - 257, "run"), hold("sit", [0], 9, 9), bap(4, 0, ""), bap(4, 0, "bapves")])
         end if
         list.Append([going(1940, "run"), going(-390, "run")])
@@ -753,6 +859,8 @@
         p.t = 0
         p.c = c
         p.x0 = c.x + 187
+        c.up = 0
+        c.g = 993
         p.y = 130
         p.tint = "0xFFFFFFFF"
         if m.top.mode = "dial" then p.tint = "0x6A5B4AFF"
@@ -887,7 +995,7 @@
             g.q = [fly(840, 480, 8), cue("hunt"), { k: "hover", n: 9999 }]
         else if n <= 6 and v.home then
             g.q = [fly(1040, 610, 8), cue("inspect"), { k: "hover", n: 9999 }]
-        else if n <= 8 and c.home then
+        else if n <= 8 and c.home and c.up = 0 then
             ' coming down to say hello to the Princess
             g.q = [fly(c.bed + 300, 560, 8), cue("meetyin"), { k: "hover", n: 50 }, { k: "mood", mood: "surprised" }, { k: "hover", n: 24 }, { k: "mood", mood: "wink" }, { k: "hover", n: 20 }, fly(edge, y, 8)]
         else
@@ -1137,7 +1245,7 @@
     sub tease()
         home = []
         for each c in m.cats
-            if c.home then home.Push(c)
+            if c.home and c.up = 0 then home.Push(c)
         end for
         if home.Count() = 0 then
             visit()

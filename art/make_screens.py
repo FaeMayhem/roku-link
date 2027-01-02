@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'channel', 'images')
-FW, FH, FX, FY, N = 560, 470, 450, 360, 8       # flame box on the 1920x1080 screen
+FW, FH, FX, FY, N = 560, 470, 500, 360, 8       # flame box on the 1920x1080 screen
 
 def dots():
     s = ''
@@ -48,18 +48,70 @@ CONSOLE = f'''<defs><linearGradient id="wal" x1="0" y1="0" x2="1" y2="0"><stop o
 GLOW = f'''<svg xmlns="http://www.w3.org/2000/svg" width="460" height="400" viewBox="1280 320 460 400"><defs><radialGradient id="a"><stop offset="0" stop-color="#ffb450" stop-opacity=".62"/><stop offset=".5" stop-color="#ff9a30" stop-opacity=".2"/><stop offset="1" stop-color="#ff9a30" stop-opacity="0"/></radialGradient></defs>
 <circle cx="1510" cy="412" r="92" fill="url(#a)"/><ellipse cx="1510" cy="604" rx="225" ry="112" fill="url(#a)"/>{''.join(tube(x, i, True) for i, x in enumerate(TX))}</svg>'''
 
+# ---- for the cats: a hearth rug, three beds and a tree to climb ----
+INK = '#1c0f0a'; Q = f'stroke="{INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"'
+def ell(cx, cy, rx, ry, f, x=''): return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{f}" {x}/>'
+def rug(cx=785, cy=968, rx=470, ry=84):
+    # an oval hearth rug seen from the sofa: fringe, border, a garland of moths and keys, a medallion
+    s = ''.join(f'<path d="M{cx+rx*math.cos(a):.0f} {cy+ry*math.sin(a):.0f} l{15*math.cos(a):.0f} {5+9*math.sin(a):.0f}" stroke="#b79a62" stroke-width="3.4" stroke-linecap="round"/>' for a in [2*math.pi*i/170 for i in range(170)])
+    s += ell(cx, cy+6, rx, ry, '#160b08') + ell(cx, cy, rx, ry, '#6e1f2b', Q) + ell(cx, cy, rx-16, ry-5, '#a98344') + ell(cx, cy, rx-24, ry-7.5, '#233b40') + ell(cx, cy, rx-74, ry-19, '#a98344') + ell(cx, cy, rx-81, ry-21, '#7c2633')
+    for i in range(28):
+        a = 2*math.pi*(i+.5)/28; x, y = cx+(rx-49)*math.cos(a), cy+(ry-13.3)*math.sin(a)
+        s += f'<g transform="translate({x:.0f} {y:.0f}) scale(1 .42)">' + (f'<path d="M0 0 C-10 -15 -22 -12 -20 0 C-18 12 -8 10 0 2 C8 10 18 12 20 0 C22 -12 10 -15 0 0Z" fill="#c9a25a"/><rect x="-2.5" y="-9" width="5" height="20" rx="2.5" fill="#6b4a22"/>' if i % 2 else '<path d="M0 -13 L13 0 L0 13 L-13 0Z" fill="#8f3a42"/><circle r="4" fill="#e0c07a"/>') + '</g>'
+    for k, (a, b, c) in enumerate(((210, 42, '#a98344'), (200, 39.5, '#35565a'), (128, 25, '#a98344'), (120, 23, '#4d1620'))): s += ell(cx, cy, a, b, c)
+    for i in range(16):
+        a = 2*math.pi*i/16; s += f'<g transform="translate({cx+162*math.cos(a):.0f} {cy+32*math.sin(a):.0f}) scale(1 .42)"><circle r="8" fill="#c9a25a"/><circle r="3.4" fill="#6e1f2b"/></g>'
+    for i in range(20):
+        a = 2*math.pi*i/20; s += f'<path d="M{cx+232*math.cos(a):.0f} {cy+45*math.sin(a):.0f} L{cx+350*math.cos(a):.0f} {cy+58*math.sin(a):.0f}" stroke="#964048" stroke-width="5" stroke-linecap="round"/>'
+    return s
+def bed(cx, cy, c, c2, c3, kind):
+    # low in front so the sleeper shows; a roll along the back to lean on
+    s = ell(cx, cy+25, 178, 24, '#000', 'opacity=".34"')
+    if kind == 'basket':
+        s += f'<path d="M{cx-168} {cy-14} C{cx-176} {cy-62} {cx-120} {cy-74} {cx} {cy-76} C{cx+120} {cy-74} {cx+176} {cy-62} {cx+168} {cy-14} L{cx+150} {cy+24} Q{cx} {cy+46} {cx-150} {cy+24}Z" fill="#8a5f30" {Q}/>'
+        s += ''.join(f'<path d="M{cx-166+i*9} {cy-20+j*13} q9 {7 if (i+j)%2 else -3} 18 0" stroke="#b98a4c" stroke-width="5" fill="none" stroke-linecap="round"/>' for j in range(4) for i in range(j, 36-j, 2))
+        s += f'<path d="M{cx-166} {cy-24} C{cx-168} {cy-60} {cx-112} {cy-70} {cx} {cy-72} C{cx+112} {cy-70} {cx+168} {cy-60} {cx+166} {cy-24}" fill="none" stroke="#5f3d1c" stroke-width="12" stroke-linecap="round"/><path d="M{cx-166} {cy-25} C{cx-168} {cy-61} {cx-112} {cy-71} {cx} {cy-73} C{cx+112} {cy-71} {cx+168} {cy-61} {cx+166} {cy-25}" fill="none" stroke="#b98a4c" stroke-width="5" stroke-dasharray="13 9" stroke-linecap="round"/>'
+    else:
+        s += f'<path d="M{cx-172} {cy+2} C{cx-182} {cy-58} {cx-128} {cy-72} {cx} {cy-74} C{cx+128} {cy-72} {cx+182} {cy-58} {cx+172} {cy+2} C{cx+168} {cy+32} {cx-168} {cy+32} {cx-172} {cy+2}Z" fill="{c}" {Q}/><path d="M{cx-150} {cy-30} C{cx-140} {cy-54} {cx-90} {cy-58} {cx-30} {cy-60}" stroke="{c3}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".75"/>'
+        s += ''.join(f'<path d="M{cx+x} {cy-73+abs(x)**2/2600:.0f} q{x*.03:.0f} 14 {x*.07:.0f} 30" stroke="{INK}" stroke-width="2.6" fill="none" opacity=".5"/>' for x in (-110, -66, -22, 22, 66, 110))
+    s += ell(cx, cy-10, 142, 26, c2, Q) + f'<path d="M{cx-112} {cy-16} Q{cx-60} {cy-29} {cx} {cy-29}" stroke="{c3}" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/>'
+    if kind == 'tartan': s += f'<clipPath id="tt"><ellipse cx="{cx}" cy="{cy-10}" rx="140" ry="24"/></clipPath><g clip-path="url(#tt)" opacity=".6">' + ''.join(f'<path d="M{cx-150+i*34} {cy+20} l26 -60" stroke="{("#d9b45a", "#1d3a34")[i%2]}" stroke-width="{(4, 10)[i%2]}"/>' for i in range(10)) + f'<path d="M{cx-150} {cy-17} h300 M{cx-150} {cy-3} h300" stroke="#1d3a34" stroke-width="5"/></g>'
+    if kind == 'tuft': s += ''.join(f'<circle cx="{cx+x}" cy="{cy-10+y}" r="4.5" fill="{c3}" stroke="{INK}" stroke-width="2"/>' for x, y in ((-78, 0), (-26, -7), (26, -7), (78, 0), (0, 9)))
+    if kind == 'tag' : pass
+    return s
+def tree():
+    # a real bough with the bark left on the top of it, roped for claws, three shelves and a cubby. Shelf tops: 822, 620, 330
+    wood, dk, lt = '#6d4020', '#3b2010', '#8d5a2e'
+    def shelf(x0, x1, y, c='#7c2633', c3='#b0505a'):
+        return f'<path d="M{x0+6} {y+14} H{x1-6} L{x1-20} {y+34} H{x0+20}Z" fill="{dk}" {Q}/><rect x="{x0}" y="{y}" width="{x1-x0}" height="18" rx="8" fill="{wood}" {Q}/><path d="M{x0+4} {y+3} C{x0+10} {y-13} {x1-10} {y-13} {x1-4} {y+3}Z" fill="{c}" {Q}/><path d="M{x0+26} {y-5} H{x1-70}" stroke="{c3}" stroke-width="4" stroke-linecap="round"/>' + ''.join(f'<path d="M{x} {y+19} v10" stroke="#c9a25a" stroke-width="4" stroke-linecap="round"/>' for x in range(x0+14, x1-8, 13))
+    def rope(x, y0, y1, w=34):
+        return f'<rect x="{x-w/2}" y="{y0}" width="{w}" height="{y1-y0}" fill="#a98a5a" {Q}/>' + ''.join(f'<path d="M{x-w/2+2} {y+7} L{x+w/2-2} {y}" stroke="#6f5632" stroke-width="3.4" stroke-linecap="round"/>' for y in range(y0+4, y1-8, 9)) + f'<path d="M{x-w/2+7} {y0+6} V{y1-6}" stroke="#d2b683" stroke-width="3" opacity=".5"/>'
+    s = ell(165, 944, 160, 20, '#000', 'opacity=".36"') + f'<path d="M22 926 L44 900 H286 L308 926 V942 H22Z" fill="{wood}" {Q}/><path d="M34 924 H296" stroke="{lt}" stroke-width="4" stroke-linecap="round"/>'
+    # the back post and a branch that leaves it
+    s += f'<path d="M240 900 C236 780 246 660 236 540 C232 470 242 400 238 330" stroke="{INK}" stroke-width="42" fill="none"/><path d="M240 900 C236 780 246 660 236 540 C232 470 242 400 238 330" stroke="#54341c" stroke-width="34" fill="none"/><path d="M232 890 C228 780 238 660 228 540 M246 720 q-6 40 2 80 M240 470 q5 30 -2 60" stroke="#7d5430" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    s += f'<path d="M238 480 C256 468 276 462 292 440 M276 458 q16 2 26 -8" stroke="{INK}" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M238 480 C256 468 276 462 292 440 M276 458 q16 2 26 -8" stroke="#54341c" stroke-width="10" fill="none" stroke-linecap="round"/>' + ''.join(f'<path transform="translate({x} {y}) rotate({r})" d="M0 0 C-9 -7 -8 -20 0 -26 C8 -20 9 -7 0 0Z" fill="#3f6a4a" stroke="{INK}" stroke-width="3"/>' for x, y, r in ((294, 440, 20), (284, 450, -42), (303, 450, 78)))
+    s += rope(92, 640, 902) + rope(100, 350, 600, 30)
+    # a cubby on the ground floor, lit a little, with a cushion
+    s += f'<path d="M118 900 V716 Q118 690 144 690 H252 Q278 690 278 716 V900Z" fill="{wood}" {Q}/><path d="M118 742 H278 M118 800 H132 M264 800 H278 M118 856 H132 M264 856 H278" stroke="{dk}" stroke-width="3"/><path d="M138 900 V806 A60 62 0 0 1 258 806 V900Z" fill="#150b09" {Q}/><path d="M142 898 Q198 866 254 898Z" fill="#4b2b5c" stroke="{INK}" stroke-width="3"/><path d="M186 716 C174 706 158 712 160 726 C168 736 180 733 186 726 C192 733 204 736 212 726 C214 712 198 706 186 716Z" transform="translate(12 0)" fill="#c9a25a" stroke="{INK}" stroke-width="2.6"/>'
+    s += shelf(40, 294, 620, '#35565a', '#5f8a8c') + shelf(34, 300, 330)
+    # a step up, and something to bat at
+    s += shelf(18, 132, 822, '#4b2b5c', '#7a5a8c')
+    s += f'<path d="M62 365 V470" stroke="#d2c29a" stroke-width="3"/><g transform="translate(62 488)"><circle r="17" fill="#8d2434" {Q}/><path d="M-11 -6 q11 8 22 0 M-13 5 q13 9 26 0 M-4 -15 q-6 15 2 31" stroke="#c25a68" stroke-width="3" fill="none"/></g><path d="M62 505 q-12 22 -3 40 q14 -14 3 -40Z M62 505 q12 20 16 34 q-16 -6 -16 -34Z" fill="#d9cdb4" stroke="{INK}" stroke-width="2.6"/>'
+    return s
+COSY = rug() + bed(610, 962, '#5b3a78', '#8d6bab', '#b79ad0', 'tuft') + bed(960, 966, '#7a2c2c', '#a8433c', '#e0a08a', 'tartan') + bed(1330, 964, '', '#3f6a4a', '#7fae82', 'basket') + tree()
+
 ARCH = 'M 670 820 V 560 A 290 250 0 0 1 1250 560 V 820 Z'
 SCENE = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
 <defs>
  <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17111c"/><stop offset="1" stop-color="#0b080d"/></linearGradient>
  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3f1e"/><stop offset="1" stop-color="#4a2814"/></linearGradient>
- <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="730" cy="720" r="620"><stop offset="0" stop-color="#ff9a30" stop-opacity=".42"/><stop offset=".45" stop-color="#c8641c" stop-opacity=".16"/><stop offset="1" stop-color="#c8641c" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="780" cy="720" r="640"><stop offset="0" stop-color="#ff9a30" stop-opacity=".42"/><stop offset=".45" stop-color="#c8641c" stop-opacity=".16"/><stop offset="1" stop-color="#c8641c" stop-opacity="0"/></radialGradient>
  <radialGradient id="in" gradientUnits="userSpaceOnUse" cx="960" cy="800" r="430"><stop offset="0" stop-color="#6a2c10"/><stop offset=".6" stop-color="#2a120b"/><stop offset="1" stop-color="#120909"/></radialGradient>
  <clipPath id="br"><path d="M 566 232 H 1354 V 820 H 566 Z"/></clipPath>
 </defs>
 <rect width="1920" height="820" fill="url(#w)"/>{dots()}
 <rect y="820" width="1920" height="260" fill="#28170f"/><rect y="820" width="1920" height="18" fill="#3a2216"/>
-{CONSOLE}<g transform="translate(-230 0)"> <!-- the fireplace stands left of center, to leave a place for the radio -->
+{CONSOLE}<g transform="translate(-180 0)"> <!-- the fireplace stands left of center, to leave a place for the radio -->
 <rect x="560" y="226" width="800" height="594" fill="#26120d"/><g clip-path="url(#br)">{bricks()}</g>
 <path d="M 634 820 V 560 A 326 286 0 0 1 1286 560 V 820 Z" fill="#2a170d"/>
 <path d="M 646 820 V 560 A 314 274 0 0 1 1274 560 V 820 Z" fill="#6b3f1e"/>
@@ -71,7 +123,7 @@ SCENE = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
  <rect x="1230" y="112" width="26" height="74" fill="#4b2b5c"/><rect x="1258" y="122" width="22" height="64" fill="#7c3a24"/><rect x="1282" y="106" width="30" height="80" fill="#35513f"/><rect x="1230" y="126" width="26" height="5" fill="#b9a27a"/><rect x="1282" y="120" width="30" height="5" fill="#b9a27a"/>
 </g>
 <rect x="520" y="820" width="880" height="34" rx="6" fill="#3b2a25"/><rect x="520" y="846" width="880" height="8" fill="#1d1210"/>
-</g><rect width="1920" height="1080" fill="url(#glow)"/>
+</g>{COSY}<rect width="1920" height="1080" fill="url(#glow)"/>
 </svg>'''
 
 def tongue(cx, base, w, h, k, ph, seed):

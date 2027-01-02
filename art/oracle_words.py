@@ -205,12 +205,13 @@ SPREADS = [
  ('week', 'The Week Ahead', '', grid(4, 3)),
  ('year', 'The Year Ahead', '', grid(4, 4, 4)),
 ]
+from places_words import PLACES
 spreads = []
 for k, n, t, at in SPREADS: t = t.split('|') if t else []; spreads.append(dict(key=k, name=n, places=[[t[i], t[i+1]] for i in range(0, len(t), 2)], at=at)); assert not t or len(t)//2 == len(at), k
 CLOSE = dict(majors='Mostly big cards, the ones with names. This isn\'t a small matter, and it isn\'t all up to you.', rev='A lot of these are on their heads. Slow down. Something\'s being gone about the wrong way.',
   suit=['Mostly Jars. This is about feelings, whatever anybody says it\'s about.', 'Mostly Lanterns. There\'s plenty of fire here. Use it before it goes out.', 'Mostly Lancets. You\'re doing this in your head. Somebody needs to speak plainly.', 'Mostly Dimes. It comes down to work, money, or who does the washing up.'],
   mix=['A bit of everything. Look at the card you liked least. Start there.', 'No one thing is running this. Go back to the first card and read it again.', 'That\'s all of them. The one you keep looking at is the one that matters.'])
-d = dict(spreads=spreads, close=CLOSE, cards=cards, fortunes=FORT, houses=HOUSE, moonsign=MOONSIGN, planets=PLAN, trans=TRANS, natal=NATAL, back=RETURN, talk=[[a.split('|'), b, a.split('|')[0] in ('lottery', 'when will i die', 'sick', 'lawsuit')] for a, b in TALK], topic=[[a.split('|'), b] for a, b in TOPIC], chat=CHAT, yes=YES, nope=NOPE, dunno=DUNNO, greet=GREET, idle=IDLE, care=CARE,
+d = dict(places={k: [t.split('\n') for t in v] for k, v in PLACES.items()}, spreads=spreads, close=CLOSE, cards=cards, fortunes=FORT, houses=HOUSE, moonsign=MOONSIGN, planets=PLAN, trans=TRANS, natal=NATAL, back=RETURN, talk=[[a.split('|'), b, a.split('|')[0] in ('lottery', 'when will i die', 'sick', 'lawsuit')] for a, b in TALK], topic=[[a.split('|'), b] for a, b in TOPIC], chat=CHAT, yes=YES, nope=NOPE, dunno=DUNNO, greet=GREET, idle=IDLE, care=CARE,
   grave=['kill myself', 'killing myself', 'suicid', 'end my life', 'ending my life', 'take my own life', 'want to die', 'wanna die', 'wish i was dead', 'wish i were dead', 'better off dead', 'better off without me', 'hurt myself', 'hurting myself', 'harm myself', 'cut myself', 'cutting myself', 'self harm', 'self-harm', 'don\'t want to be alive', 'dont want to be alive', 'don\'t want to live', 'dont want to live', 'don\'t want to be here anymore', 'dont want to be here anymore', 'no reason to live', 'end it all'])
 p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../channel/components/arcade/oracle.json')
 open(p, 'w').write(json.dumps(d, ensure_ascii=True, separators=(',', ':')))

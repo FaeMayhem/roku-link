@@ -156,6 +156,7 @@ sub speak(t as String, kind as String)
         size = 50
         if t.Len() > 90 then size = 44
         if t.Len() > 130 then size = 40
+        if t.Len() > 175 then size = 36
     else if kind = "all" then
         top = 800
         tall = 140
@@ -203,6 +204,7 @@ sub tellPhone()
             x.place = d.place
             x.what = d.what
             x.text = meaning(d)
+            if m.lay <> invalid and placed(c.Count()) <> "" then x.text = x.text + " " + placed(c.Count())
         end if
         c.Push(x)
     end for
@@ -728,6 +730,22 @@ function spots(at as Object, x0 as Dynamic, y0 as Dynamic, w as Dynamic, h as Dy
     return out
 end function
 
+' in the Anatomy Lesson and the House every place has its own word to add about every card
+function placed(i as Integer) as String
+    p = m.words.places[m.lay.key]
+    if p = invalid then return ""
+    k = m.drawn[i].id
+    if k > 21 then
+        r = (k - 22) mod 14
+        b = 3
+        if r < 10 then b = 2
+        if r < 7 then b = 1
+        if r < 3 then b = 0
+        k = 22 + ((k - 22) \ 14) * 4 + b
+    end if
+    return p[i][k]
+end function
+
 ' the reading of one card: the spread small on the left, this card big on the right, and what it means
 sub turnTo(i as Integer)
     L = m.lay
@@ -756,6 +774,8 @@ sub turnTo(i as Integer)
     if d.what <> "" then t = t + ": " + d.what
     sfx("tap")
     n = proper(called(d)) + ". " + meaning(d)
+    w = placed(i)
+    if w <> "" then n = n + Chr(10) + w
     speak(n, "lay")
     if m.loud then m.voice.say = t + ". " + n
 end sub
