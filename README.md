@@ -11,8 +11,8 @@ Roku doesn't speak Google Cast, and Pixels don't speak Miracast, so the usual "c
 - **URL** — any direct stream link: `.m3u8`, `.mp4`, `.mp3`, Internet Archive downloads
 - **Books** — free LibriVox audiobooks and old radio dramas, chapter by chapter; the Roku keeps your place
 - **Cartoons** — Petunia and Atticus from [Petunia's Peculiarium](https://petuniaspeculiarium.com/tv.html), on a little stage
-- **Games** — the Game Room: eighteen small ghost and cat games on the TV, with your phone or the Roku remote as the controller (press OK on the idle channel to open it)
-- **Accessibility** — bigger text and buttons, high contrast, more space, double-tap filtering, less movement (the Aa button). Games open a full-screen controller that can't scroll
+- **Games** — the Game Room: thirty games on the TV, sorted by kind (cards, tabletop, puzzles, trivia, action). Most have no clock, and the phone shows every move as a big button, with your phone or the Roku remote as the controller (press OK on the idle channel to open it)
+- **Accessibility** — bigger text and buttons, high contrast, more space, double-tap filtering, less movement (the Aa button). Games open a full-screen controller that can't scroll. On the TV: game speed, clocks off, bigger words, captions
 - **Fortune** — Madame Verdigris, a copper fortune-telling automaton: fortunes, a full 78-card tarot, astrology from the real sky, and conversation. She works by herself; with your own Claude API key (kept in your phone's browser, never in this repo) she can hold a real conversation
 - **Scanner** — random finds: numbers stations, world radio, TV from elsewhere, strange films and recordings
 - **Web** — open sites like webshare.tv in the Android app and send their video to the TV

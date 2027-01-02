@@ -4,6 +4,13 @@ sub init()
     a = about()
     m.game = a
     m.prefs = CreateObject("roRegistrySection", "prefs")
+    ' how she's set the Roku up: game speed, no clocks, bigger words
+    m.pace = 1.0
+    if m.prefs.Exists("pace") then m.pace = Val(m.prefs.Read("pace"))
+    if m.pace < 0.2 then m.pace = 1.0
+    m.noclock = m.prefs.Exists("noclock") and m.prefs.Read("noclock") = "on"
+    m.big = m.prefs.Exists("big") and m.prefs.Read("big") = "on"
+    m.opts = []
     m.key = "best_" + a.id
     m.best = 0
     if m.prefs.Exists(m.key) then m.best = Int(Val(m.prefs.Read(m.key)))
@@ -19,7 +26,14 @@ sub init()
         m.hearts.Push(h)
     end for
     m.right = words(m.hud, "", 1160, 24, 710, 42, "right")
-    m.line = words(m.hud, "", 210, 1014, 1500, 38, "center")
+    if m.big then
+        m.line = words(m.hud, "", 60, 1004, 1800, 52, "center")
+        slab(m.hud, 0, 1000, 1920, 80, "0x0D0B10CC")
+        m.hud.removeChild(m.line)
+        m.hud.appendChild(m.line)
+    else
+        m.line = words(m.hud, "", 210, 1014, 1500, 38, "center")
+    end if
     m.card = m.top.CreateChild("Group")
     slab(m.card, 300, 200, 1320, 640, "0x120D17F2")
     m.head = words(m.card, "", 300, 240, 1320, 96, "center")
@@ -243,8 +257,27 @@ sub setScore(n as Integer)
 end sub
 
 sub tell()
-    m.top.info = FormatJson({ id: m.game.id, name: m.game.name, phase: m.phase, score: m.score, best: m.best, lives: m.lives, line: m.line.text, unit: m.game.unit })
+    m.top.info = FormatJson({ id: m.game.id, name: m.game.name, phase: m.phase, score: m.score, best: m.best, lives: m.lives, line: m.line.text, unit: m.game.unit, opts: offers() })
 end sub
+
+' what the phone can show as big buttons: what you can do now, or how to start
+function offers() as Object
+    o = []
+    if m.phase = "play" then
+        for each q in m.opts
+            o.Push([q.id, q.t, q.g, q.p])
+        end for
+    else if m.game.calm = true then
+        if m.phase = "over" then o.Push(["OK", "Play again", "main", ""]) else o.Push(["OK", "Start", "main", ""])
+    end if
+    return o
+end function
+
+' seconds off a clock; none at all when she's turned clocks off
+function clk(dt as Dynamic) as Dynamic
+    if m.noclock then return 0
+    return dt
+end function
 
 ' true if that was the last one
 function hurt(why as String) as Boolean
@@ -273,6 +306,11 @@ sub title()
     m.card.visible = true
     m.head.text = m.game.name
     m.body.text = m.game.how
+    m.body.translation = [380, 355]
+    m.body.width = 1160
+    m.body.height = 380
+    m.body.font.size = 42
+    if m.game.how.Len() > 200 then m.body.font.size = 38
     m.foot.text = "OK to start"
     if m.best > 0 then m.foot.text = "OK to start          Best so far: " + st(m.best)
     m.line.text = m.game.how
@@ -297,6 +335,7 @@ sub over(head as String, what as String)
     m.card.visible = true
     m.head.text = head
     m.body.text = what
+    m.body.font.size = 42
     m.foot.text = "OK to play again          Back to leave"
     m.line.text = head + ". " + what
     rest()
@@ -306,6 +345,7 @@ end sub
 sub start()
     wipe()
     m.phase = "play"
+    m.opts = []
     m.card.visible = false
     m.hud.visible = true
     m.line.text = ""
@@ -315,6 +355,8 @@ sub start()
     setScore(m.score)
     m.clock.Mark()
     m.idle.Mark()
+    ' the slow games barely need a clock at all
+    if m.game.calm = true then m.ticker.duration = 0.06
     m.ticker.control = "start"
 end sub
 
@@ -330,7 +372,7 @@ end sub
 
 sub onKey()
     k = m.top.key
-    if k = "play" then k = "OK"
+    if k = "play" or k = "pick:OK" then k = "OK"
     m.idle.Mark()
     if m.phase = "play" then
         press(k)
@@ -348,7 +390,10 @@ sub onTick()
     dt = m.clock.TotalMilliseconds() / 1000
     m.clock.Mark()
     if dt > 0.12 then dt = 0.12
-    if m.idle.TotalSeconds() > 300 then
+    dt = dt * m.pace
+    long = 300
+    if m.game.calm = true then long = 1500
+    if m.idle.TotalSeconds() > long then
         title()
         return
     end if

@@ -142,7 +142,7 @@ sub frame(dt as Float)
         m.t = 0
         garble()
     end if
-    m.time = m.time - dt
+    m.time = m.time - clk(dt)
     m.bar.width = 1200 * m.time / m.full
     if m.time <= 0 then
         m.time = m.full

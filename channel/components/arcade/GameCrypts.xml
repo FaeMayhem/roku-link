@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three Crypts -->
+<component name="GameCrypts" extends="Group">
+  <interface>
+    <field id="key" type="string" value="" alwaysNotify="true" onChange="onKey"/>
+    <field id="from" type="string" value="remote"/>
+    <field id="done" type="boolean" value="false" alwaysNotify="true"/>
+    <field id="info" type="string" value=""/>
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/arcade/arcade.brs"/>
+  <script type="text/brightscript" uri="pkg:/components/arcade/tables.brs"/>
+  <script type="text/brightscript" uri="pkg:/components/arcade/tablekeys.brs"/>
+  <script type="text/brightscript" uri="pkg:/components/arcade/crypts.brs"/>
+</component>

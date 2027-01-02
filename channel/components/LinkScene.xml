@@ -165,6 +165,18 @@
             end if
             if v <> "open" then m.game.ask = v
             return
+        else if what = "ease" then
+            ' game speed, no clocks, bigger words: kept here and read by each game as it starts
+            a = v.Split(":")
+            if a.Count() = 2 then
+                if a[0] = "captions" then
+                    ' the Roku's own caption setting
+                    if a[1] = "on" then m.video.globalCaptionMode = "On" else m.video.globalCaptionMode = "Off"
+                else if a[0] = "pace" or a[0] = "noclock" or a[0] = "big" then
+                    m.prefs.Write(a[0], a[1])
+                    m.prefs.Flush()
+                end if
+            end if
         else if what = "key" then
             gameKey(v, "phone")
             return
@@ -256,6 +268,17 @@
         m.gameInfo = m.game.info
         setStatus(m.st, m.err)
     end sub
+
+    function capMode() as String
+        c = m.video.globalCaptionMode
+        if c = invalid then return ""
+        return LCase(c)
+    end function
+
+    function readPref(k as String, d as String) as String
+        if m.prefs.Exists(k) then return m.prefs.Read(k)
+        return d
+    end function
 
     sub closeGame()
         if m.game = invalid then return
@@ -736,6 +759,7 @@
         if m.game <> invalid then o.game = m.gameInfo
         o.guests = m.visitors.guests
         o.tv = m.setOn
+        o.ease = { pace: readPref("pace", "1"), noclock: readPref("noclock", "off"), big: readPref("big", "off"), captions: capMode() }
         o.fx = m.fx
         if m.reelOn then
             o.ch = m.chap

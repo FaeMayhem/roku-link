@@ -91,7 +91,7 @@
         else if path = "/book" and query.id <> invalid then
             m.top.command = { book: query.id, ch: query.ch, n: query.n, stop: false }
             respond(sock, "200 OK", "text/plain", "book")
-        else if (path = "/sleep" or path = "/look" or path = "/seek" or path = "/skip" or path = "/key" or path = "/game" or path = "/guests" or path = "/call" or path = "/tube" or path = "/fx" or path = "/oracle") and query.v <> invalid then
+        else if (path = "/sleep" or path = "/look" or path = "/seek" or path = "/skip" or path = "/key" or path = "/game" or path = "/guests" or path = "/call" or path = "/tube" or path = "/fx" or path = "/oracle" or path = "/ease") and query.v <> invalid then
             m.top.command = { act: path.Mid(1), v: query.v, stop: false }
             respond(sock, "200 OK", "text/plain", "ok")
         else if path = "/stop" then

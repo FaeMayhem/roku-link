@@ -55,6 +55,8 @@
   #ctlTop { display:flex; gap:12px; align-items:flex-start; min-height:84px; } #ctlTop div { flex:1; min-width:0; } #ctlTop b { display:block; font-size:1.15rem; } #ctlTop span { color:#bbb; } #ctlTop button { background:#333; padding:16px 20px; }
   #ctlPad { flex:1; min-height:0; display:grid; place-content:center; gap:10px; grid-template-columns:repeat(3,minmax(0,150px)); grid-template-rows:repeat(3,minmax(0,150px)); grid-template-areas:'. up .' 'left ok right' '. down .'; }
   #ctlPad button { font-size:2.3rem; pointer-events:none; } #ctlPad button.hit { background:#e0a542; color:#1b1208; } #ctlPad [data-k=up] { grid-area:up; } #ctlPad [data-k=left] { grid-area:left; } #ctlPad [data-k=OK] { grid-area:ok; background:#8a5cd8; } #ctlPad [data-k=right] { grid-area:right; } #ctlPad [data-k=down] { grid-area:down; }
+  #ctlOpts { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; gap:10px; } #ctlOpts > div { display:grid; gap:10px; min-height:0; grid-auto-rows:minmax(0,210px); align-content:center; } #ctlOpts .tools, #ctlOpts .draw { flex:none; grid-auto-rows:auto; } #ctlOpts .draw button { padding:26px 8px; font-size:calc(1.3rem*var(--z,1)); background:#8a5cd8; } #ctlOpts .few button { font-size:calc(1.5rem*var(--z,1)); } #ctlOpts button.pic { font-size:calc(.95rem*var(--z,1)); }
+  #ctlOpts button { pointer-events:none; min-width:0; min-height:0; overflow:hidden; padding:6px 8px; font-size:calc(1.08rem*var(--z,1)); line-height:1.15; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; } #ctlOpts .tools button { background:#3a3346; padding:15px 8px; } #ctlOpts button.card, #ctlOpts button.pic { background:#f7efdc; color:#15100d; } #ctlOpts button.card { font-size:calc(2rem*var(--z,1)); } #ctlOpts button.red { color:#b3202c; } #ctlOpts button.pic img { flex:1; min-height:0; max-width:90%; object-fit:contain; } #ctlOpts .letters button { font-size:calc(1.5rem*var(--z,1)); } #ctlOpts button.cut { background-repeat:no-repeat; align-items:flex-start; justify-content:flex-start; } #ctlOpts button.cut span { background:#15100dcc; border-radius:8px; padding:3px 9px; } #ctlOpts button.hit { background-color:#e0a542; color:#1b1208; }
   #ctlAsk { flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; } #ctlAsk button { padding:22px 16px; } #ctlAsk button + button { background:#333; }
   .scanwin { text-align:center; padding:22px 14px; } .scanwin .from { color:#e0a542; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; }
   button:focus-visible, .t:focus-visible, input:focus-visible { outline:2px solid #e0a542; outline-offset:2px; }
@@ -346,6 +348,20 @@
   <div class='row pick' role='group' aria-labelledby='e_buzz'><button class='b alt' data-ease='buzz' data-v=''>On</button><button class='b alt' data-ease='buzz' data-v='off'>Off</button></div>
   <h2 id='e_still'>Movement on the page</h2>
   <div class='row pick' role='group' aria-labelledby='e_still'><button class='b alt' data-ease='still' data-v=''>Normal</button><button class='b alt' data-ease='still' data-v='on'>Less</button></div>
+  <h2 style='margin-top:34px;font-size:1.15rem'>On the television</h2>
+  <p class='muted'>These are kept on the Roku, so it needs to be on.</p>
+  <h2 id='v_pace'>Game speed</h2>
+  <div class='row pick' role='group' aria-labelledby='v_pace'><button class='b alt' data-tv='pace:1'>Normal</button><button class='b alt' data-tv='pace:0.6'>Slow</button><button class='b alt' data-tv='pace:0.35'>Very slow</button></div>
+  <p class='muted'>For the games where things move. It starts with the next game you open.</p>
+  <h2 id='v_noclock'>Clocks in games</h2>
+  <div class='row pick' role='group' aria-labelledby='v_noclock'><button class='b alt' data-tv='noclock:off'>On</button><button class='b alt' data-tv='noclock:on'>Off</button></div>
+  <p class='muted'>Stops the countdown in Tune the Radio, The Lantern and Put Him Back Together.</p>
+  <h2 id='v_big'>Words on the TV</h2>
+  <div class='row pick' role='group' aria-labelledby='v_big'><button class='b alt' data-tv='big:off'>Normal</button><button class='b alt' data-tv='big:on'>Bigger</button></div>
+  <p class='muted'>For remarks in the games, and for Madame Verdigris.</p>
+  <h2 id='v_captions'>Captions</h2>
+  <div class='row pick' role='group' aria-labelledby='v_captions'><button class='b alt' data-tv='captions:off'>Off</button><button class='b alt' data-tv='captions:on'>On</button></div>
+  <p class='muted'>This is the Roku's own caption setting, so it applies to your other Roku apps too. It shows captions on anything that comes with them. Most old films don't.</p>
 </section>
 
 <section id='setup'>
@@ -367,6 +383,7 @@
 <div id='ctl' role='dialog' aria-modal='true' aria-label='Game controller' hidden>
   <div id='ctlTop'><div><b id='ctlName'></b><span id='ctlInfo'></span></div><button id='ctlExit'>Leave</button></div>
   <div id='ctlPad'><button data-k='up' aria-label='Up'>▲</button><button data-k='left' aria-label='Left'>◀</button><button data-k='OK'>OK</button><button data-k='right' aria-label='Right'>▶</button><button data-k='down' aria-label='Down'>▼</button></div>
+  <div id='ctlOpts' hidden></div>
   <div id='ctlAsk' hidden><button data-leave='stay'>Keep playing</button><button data-leave='room'>Back to the Game Room</button><button data-leave='close'>Close the controller, leave the game on</button><button data-leave='off'>Put the games away</button></div>
 </div>
 <script>
@@ -420,6 +437,7 @@ function showTab(t) {
   if (t === 'hub' || t === 'play') peek();
   if (t === 'toons' && window.ready) loadToons();
   if ((t === 'toons' || t === 'vault') && window.ready && ip) status().then(onTv);
+  if (t === 'ease' && window.ready && ip) status().then(easeTv);
   if (t === 'fate' && window.ready && ip) fMeet();
 }
 // (the last tab is reopened at the end, once everything is defined)
@@ -831,15 +849,15 @@ async function callOn(w) {
   newer('/call?v=' + w, said[w], 18);
 }
 function guests() { newer('/guests?v=' + (guestsOn ? 'off' : 'on'), guestsOn ? 'No more visitors.' : 'Visitors welcome.'); }
-const GAMES = [["bap", "Bap!", "Ghosts in the trunks. You're the paw."], ["seance", "Séance", "Repeat what the candles do."], ["graves", "Grave Robbers", "Dig quietly. Mind the watchman."], ["stars", "Celandine's Stars", "Draw the constellations. No hurry."], ["gerald", "Mind the Gerald", "Catch the organs before the vacuum does."], ["zoom", "Tommy's Zoomies", "Three in the morning. Run."], ["race", "Zoomies Race", "Tommy against Vesalius. One or two players."], ["bites", "Two Bites", "Take the dish away at the right moment."], ["mantel", "Cat on the Mantel", "He's knocking it all off. Catch it."], ["hat", "Hat Trick", "Chase Atticus's hat through the graveyard."], ["dust", "Dust the Parlor", "Clean up without waking the cats."], ["night", "The Night Shift", "Something on the shelves has moved."], ["shelves", "Specimen Shelves", "Three jars of a kind. Slow and easy."], ["potion", "Potion Shelf", "Work out the recipe. Petunia drinks the mistakes."], ["dial", "Tune the Radio", "Find the voices in the static."], ["party", "Who's the Ghost?", "Somebody has no reflection."], ["lantern", "The Lantern", "Find your way out before the oil goes."], ["bones", "Put Him Back Together", "The doctor wants his skeleton."]];
+const GAMES = [["bap", "Bap!", "Ghosts in the trunks. You're the paw."], ["seance", "Séance", "Repeat what the candles do."], ["graves", "Grave Robbers", "Dig quietly. Mind the watchman."], ["stars", "Celandine's Stars", "Draw the constellations. No hurry."], ["gerald", "Mind the Gerald", "Catch the organs before the vacuum does."], ["zoom", "Tommy's Zoomies", "Three in the morning. Run."], ["race", "Zoomies Race", "Tommy against Vesalius. One or two players."], ["bites", "Two Bites", "Take the dish away at the right moment."], ["mantel", "Cat on the Mantel", "He's knocking it all off. Catch it."], ["hat", "Hat Trick", "Chase Atticus's hat through the graveyard."], ["dust", "Dust the Parlor", "Clean up without waking the cats."], ["night", "The Night Shift", "Something on the shelves has moved."], ["shelves", "Specimen Shelves", "Three jars of a kind. Slow and easy."], ["potion", "Potion Shelf", "Work out the recipe. Petunia drinks the mistakes."], ["dial", "Tune the Radio", "Find the voices in the static."], ["party", "Who's the Ghost?", "Somebody has no reflection."], ["lantern", "The Lantern", "Find your way out before the oil goes."], ["bones", "Put Him Back Together", "The doctor wants his skeleton."], ["crypts", "Three Crypts", "Three card towers. One up or one down."], ["patience", "Patience", "The solitaire you know, with the moves listed for you."], ["kidneys", "Got Any Kidneys?", "Go Fish for organs, with Petunia and Atticus."], ["mahjong", "Petunia's Mahjong", "Match the loose tiles. She has opinions."], ["dice", "Knucklebones", "Five bone dice against Atticus."], ["quest", "The Moth Market", "A story with choices and dice. Boston, 1889."], ["quack", "Cure or Quackery?", "Victorian medicine. It all really happened."], ["parts", "Name That Part", "Peculiar facts about your own insides."], ["maze", "Tommy's Midnight Snack", "A maze where nothing moves until you do."], ["epitaphs", "Epitaphs", "Scrape the moss off, letter by letter."], ["inquest", "Inquest", "Who did for the Baron this time?"], ["pictures", "Mixed-Up Pictures", "Tarot cards, cut up and put back wrong."]];
 // the shelf, by kind; a new game only needs its kind here
-const KINDS = [['Puzzles', ['seance', 'stars', 'shelves', 'potion', 'night', 'party', 'dial', 'bones']], ['Cards', []], ['Trivia', []], ['Tabletop', []], ['Action', ['bap', 'graves', 'gerald', 'zoom', 'race', 'bites', 'mantel', 'hat', 'dust', 'lantern']]].filter(k => k[1].length);
-const CALM = ['seance', 'stars', 'shelves', 'potion', 'night', 'party'];
+const KINDS = [["Cards", ["crypts", "patience", "kidneys"]], ["Tabletop", ["mahjong", "dice", "quest"]], ["Puzzles", ["seance", "stars", "night", "shelves", "potion", "dial", "party", "bones", "maze", "epitaphs", "inquest", "pictures"]], ["Trivia", ["quack", "parts"]], ["Action", ["bap", "graves", "gerald", "zoom", "race", "bites", "mantel", "hat", "dust", "lantern"]]];
+const LATE = ["crypts", "patience", "kidneys", "mahjong", "dice", "quest", "quack", "parts", "maze", "epitaphs", "inquest", "pictures"], CALM = LATE.concat(['seance', 'stars', 'shelves', 'potion', 'night', 'party']);
 $('shelves').innerHTML = KINDS.map(([kind, ids]) => '<h2>' + kind + '</h2><div class="shelf">' + ids.map(id => GAMES.find(g => g[0] === id)).map(g => '<button data-game="' + g[0] + '"><img loading="lazy" src="' + (ONROKU ? 'https://faemayhem.github.io/roku-link/' : '') + 'games/' + g[0] + '.jpg" alt=""><b>' + esc(g[1]) + '</b><span>' + esc(g[2]) + (CALM.includes(g[0]) ? ' <em>No clock.</em>' : '') + '</span></button>').join('') + '</div>').join('');
 document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => game(b.dataset.game));
 async function game(v) {
   const g = GAMES.find(x => x[0] === v);
-  if (!await newer('/game?v=' + v, v === 'off' ? 'Put away.' : v === 'on' ? 'The Game Room is open on the TV.' : g[1] + ' is on the TV. Press OK to start.', 20)) return;
+  if (!await newer('/game?v=' + v, v === 'off' ? 'Put away.' : v === 'on' ? 'The Game Room is open on the TV.' : g[1] + ' is on the TV. Press OK to start.', LATE.includes(v) ? 22 : 20)) return;
   if (v === 'off') { $('gOn').style.display = 'none'; return; }
   $('gOn').style.display = ''; $('ctlName').textContent = $('gName').textContent = g ? g[1] : 'The Game Room'; $('ctlInfo').textContent = $('gInfo').textContent = ''; ctlOpen(); clearTimeout(peeking); peeking = setTimeout(look, 900);
 }
@@ -851,35 +869,64 @@ function easeOn() {
 }
 document.querySelectorAll('[data-ease]').forEach(b => b.onclick = () => { ease[b.dataset.ease] = b.dataset.v; keepL('ease', ease); easeOn(); });
 easeOn();
+const easeTv = s => { const t = s && s.ease; if (t) document.querySelectorAll('[data-tv]').forEach(b => { const [k, v] = b.dataset.tv.split(':'), on = String(t[k]) === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+document.querySelectorAll('[data-tv]').forEach(b => b.onclick = async () => { if (await newer('/ease?v=' + b.dataset.tv, 'Set on the TV: ' + b.textContent + '.', 22)) easeTv(await status()); });
 // ---- the controller: fills the phone, never scrolls, and a near miss counts as the nearest button ----
 let ctlAt = 0, ctlKey = '', ctlLock = null;
 const ctlUp = () => !$('ctl').hidden;
 async function ctlOpen() {
   if (ctlUp()) return;
-  $('ctl').hidden = false; $('ctlPad').hidden = false; $('ctlAsk').hidden = true; document.documentElement.style.overflow = 'hidden';
+  $('ctl').hidden = false; $('ctlAsk').hidden = true; ctlShow(null); document.documentElement.style.overflow = 'hidden';
   history.pushState({ ctl: 1 }, '');
   try { ctlLock = await navigator.wakeLock.request('screen'); } catch (e) {}   // keep the phone awake while you play, where it can
   clearTimeout(peeking); peeking = setTimeout(look, 900);
 }
 function ctlHide() { $('ctl').hidden = true; document.documentElement.style.overflow = ''; if (ctlLock) { ctlLock.release().catch(() => {}); ctlLock = null; } }
 function ctlClose() { if (!ctlUp()) return; ctlHide(); if (history.state && history.state.ctl) history.back(); }
-function ctlAsking(on) { $('ctlPad').hidden = on; $('ctlAsk').hidden = !on; }
+function ctlAsking(on) { const use = !!$('ctlOpts').dataset.use; $('ctlPad').hidden = on || use; $('ctlOpts').hidden = on || !use; $('ctlAsk').hidden = !on; }
 // the phone's own Back asks first instead of throwing you out
 window.addEventListener('popstate', () => { if (ctlUp()) { history.pushState({ ctl: 1 }, ''); ctlAsking(true); } });
 $('ctl').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 $('ctl').addEventListener('contextmenu', e => e.preventDefault());
-$('ctlPad').addEventListener('pointerdown', e => {
+const nearBtn = (box, e) => { let best = null, near = 1e9; for (const b of box.querySelectorAll('button')) { const r = b.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)); if (d < near) { near = d; best = b; } } return near > 60 ? null : best; };
+function ctlTap(box, e) {
   e.preventDefault();
-  let best = null, near = 1e9;
-  for (const b of $('ctlPad').children) { const r = b.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)); if (d < near) { near = d; best = b; } }
-  if (!best || near > 60) return;
-  const k = best.dataset.k; if (k === ctlKey && e.timeStamp - ctlAt < +ease.bounce) return;   // a shaky double touch is one press
-  ctlKey = k; ctlAt = e.timeStamp; best.classList.add('hit'); setTimeout(() => best.classList.remove('hit'), 160); gkey(k);
-});
+  const b = nearBtn(box, e); if (!b) return;
+  const k = b.dataset.k; if (k === ctlKey && e.timeStamp - ctlAt < +ease.bounce) return;   // a shaky double touch is one press
+  if (box.id === 'ctlOpts' && performance.now() < ctlFresh) return;                          // the buttons only just changed: not meant for these
+  ctlKey = k; ctlAt = e.timeStamp; b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 200); gkey(k);
+}
+['ctlPad', 'ctlOpts'].forEach(id => $(id).addEventListener('pointerdown', e => ctlTap($(id), e)));
+// ---- the slow games: everything you can do right now, as big buttons ----
+let ctlWas = '', ctlFresh = 0;
+const TILES = (ONROKU ? 'https://faemayhem.github.io/roku-link/' : '');
+function ctlShow(opts) {
+  const use = !!(opts && opts.length), asking = !$('ctlAsk').hidden;
+  $('ctlOpts').hidden = !use || asking; $('ctlPad').hidden = use || asking; $('ctlOpts').dataset.use = use ? 1 : '';
+  if (!use) { ctlWas = ''; return; }
+  const was = JSON.stringify(opts); if (was === ctlWas) return;
+  if (ctlWas) ctlFresh = performance.now() + 250; ctlWas = was;
+  const groups = {}; opts.forEach(o => (groups[o[2]] = groups[o[2]] || []).push(o));
+  const order = Object.keys(groups).sort((a, b) => ['draw', 'tools'].indexOf(a) - ['draw', 'tools'].indexOf(b)), box = $('ctlOpts'); box.innerHTML = '';
+  for (const g of order) {
+    const l = groups[g], d = document.createElement('div'), long = Math.max(...l.map(o => o[1].length)), pics = l.some(o => o[3]), cut = g.startsWith('cut');
+    const cards = l.every(o => /^(10|[2-9AJQK])[♠♥♦♣]$/.test(o[1]));
+    const cols = cut ? +g.slice(3) : g === 'letters' ? 5 : g === 'lines' ? 2 : g === 'draw' ? 1 : g === 'tools' ? Math.min(l.length, long > 15 ? 2 : 3) : pics ? (l.length < 5 ? 2 : l.length < 13 ? 3 : 4) : cards ? (l.length < 5 ? 2 : 3) : long > 16 ? (l.length > 7 ? 2 : 1) : l.length > 3 ? 2 : 1;
+    d.className = g + (g === 'main' && !pics && !cards && l.length < 5 ? ' few' : ''); d.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))'; if (g !== 'tools' && g !== 'draw') d.style.flex = Math.ceil(l.length / cols) + ' 1 0';
+    for (const o of l) {
+      const b = document.createElement('button'); b.dataset.k = 'pick:' + o[0]; b.innerHTML = '<span>' + esc(o[1]) + '</span>';
+      if (cards) b.className = 'card' + (/[♥♦]/.test(o[1]) ? ' red' : '');
+      else if (cut) { const [, p, x, y, cx, cy, at] = o[3].split('|'); b.className = 'cut'; b.style.gridColumn = at % cx + 1; b.style.gridRow = Math.floor(at / cx) + 1; b.style.backgroundImage = 'url(' + TILES + 'puzzles/' + p + '.jpg)'; b.style.backgroundSize = cx * 100 + '% ' + cy * 100 + '%'; b.style.backgroundPosition = x / (cx - 1) * 100 + '% ' + y / (cy - 1) * 100 + '%'; d.style.gridTemplateRows = 'repeat(' + cy + ',minmax(0,1fr))'; d.style.flex = cy + ' 1 0'; }
+      else if (o[3]) { b.className = 'pic'; const im = new Image(); im.alt = ''; im.src = TILES + 'tiles/' + o[3] + '.png'; b.prepend(im); }
+      d.append(b);
+    }
+    box.append(d);
+  }
+}
 document.addEventListener('keydown', e => { const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'OK', ' ': 'OK' }[e.key]; if (ctlUp() && !$('ctlPad').hidden && k && document.activeElement !== $('ctlExit')) { e.preventDefault(); gkey(k); } });
 $('ctlExit').onclick = () => ctlAsking($('ctlAsk').hidden);
 document.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => { const w = b.dataset.leave; ctlAsking(false); if (w === 'room') gkey('back'); if (w === 'close') ctlClose(); if (w === 'off') { ctlClose(); game('off'); } });
-function gkey(k) { if (!ip) { showTab('setup'); return; } if (navigator.vibrate && ease.buzz !== 'off') navigator.vibrate(12); lan(chan() + '/key?v=' + k).catch(() => log('Could not reach the Roku. Open the game first.')); clearTimeout(peeking); peeking = setTimeout(look, 1500); }
+function gkey(k) { if (!ip) { showTab('setup'); return; } if (navigator.vibrate && ease.buzz !== 'off') navigator.vibrate(12); lan(chan() + '/key?v=' + encodeURIComponent(k)).catch(() => log('Could not reach the Roku. Open the game first.')); clearTimeout(peeking); peeking = setTimeout(look, k.startsWith('pick:') ? 350 : 1500); }
 
 // ---- Madame Verdigris ----
 // Her own brain is on the Roku. With an API key (kept in this phone only, never in SHARED) she borrows Claude's.
@@ -1005,8 +1052,8 @@ async function look() {
       $('gName').textContent = (g.name || 'Mind the Gerald') + (g.phase === 'play' ? '  ·  ' + (g.unit || 'Saved') + ' ' + g.score + (g.lives ? '  ·  ' + g.lives + ' left' : '') : '');
       $('gInfo').textContent = g.phase === 'play' ? (g.line || '') : (g.line || (g.phase === 'over' ? 'Press OK to play again.' : 'Press OK to start.')) + (g.best && g.phase === 'title' ? ' Best so far: ' + g.best + '.' : '');
     }
-    if (g) { $('ctlName').textContent = $('gName').textContent; $('ctlInfo').textContent = $('gInfo').textContent; } else if (s) ctlClose();
-    if (g || ctlUp()) peeking = setTimeout(look, 3000);
+    if (g) { $('ctlName').textContent = $('gName').textContent; $('ctlInfo').textContent = $('gInfo').textContent; ctlShow(g.opts); } else if (s) ctlClose();
+    if (g || ctlUp()) peeking = setTimeout(look, 2200);
     return;
   }
   const s = await status(), on = s && /playing|buffering|loading|paused/.test(s.state || '');
@@ -1018,7 +1065,7 @@ async function look() {
   document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', !!s && s.look === b.dataset.look));
   onTv(s);
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
-  if (s && !(+s.build >= 21)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the Game Room and the fortune teller.';
+  if (s && !(+s.build >= 22)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for the cats, the catnip, the console radio, the old TV, the fortune teller and the new games.';
   if (s) peeking = setTimeout(look, 6000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });

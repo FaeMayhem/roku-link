@@ -150,6 +150,12 @@ sub speak(t as String, kind as String)
         size = 42
         if t.Len() > 80 then size = 36
     end if
+    if m.prefs.Exists("big") and m.prefs.Read("big") = "on" then
+        ' as big as will still fit on the paper
+        for i = 1 to 5
+            if ((t.Len() * (size + 4) * 0.46) \ 760 + 2) * (size + 4) * 1.42 < tall then size = size + 4
+        end for
+    end if
     m.body.font = face(size)
     m.body.lineSpacing = size \ 5
     m.body.width = 780

@@ -186,7 +186,7 @@ end sub
 
 sub frame(dt as Float)
     if m.safe > 0 then m.safe = m.safe - dt
-    m.glow = m.glow - dt * (0.014 + m.deep * 0.001)
+    m.glow = m.glow - clk(dt) * (0.014 + m.deep * 0.001)
     for each t in m.rats
         t.t = t.t - dt
         if t.t <= 0 then

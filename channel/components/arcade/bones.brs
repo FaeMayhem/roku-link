@@ -117,7 +117,7 @@ end sub
 
 sub frame(dt as Float)
     if m.busy then return
-    m.time = m.time - dt
+    m.time = m.time - clk(dt)
     k = m.time / m.full
     if k < 0 then k = 0
     m.doc.translation = [1310 + 380 * k, 162 + Sin(m.time * 6) * 5]
