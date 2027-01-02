@@ -7,7 +7,7 @@ let c = null, game = null, cardShown = '', wasOpts = '', fresh = 0;
 // ---- the shelf ----
 function shelf() {
   const kept = cat.filter(g => Roku.prefs.exists('kept.' + g.id) || g.id === 'quest' && Roku.prefs.exists('quest'));
-  const tile = (g, more) => { const k = g.id === 'gerald' ? 'gerald' : 'best_' + g.id, best = !more && !['oracle', 'quest'].includes(g.id) && Roku.prefs.read(k); return `<button data-g="${g.id}"><img loading="lazy" alt="" src="images/t_${g.id}.jpg"><b>${esc(g.name)}</b><span>${esc(more || g.line)}${!more && CALM.has(g.id) ? '<i>No hurry.</i>' : ''}${best ? `<i>Best so far: ${esc(best)}</i>` : ''}</span></button>`; };
+  const tile = (g, more) => { const k = g.id === 'gerald' ? 'gerald' : 'best_' + g.id, best = !more && !['oracle', 'quest'].includes(g.id) && Roku.prefs.read(k); return `<button data-g="${g.id}"><img loading="lazy" alt="" src="images/t_${g.id}.jpg"><b>${esc(g.name)}</b><span>${esc(more || g.line)}${!more && CALM.has(g.id) && !/no hurry/i.test(g.line) ? '<i>No hurry.</i>' : ''}${best ? `<i>Best so far: ${esc(best)}</i>` : ''}</span></button>`; };
   $('kinds').innerHTML = (kept.length ? `<h2>Carry on</h2><div class="row">${kept.map(g => tile(g, 'Right where you left it.')).join('')}</div>` : '') + ['Cards', 'Tabletop', 'Puzzles', 'Trivia', 'Action'].map(k => `<h2>${k}</h2><div class="row">${cat.filter(g => g.kind === k).map(g => tile(g)).join('')}</div>`).join('');
 }
 $('kinds').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) start(b.dataset.g); });
