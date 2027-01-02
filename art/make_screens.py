@@ -78,30 +78,31 @@ def flames(k):
     emb = ''.join(f'<ellipse cx="{95+i*47}" cy="{437+(i%2)*5}" rx="{24-(i%3)*4}" ry="8" fill="{["#d8602a","#f0a040","#a83c18"][(i+k//2)%3]}"/>' for i in range(9))
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{FW}" height="{FH}">{s}{logs}{emb}</svg>'
 
-with sync_playwright() as p:
-    b = p.chromium.launch()
-    def shot(svg, w, h, clear=False):
-        pg = b.new_page(viewport={'width': w, 'height': h})
-        pg.set_content(f'<body style="margin:0;background:transparent">{svg}</body>')
-        d = pg.screenshot(omit_background=clear); pg.close(); return Image.open(io.BytesIO(d))
-    shot(SCENE, 1920, 1080).convert('RGB').save(f'{OUT}/fire_bg.jpg', quality=88)
-    for k in range(N):
-        shot(flames(k), FW, FH, True).convert('RGBA').quantize(128).save(f'{OUT}/flame_{k}.png', optimize=True)
-    b.close()
+if __name__ == '__main__':
+  with sync_playwright() as p:
+      b = p.chromium.launch()
+      def shot(svg, w, h, clear=False):
+          pg = b.new_page(viewport={'width': w, 'height': h})
+          pg.set_content(f'<body style="margin:0;background:transparent">{svg}</body>')
+          d = pg.screenshot(omit_background=clear); pg.close(); return Image.open(io.BytesIO(d))
+      shot(SCENE, 1920, 1080).convert('RGB').save(f'{OUT}/fire_bg.jpg', quality=88)
+      for k in range(N):
+          shot(flames(k), FW, FH, True).convert('RGBA').quantize(128).save(f'{OUT}/flame_{k}.png', optimize=True)
+      b.close()
 
-# the radio, lights off: keep the dial, let the cabinet fall away from it
-im = np.asarray(Image.open(f'{OUT}/radio_hd.png').convert('RGB')).astype(float)
-yy, xx = np.mgrid[0:1080, 0:1920]; d = np.hypot(xx-960, yy-670)
-fall = np.clip(1-(d-66)/430, 0, 1)**2.2
-k = np.where(d <= 66, .92, .035+.50*fall)
-rng = np.random.default_rng(1); out = im*k[..., None] + rng.uniform(-.5, .5, im.shape)   # a touch of dither, no banding
-Image.fromarray(np.clip(out, 0, 255).astype('uint8')).save(f'{OUT}/dial_bg.jpg', quality=92)
-S = 420; y, x = np.mgrid[0:S, 0:S]; r = np.hypot(x-S/2, y-S/2)/(S/2)
-al = np.clip(1-r, 0, 1)**2*110
-g = np.zeros((S, S, 4), 'uint8'); g[..., :3] = (255, 176, 74); g[..., 3] = al.astype('uint8')
-Image.fromarray(g).save(f'{OUT}/dial_halo.png', optimize=True)
-# contact sheet to look at
-bg = Image.open(f'{OUT}/fire_bg.jpg').convert('RGB'); sheet = Image.new('RGB', (1920, 1080))
-for i, kk in enumerate((0, 3, 6)):
-    f = bg.copy(); fl = Image.open(f'{OUT}/flame_{kk}.png').convert('RGBA'); f.paste(fl, (FX, FY), fl); sheet.paste(f.resize((960, 540)), ((i % 2)*960, (i//2)*540))
-sheet.paste(Image.open(f'{OUT}/dial_bg.jpg').resize((960, 540)), (960, 540)); sheet.save('/tmp/sheet.png')
+  # the radio, lights off: keep the dial, let the cabinet fall away from it
+  im = np.asarray(Image.open(f'{OUT}/radio_hd.png').convert('RGB')).astype(float)
+  yy, xx = np.mgrid[0:1080, 0:1920]; d = np.hypot(xx-960, yy-670)
+  fall = np.clip(1-(d-66)/430, 0, 1)**2.2
+  k = np.where(d <= 66, .92, .035+.50*fall)
+  rng = np.random.default_rng(1); out = im*k[..., None] + rng.uniform(-.5, .5, im.shape)   # a touch of dither, no banding
+  Image.fromarray(np.clip(out, 0, 255).astype('uint8')).save(f'{OUT}/dial_bg.jpg', quality=92)
+  S = 420; y, x = np.mgrid[0:S, 0:S]; r = np.hypot(x-S/2, y-S/2)/(S/2)
+  al = np.clip(1-r, 0, 1)**2*110
+  g = np.zeros((S, S, 4), 'uint8'); g[..., :3] = (255, 176, 74); g[..., 3] = al.astype('uint8')
+  Image.fromarray(g).save(f'{OUT}/dial_halo.png', optimize=True)
+  # contact sheet to look at
+  bg = Image.open(f'{OUT}/fire_bg.jpg').convert('RGB'); sheet = Image.new('RGB', (1920, 1080))
+  for i, kk in enumerate((0, 3, 6)):
+      f = bg.copy(); fl = Image.open(f'{OUT}/flame_{kk}.png').convert('RGBA'); f.paste(fl, (FX, FY), fl); sheet.paste(f.resize((960, 540)), ((i % 2)*960, (i//2)*540))
+  sheet.paste(Image.open(f'{OUT}/dial_bg.jpg').resize((960, 540)), (960, 540)); sheet.save('/tmp/sheet.png')

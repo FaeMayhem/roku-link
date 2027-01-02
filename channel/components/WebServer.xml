@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="WebServer" extends="Task">
   <interface>
-    <field id="command" type="assocarray"/>
+    <field id="command" type="assocarray" alwaysNotify="true"/>
     <field id="status" type="string" value="{}"/>
   </interface>
   <script type="text/brightscript"><![CDATA[
@@ -85,10 +85,13 @@
         else if path = "/station" and query.ids <> invalid then
             m.top.command = { station: query.ids, video: (query.v = "1"), name: query.n, stop: false }
             respond(sock, "200 OK", "text/plain", "station")
+        else if path = "/reel" and query.b <> invalid and query.l <> invalid then
+            m.top.command = { reel: query.l, base: query.b, titles: query.t, n: query.n, stop: false }
+            respond(sock, "200 OK", "text/plain", "reel")
         else if path = "/book" and query.id <> invalid then
             m.top.command = { book: query.id, ch: query.ch, n: query.n, stop: false }
             respond(sock, "200 OK", "text/plain", "book")
-        else if (path = "/sleep" or path = "/look" or path = "/seek" or path = "/skip") and query.v <> invalid then
+        else if (path = "/sleep" or path = "/look" or path = "/seek" or path = "/skip" or path = "/key" or path = "/game" or path = "/guests" or path = "/call") and query.v <> invalid then
             m.top.command = { act: path.Mid(1), v: query.v, stop: false }
             respond(sock, "200 OK", "text/plain", "ok")
         else if path = "/stop" then

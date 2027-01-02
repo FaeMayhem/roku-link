@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tabby, and the odd passing ghost. One visitor at a time, and nothing ticks unless it's on screen. -->
+<component name="Visitors" extends="Group">
+  <interface>
+    <field id="mode" type="string" value="" onChange="onMode"/>
+    <field id="guests" type="boolean" value="true" onChange="onMode"/>
+    <field id="call" type="string" value="" alwaysNotify="true" onChange="onCall"/>
+  </interface>
+  <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.walkers = { r: [], l: [] }
+        for each d in ["r", "l"]
+            for i = 0 to 7
+                m.walkers[d].Push(addPoster("cat_" + d + Str(i).Trim() + ".png", 374, 240))
+            end for
+        end for
+        m.naps = []
+        for each n in ["sleep", "up"]
+            for i = 0 to 3
+                p = addPoster("cat_" + n + Str(i).Trim() + ".png", 374, 187)
+                p.translation = [1010, 800]
+                m.naps.Push(p)
+            end for
+        end for
+        m.ghost = addPoster("", 230, 240)
+        m.who = ["ghost-cat", "sailor", "medium", "strongman", "lamplighter", "cancan", "tightrope", "undertaker", "newsboy", "spider-keeper"]
+        m.rest = makeTimer(0.7, true, "onRest")
+        m.stride = makeTimer(0.09, true, "onStride")
+        m.drift = makeTimer(0.05, true, "onDrift")
+        m.door = makeTimer(200, false, "onDoor")
+        m.doing = ""
+        m.home = false
+        m.beat = 0
+        m.awake = 0
+    end sub
+
+    function addPoster(name as String, w as Integer, h as Integer) as Object
+        p = m.top.CreateChild("Poster")
+        p.width = w
+        p.height = h
+        p.visible = false
+        if name <> "" then p.uri = "pkg:/images/" + name
+        return p
+    end function
+
+    function makeTimer(secs as Float, again as Boolean, what as String) as Object
+        t = m.top.CreateChild("Timer")
+        t.duration = secs
+        t.repeat = again
+        t.observeField("fire", what)
+        return t
+    end function
+
+    sub hideAll()
+        for each d in ["r", "l"]
+            for each p in m.walkers[d]: p.visible = false: end for
+        end for
+        for each p in m.naps: p.visible = false: end for
+        m.ghost.visible = false
+    end sub
+
+    sub onMode()
+        m.rest.control = "stop"
+        m.stride.control = "stop"
+        m.drift.control = "stop"
+        m.door.control = "stop"
+        m.doing = ""
+        hideAll()
+        m.home = (m.top.mode = "fire")
+        if m.top.mode = "" then return
+        ' only as bright as the light in the picture
+        tint = "0xFFFFFFFF"
+        if m.top.mode = "dial" then tint = "0x4A3A2AFF"
+        if m.top.mode = "radio" then tint = "0xB4A898FF"
+        for each d in ["r", "l"]
+            for each p in m.walkers[d]: p.blendColor = tint: end for
+        end for
+        m.ghost.blendColor = tint
+        if m.home then
+            showNap()
+            m.rest.control = "start"
+        end if
+        nextVisit()
+    end sub
+
+    sub nextVisit()
+        m.door.control = "stop"
+        if not m.top.guests then return
+        m.door.duration = 120 + Rnd(240)
+        m.door.control = "start"
+    end sub
+
+    ' ---- by the fire ----
+    sub showNap()
+        k = m.beat mod 4
+        if m.awake > 0 then k = k + 4
+        for i = 0 to 7: m.naps[i].visible = (i = k): end for
+    end sub
+
+    sub onRest()
+        m.beat = m.beat + 1
+        if m.awake > 0 then
+            m.awake = m.awake - 1
+        else if Rnd(45) = 1 then
+            m.awake = 8 + Rnd(10)
+        end if
+        if m.home and m.doing <> "off" and m.doing <> "back" then showNap()
+    end sub
+
+    ' ---- arrivals ----
+    sub onDoor()
+        if Rnd(2) = 1 then startCat() else startGhost()
+    end sub
+
+    sub onCall()
+        if m.top.mode = "" or m.doing <> "" then return
+        if m.top.call = "ghost" then startGhost() else startCat()
+    end sub
+
+    sub startCat()
+        if m.doing <> "" then return
+        m.stage = 0
+        m.pause = 0
+        m.stopAt = 300 + Rnd(1200)
+        m.dir = 1
+        if Rnd(2) = 1 then m.dir = -1
+        if m.top.mode = "fire" then
+            m.rest.control = "stop"
+            for each p in m.naps: p.visible = false: end for
+            m.y = 770
+            if m.home then
+                m.doing = "off"
+                m.x = 1000
+                m.home = false
+                m.stopAt = -999
+            else
+                m.doing = "back"
+                fromEdge()
+            end if
+        else
+            m.doing = "cross"
+            m.y = 737
+            fromEdge()
+        end if
+        m.stride.duration = 0.09
+        m.stride.control = "start"
+    end sub
+
+    sub fromEdge()
+        if m.dir = 1 then m.x = -390 else m.x = 1940
+    end sub
+
+    sub onStride()
+        if m.pause > 0 then
+            m.pause = m.pause - 1
+            return
+        end if
+        m.stage = (m.stage + 1) mod 8
+        m.x = m.x + m.dir * 13.5
+        d = "r"
+        other = "l"
+        if m.dir < 0 then
+            d = "l"
+            other = "r"
+        end if
+        for i = 0 to 7
+            p = m.walkers[d][i]
+            p.translation = [m.x, m.y]
+            p.visible = (i = m.stage)
+            m.walkers[other][i].visible = false
+        end for
+        if Abs(m.x - m.stopAt) < 7 then
+            ' stops to consider something, as cats do
+            m.pause = 15 + Rnd(25)
+            m.stopAt = -999
+        end if
+        if m.doing = "back" and Abs(m.x - 1010) < 9 then
+            endCat()
+            m.home = true
+            m.awake = 6
+            showNap()
+            m.rest.control = "start"
+            nextVisit()
+        else if m.x < -400 or m.x > 1950 then
+            wasOff = (m.doing = "off")
+            endCat()
+            if wasOff then
+                ' back before long: it's warm here
+                m.door.duration = 25 + Rnd(50)
+                m.door.control = "start"
+            else
+                nextVisit()
+            end if
+        end if
+    end sub
+
+    sub endCat()
+        m.stride.control = "stop"
+        m.doing = ""
+        for each d in ["r", "l"]
+            for each p in m.walkers[d]: p.visible = false: end for
+        end for
+    end sub
+
+    sub startGhost()
+        if m.top.mode = "fire" and not m.home then
+            startCat()
+            return
+        end if
+        if m.doing <> "" then return
+        m.doing = "ghost"
+        m.ghost.uri = "pkg:/images/v_" + m.who[Rnd(m.who.Count()) - 1] + ".png"
+        m.gdir = 1
+        m.gx = -240
+        if Rnd(2) = 1 then
+            m.gdir = -1
+            m.gx = 1930
+        end if
+        m.gy = 220 + Rnd(260)
+        m.gt = 0
+        m.ghost.opacity = 0.9
+        m.ghost.translation = [m.gx, m.gy]
+        m.ghost.visible = true
+        m.drift.control = "start"
+    end sub
+
+    sub onDrift()
+        m.gt = m.gt + 0.05
+        m.gx = m.gx + m.gdir * 6
+        m.ghost.translation = [m.gx, m.gy + Sin(m.gt * 1.9) * 26]
+        if m.gx < -250 or m.gx > 1940 then
+            m.drift.control = "stop"
+            m.ghost.visible = false
+            m.doing = ""
+            nextVisit()
+        end if
+    end sub
+  ]]></script>
+</component>

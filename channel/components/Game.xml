@@ -1,0 +1,532 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mind the Gerald: catch the escaped specimens before the robot vacuum does. Four arrows and OK. -->
+<component name="Game" extends="Group">
+  <interface>
+    <field id="key" type="string" value="" alwaysNotify="true" onChange="onKey"/>
+    <field id="done" type="boolean" value="false" alwaysNotify="true"/>
+    <field id="info" type="string" value=""/>
+  </interface>
+  <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.prefs = CreateObject("roRegistrySection", "prefs")
+        m.best = 0
+        if m.prefs.Exists("gerald") then m.best = Int(Val(m.prefs.Read("gerald")))
+        m.cast = ["petunia", "atticus", "celandine"]
+        m.names = ["Petunia", "Atticus", "Celandine"]
+        m.pick = 0
+        if m.prefs.Exists("ghost") then m.pick = Int(Val(m.prefs.Read("ghost"))) mod 3
+        m.kinds = ["heart", "brain", "eyeball", "liver", "kidneys", "skull", "lungs", "stomach"]
+        m.says = ["the heart", "the brain", "the eyeball", "the liver", "the kidneys", "the skull", "the lungs", "the stomach"]
+        m.things = []
+        for i = 0 to 5
+            m.things.Push({ on: false, node: pic("", 96, 96), x: 0, y: 0, vx: 0, vy: 0, kind: 0, t: 0 })
+        end for
+        for each t in m.things: t.node.scaleRotateCenter = [48, 48]: end for
+        m.vacs = []
+        for i = 0 to 1
+            faces = {}
+            for each f in ["ok", "mad", "nap"]
+                faces[f] = [pic("gerald_" + f + "0.png", 216, 101), pic("gerald_" + f + "1.png", 216, 101)]
+            end for
+            m.vacs.Push({ on: false, x: 0, dir: 1, nap: 0, faces: faces, mood: "ok", t: 0 })
+        end for
+        m.cat = { on: false, x: 0, dir: 1, t: 0, ride: -1, wait: 18 }
+        m.catWalk = { r: [], l: [] }
+        for each d in ["r", "l"]
+            for i = 0 to 7: m.catWalk[d].Push(pic("cat_" + d + Str(i).Trim() + ".png", 281, 180)): end for
+        end for
+        m.catSit = pic("cat_up1.png", 281, 140)
+        m.faces = {}
+        m.me = { x: 960, y: 500, dx: 0, dy: 0, mood: "normal", moodT: 0, safe: 0, t: 0 }
+        m.lives = []
+        for i = 0 to 5
+            p = pic("life.png", 52, 52)
+            p.translation = [60 + i * 58, 36]
+            m.lives.Push(p)
+        end for
+        m.score = text("", 1380, 30, 480, 44, "right")
+        m.line = text("", 360, 1010, 1200, 36, "center")
+        m.panel = m.top.CreateChild("Rectangle")
+        m.panel.width = 1180
+        m.panel.height = 640
+        m.panel.translation = [370, 190]
+        m.panel.color = "0x120D17F0"
+        m.head = text("", 370, 225, 1180, 92, "center")
+        m.body = text("", 430, 350, 1060, 38, "center")
+        m.chooser = []
+        for i = 0 to 2
+            p = pic(m.cast[i] + "_normal.png", 190, 200)
+            p.translation = [570 + i * 295, 460]
+            n = text(m.names[i], 545 + i * 295, 665, 240, 34, "center")
+            m.chooser.Push({ p: p, n: n })
+        end for
+        m.foot = text("", 370, 745, 1180, 34, "center")
+        m.snd = {}
+        for each n in ["catch", "hit", "night", "over", "slurp"]
+            a = m.top.CreateChild("SoundEffect")
+            a.uri = "pkg:/sounds/" + n + ".wav"
+            m.snd[n] = a
+        end for
+        m.clock = CreateObject("roTimespan")
+        m.idle = CreateObject("roTimespan")
+        m.tick = m.top.CreateChild("Timer")
+        m.tick.duration = 0.033
+        m.tick.repeat = true
+        m.tick.observeField("fire", "onTick")
+        m.nap = m.top.CreateChild("Timer")
+        m.nap.duration = 300
+        m.nap.observeField("fire", "onIdle")
+        title()
+    end sub
+
+    function pic(name as String, w as Integer, h as Integer) as Object
+        p = m.top.CreateChild("Poster")
+        p.width = w
+        p.height = h
+        p.visible = false
+        if name <> "" then p.uri = "pkg:/images/" + name
+        return p
+    end function
+
+    function text(t as String, x as Integer, y as Integer, w as Integer, size as Integer, align as String) as Object
+        l = m.top.CreateChild("Label")
+        f = CreateObject("roSGNode", "Font")
+        f.uri = "pkg:/fonts/fell.ttf"
+        f.size = size
+        l.font = f
+        l.text = t
+        l.width = w
+        l.translation = [x, y]
+        l.horizAlign = align
+        l.color = "0xF0E2C0FF"
+        return l
+    end function
+
+    sub play(n as String)
+        m.snd[n].control = "play"
+    end sub
+
+    sub tell()
+        m.top.info = FormatJson({ phase: m.phase, score: m.saved, best: m.best, lives: m.hp, night: m.night, ghost: m.names[m.pick] })
+    end sub
+
+    ' ---- title and end cards ----
+    sub card(show as Boolean)
+        m.panel.visible = show
+        m.head.visible = show
+        m.body.visible = show
+        m.foot.visible = show
+        for each c in m.chooser
+            c.p.visible = show
+            c.n.visible = show
+        end for
+    end sub
+
+    sub title()
+        m.phase = "title"
+        m.saved = 0
+        m.hp = 5
+        m.night = 1
+        m.tick.control = "stop"
+        clearField()
+        card(true)
+        m.head.text = "Mind the Gerald"
+        m.body.text = "The specimens are loose. Catch them before Gerald eats them."
+        m.foot.text = "Left or right to choose a ghost.  OK to start."
+        choose()
+        rest()
+        tell()
+    end sub
+
+    sub choose()
+        for i = 0 to 2
+            c = m.chooser[i]
+            mood = "_normal.png"
+            c.p.opacity = 0.45
+            c.n.color = "0x8A7C66FF"
+            if i = m.pick then
+                mood = "_happy.png"
+                c.p.opacity = 1
+                c.n.color = "0xF2C35AFF"
+            end if
+            c.p.uri = "pkg:/images/" + m.cast[i] + mood
+        end for
+    end sub
+
+    ' left alone on a card for five minutes: put the toys away
+    sub rest()
+        m.nap.control = "stop"
+        m.nap.control = "start"
+    end sub
+
+    sub onIdle()
+        if m.phase <> "play" then m.top.done = true
+    end sub
+
+    sub gameOver()
+        m.phase = "over"
+        m.tick.control = "stop"
+        play("over")
+        fresh = (m.saved > m.best)
+        if fresh then
+            m.best = m.saved
+            m.prefs.Write("gerald", Str(m.best).Trim())
+            m.prefs.Flush()
+        end if
+        clearField()
+        card(true)
+        choose()
+        m.head.text = "Gerald wins"
+        s = "You saved " + Str(m.saved).Trim() + " specimens by night " + Str(m.night).Trim() + "."
+        if fresh then s = s + "  That's your best yet." else s = s + "  Your best is " + Str(m.best).Trim() + "."
+        m.body.text = s
+        m.foot.text = "OK to play again.  Back to leave."
+        rest()
+        tell()
+    end sub
+
+    ' ---- a night's work ----
+    sub clearField()
+        for each t in m.things
+            t.on = false
+            t.node.visible = false
+        end for
+        for each v in m.vacs
+            v.on = false
+            for each f in v.faces
+                v.faces[f][0].visible = false
+                v.faces[f][1].visible = false
+            end for
+        end for
+        for each f in m.faces: m.faces[f].visible = false: end for
+        hideCat()
+        m.cat.on = false
+        for each p in m.lives: p.visible = false: end for
+        m.score.visible = false
+        m.line.visible = false
+    end sub
+
+    sub begin()
+        m.prefs.Write("ghost", Str(m.pick).Trim())
+        m.prefs.Flush()
+        for each f in m.faces: m.top.removeChild(m.faces[f]): end for
+        m.faces = {}
+        for each mood in ["normal", "happy", "surprised"]
+            m.faces[mood] = pic(m.cast[m.pick] + "_" + mood + ".png", 190, 200)
+        end for
+        m.phase = "play"
+        m.saved = 0
+        m.hp = 5
+        m.night = 1
+        m.tonight = 0
+        m.spawn = 0.6
+        card(false)
+        clearField()
+        m.me.x = 960
+        m.me.y = 520
+        m.me.dx = 0
+        m.me.dy = 0
+        m.me.safe = 2
+        m.me.mood = "normal"
+        m.cat.wait = 14
+        m.vacs[0].on = true
+        m.vacs[0].x = 200
+        m.vacs[0].dir = 1
+        m.vacs[0].nap = 0
+        m.score.visible = true
+        m.line.visible = true
+        m.nap.control = "stop"
+        say("Night 1. Arrows to float, OK to hover.")
+        showScore()
+        play("night")
+        m.clock.Mark()
+        m.idle.Mark()
+        m.tick.control = "start"
+    end sub
+
+    sub say(t as String)
+        m.line.text = t
+        m.lineT = 3.5
+    end sub
+
+    sub showScore()
+        m.score.text = "Night " + Str(m.night).Trim() + "     Saved " + Str(m.saved).Trim()
+        for i = 0 to 5: m.lives[i].visible = (i < m.hp): end for
+        tell()
+    end sub
+
+    sub lose(why as String)
+        m.hp = m.hp - 1
+        say(why)
+        m.me.mood = "surprised"
+        m.me.moodT = 1
+        showScore()
+        if m.hp <= 0 then gameOver()
+    end sub
+
+    sub onKey()
+        k = m.top.key
+        if m.phase = "play" then
+            m.idle.Mark()
+            if k = "left" or k = "right" or k = "up" or k = "down" or k = "OK" then
+                m.me.dx = 0
+                m.me.dy = 0
+            end if
+            if k = "left" then m.me.dx = -1
+            if k = "right" then m.me.dx = 1
+            if k = "up" then m.me.dy = -1
+            if k = "down" then m.me.dy = 1
+            return
+        end if
+        rest()
+        if k = "left" then
+            m.pick = (m.pick + 2) mod 3
+            choose()
+            tell()
+        else if k = "right" then
+            m.pick = (m.pick + 1) mod 3
+            choose()
+            tell()
+        else if k = "OK" or k = "play" then
+            begin()
+        end if
+    end sub
+
+    sub onTick()
+        if m.phase <> "play" then return
+        dt = m.clock.TotalMilliseconds() / 1000
+        m.clock.Mark()
+        if dt > 0.12 then dt = 0.12
+        if m.idle.TotalSeconds() > 240 then
+            title()          ' nobody's playing
+            return
+        end if
+        if m.lineT > 0 then
+            m.lineT = m.lineT - dt
+            if m.lineT <= 0 then m.line.text = ""
+        end if
+        moveMe(dt)
+        moveThings(dt)
+        if m.phase <> "play" then return
+        moveVacs(dt)
+        if m.phase <> "play" then return
+        moveCat(dt)
+    end sub
+
+    sub moveMe(dt as Float)
+        me = m.me
+        me.t = me.t + dt
+        pace = 460
+        me.x = me.x + me.dx * pace * dt
+        me.y = me.y + me.dy * pace * dt
+        if me.x < 90 then me.x = 90
+        if me.x > 1830 then me.x = 1830
+        if me.y < 370 then me.y = 370      ' no camping by the shelves
+        if me.y > 930 then me.y = 930
+        if me.moodT > 0 then
+            me.moodT = me.moodT - dt
+            if me.moodT <= 0 then me.mood = "normal"
+        end if
+        if me.safe > 0 then me.safe = me.safe - dt
+        blink = 1
+        if me.safe > 0 and (Int(me.t * 8) mod 2) = 0 then blink = 0.4
+        for each f in m.faces
+            n = m.faces[f]
+            n.visible = (f = me.mood)
+            n.opacity = blink
+            n.translation = [me.x - 95, me.y - 115 + Sin(me.t * 3) * 8]
+        end for
+    end sub
+
+    sub moveThings(dt as Float)
+        m.spawn = m.spawn - dt
+        if m.spawn <= 0 then
+            gap = 2.7 - m.night * 0.22
+            if gap < 1.1 then gap = 1.1
+            m.spawn = gap
+            for each t in m.things
+                if not t.on then
+                    t.on = true
+                    t.kind = Rnd(m.kinds.Count()) - 1
+                    t.node.uri = "pkg:/images/s_" + m.kinds[t.kind] + ".png"
+                    t.x = 440 + Rnd(360)
+                    if Rnd(2) = 1 then t.x = 1110 + Rnd(370)
+                    t.y = 150
+                    t.vx = Rnd(360) - 180
+                    t.vy = 62 + m.night * 11 + Rnd(30)
+                    t.t = Rnd(60) / 10
+                    exit for
+                end if
+            end for
+        end if
+        for each t in m.things
+            if t.on then
+                t.t = t.t + dt
+                if t.y < 905 then
+                    t.y = t.y + t.vy * dt
+                    t.x = t.x + (t.vx + Sin(t.t * 2) * 60) * dt
+                    if t.x < 70 then t.vx = Abs(t.vx)
+                    if t.x > 1850 then t.vx = -Abs(t.vx)
+                end if
+                t.node.translation = [t.x - 48, t.y - 48]
+                t.node.rotation = Sin(t.t * 2.4) * 0.18
+                t.node.visible = true
+                if t.y > 270 and Abs(t.x - m.me.x) < 100 and Abs(t.y - m.me.y) < 112 then
+                    t.on = false
+                    t.node.visible = false
+                    m.saved = m.saved + 1
+                    m.tonight = m.tonight + 1
+                    m.me.mood = "happy"
+                    m.me.moodT = 0.7
+                    play("catch")
+                    if m.tonight >= 10 then nextNight()
+                    showScore()
+                end if
+            end if
+        end for
+    end sub
+
+    sub nextNight()
+        m.night = m.night + 1
+        m.tonight = 0
+        if m.hp < 6 then m.hp = m.hp + 1
+        play("night")
+        if m.night = 3 then
+            m.vacs[1].on = true
+            m.vacs[1].x = 1750
+            m.vacs[1].dir = -1
+            m.vacs[1].nap = 0
+            say("Night 3. Gerald has a friend.")
+        else
+            say("Night " + Str(m.night).Trim() + ".")
+        end if
+    end sub
+
+    sub moveVacs(dt as Float)
+        for each v in m.vacs
+            if v.on then
+                v.t = v.t + dt
+                pace = 150 + m.night * 24
+                mood = "ok"
+                if v.nap > 0 then
+                    v.nap = v.nap - dt
+                    mood = "nap"
+                    pace = 70
+                else
+                    near = 99999
+                    for each t in m.things
+                        if t.on and t.y > 880 then
+                            d = t.x - v.x
+                            if Abs(d) < Abs(near) then near = d
+                        end if
+                    end for
+                    if Abs(near) < 99999 then
+                        mood = "mad"
+                        pace = pace + 90
+                        if near > 0 then v.dir = 1 else v.dir = -1
+                    end if
+                end if
+                v.x = v.x + v.dir * pace * dt
+                if v.x < 120 then v.dir = 1
+                if v.x > 1800 then v.dir = -1
+                for each f in v.faces
+                    for i = 0 to 1
+                        n = v.faces[f][i]
+                        n.visible = (f = mood and i = (Int(v.t * 9) mod 2))
+                        n.translation = [v.x - 108, 872]
+                    end for
+                end for
+                if v.nap <= 0 then
+                    for each t in m.things
+                        if t.on and t.y > 870 and Abs(t.x - v.x) < 72 then
+                            t.on = false
+                            t.node.visible = false
+                            play("slurp")
+                            lose("Gerald ate " + m.says[t.kind] + ".")
+                            if m.phase <> "play" then return
+                        end if
+                    end for
+                    if m.me.safe <= 0 and m.me.y > 795 and Abs(m.me.x - v.x) < 125 then
+                        m.me.safe = 2.2
+                        m.me.dy = 0
+                        m.me.dx = 0
+                        m.me.y = 640
+                        play("hit")
+                        lose("Gerald got some of your hem.")
+                        if m.phase <> "play" then return
+                    end if
+                end if
+            end if
+        end for
+    end sub
+
+    sub hideCat()
+        for each d in ["r", "l"]
+            for each p in m.catWalk[d]: p.visible = false: end for
+        end for
+        m.catSit.visible = false
+    end sub
+
+    sub moveCat(dt as Float)
+        c = m.cat
+        if not c.on then
+            c.wait = c.wait - dt
+            if c.wait <= 0 then
+                c.on = true
+                c.ride = -1
+                c.rode = false
+                c.t = 0
+                c.dir = 1
+                c.x = -290
+                if Rnd(2) = 1 then
+                    c.dir = -1
+                    c.x = 1930
+                end if
+            end if
+            return
+        end if
+        c.t = c.t + dt
+        if c.ride >= 0 then
+            v = m.vacs[c.ride]
+            m.catSit.translation = [v.x - 140, 758]
+            m.catSit.visible = true
+            c.x = v.x - 140
+            if v.nap <= 0 then
+                c.ride = -1
+                m.catSit.visible = false
+            end if
+            return
+        end if
+        c.x = c.x + c.dir * 130 * dt
+        frame = Int(c.t * 11) mod 8
+        d = "r"
+        if c.dir < 0 then d = "l"
+        for i = 0 to 7
+            p = m.catWalk[d][i]
+            p.translation = [c.x, 800]
+            p.visible = (i = frame)
+        end for
+        if not c.rode then
+            for i = 0 to 1
+                v = m.vacs[i]
+                if v.on and Abs(c.x + 140 - v.x) < 70 then
+                    hideCat()
+                    c.ride = i
+                    c.rode = true
+                    v.nap = 8
+                    say("The cat is riding Gerald. You're safe for now.")
+                    exit for
+                end if
+            end for
+        end if
+        if c.x < -300 or c.x > 1940 then
+            hideCat()
+            c.on = false
+            c.wait = 16 + Rnd(16)
+        end if
+    end sub
+  ]]></script>
+  <children>
+    <Poster uri="pkg:/images/game_room.jpg" width="1920" height="1080"/>
+  </children>
+</component>
