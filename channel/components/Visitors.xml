@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tommy, Vesalius, and the odd passing ghost. Nothing ticks unless it's on screen. -->
+<!-- Tommy, Yin, Vesalius, and the odd passing ghost. Nothing ticks unless it's on screen. -->
 <component name="Visitors" extends="Group">
   <interface>
     <field id="mode" type="string" value="" onChange="onMode"/>
@@ -11,12 +11,12 @@
         ' Tommy sleeps by the fire. Vesalius is Petunia's cat, and comes and goes as he likes.
         m.dish = addPoster("dish.png", 150, 66)
         m.dish.translation = [225, 934]
-        m.cats = [newCat("cat", 1010, 1), newCat("ves", 1372, -1)]
+        ' Yin (Princess Pretty Paws) has the other end of the hearth, and lies behind anyone walking past.
+        yin = newCat("yin", 622, 1)
+        m.cats = [newCat("cat", 1010, 1), newCat("ves", 1372, -1), yin]
         ' Tommy 2 Bites: down, chew, down, chew, gone
         m.eat = [addPoster("cat_eat0.png", 374, 240), addPoster("cat_eat1.png", 374, 240)]
         for each p in m.eat: p.translation = [265, 770]: end for
-        m.cats[0].snack = false
-        m.cats[1].snack = false
         m.meal = -1
         m.ghost = addPoster("", 230, 240)
         m.who = ["ghost-cat", "sailor", "medium", "strongman", "lamplighter", "cancan", "tightrope", "undertaker", "newsboy", "spider-keeper"]
@@ -28,7 +28,7 @@
     end sub
 
     function newCat(name as String, bed as Integer, faces as Integer) as Object
-        c = { bed: bed, faces: faces, r: [], l: [], naps: [], home: false, goal: "", x: 0, y: 0, dir: 1, frame: 0, pause: 0, stopAt: -999, awake: 0, beat: Rnd(4) }
+        c = { bed: bed, faces: faces, r: [], l: [], naps: [], home: false, snack: false, goal: "", x: 0, y: 0, dir: 1, frame: 0, pause: 0, stopAt: -999, awake: 0, beat: Rnd(4) }
         for i = 0 to 7
             c.r.Push(addPoster(name + "_r" + Str(i).Trim() + ".png", 374, 240))
             c.l.Push(addPoster(name + "_l" + Str(i).Trim() + ".png", 374, 240))
@@ -94,6 +94,7 @@
             m.cats[0].home = true
             ' some nights he's already there
             if m.top.guests and Rnd(3) = 1 then m.cats[1].home = true
+            if m.top.guests and Rnd(2) = 1 then m.cats[2].home = true
             for each c in m.cats
                 if c.home then showNap(c)
             end for
@@ -139,13 +140,13 @@
             goCat(m.cats[0])
             return
         end if
-        pick = Rnd(5)
-        if pick <= 2 then
-            goCat(m.cats[1])
+        pick = Rnd(6)
+        if pick = 1 or pick = 2 then
+            goCat(m.cats[pick])
         else if pick = 3 then
             if fire and Rnd(3) > 1 then supper() else goCat(m.cats[0])
-        else if pick = 4 and not fire then
-            both()
+        else if (pick = 4 or pick = 5) and not fire then
+            parade()
         else
             startGhost()
         end if
@@ -159,8 +160,10 @@
             supper()
         else if m.top.call = "vesalius" then
             goCat(m.cats[1])
-        else if m.top.call = "both" then
-            both()
+        else if m.top.call = "yin" then
+            goCat(m.cats[2])
+        else if m.top.call = "parade" then
+            parade()
         else
             goCat(m.cats[0])
         end if
@@ -182,6 +185,7 @@
                 ' Tommy steps round a friend: he leaves by the other side
                 if c.faces = 1 and m.cats[1].home then c.dir = -1
                 if c.faces = -1 then c.dir = 1
+                if c.bed < 1000 then c.dir = -1
                 for each p in c.naps: p.visible = false: end for
             else
                 c.goal = "bed"
@@ -213,21 +217,33 @@
         if c.dir = 1 then c.x = -390 else c.x = 1940
     end sub
 
-    ' a walk together, Vesalius a length behind
-    sub both()
-        if m.top.mode = "fire" or m.cats[0].goal <> "" or m.cats[1].goal <> "" then
+    ' a walk together, in single file: two of them, or all three
+    sub parade()
+        busy = (m.top.mode = "fire")
+        for each c in m.cats
+            if c.goal <> "" then busy = true
+        end for
+        if busy then
             goCat(m.cats[1])
             return
         end if
-        goCat(m.cats[0])
-        goCat(m.cats[1])
-        t = m.cats[0]
-        v = m.cats[1]
-        v.dir = t.dir
-        v.x = t.x - t.dir * 400
-        v.stopAt = -999
-        t.stopAt = -999
-        v.frame = 3
+        order = [m.cats[0], m.cats[2], m.cats[1]]
+        skip = Rnd(4) - 1
+        n = 0
+        d = 1
+        for i = 0 to 2
+            if i <> skip then
+                c = order[i]
+                goCat(c)
+                if n = 0 then d = c.dir
+                c.dir = d
+                fromEdge(c)
+                c.x = c.x - d * 400 * n
+                c.stopAt = -999
+                c.frame = n * 3
+                n = n + 1
+            end if
+        end for
     end sub
 
     sub onStride()

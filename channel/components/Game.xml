@@ -32,7 +32,7 @@
         end for
         m.cat = { on: false, x: 0, dir: 1, t: 0, ride: -1, wait: 18 }
         m.both = []
-        for each who in ["cat", "ves"]
+        for each who in ["cat", "ves", "yin"]
             w = { r: [], l: [], sit: invalid }
             for each d in ["r", "l"]
                 for i = 0 to 7: w[d].Push(pic(who + "_" + d + Str(i).Trim() + ".png", 281, 180)): end for
@@ -481,11 +481,11 @@
             if c.wait <= 0 then
                 c.on = true
                 n = Rnd(3)
-                if n < 3 then n = 1 else n = 2
                 m.catWalk = m.both[n - 1]
                 m.catSit = m.catWalk.sit
                 m.catName = "Tommy"
                 if n = 2 then m.catName = "Vesalius"
+                if n = 3 then m.catName = "Princess Pretty Paws"
                 c.ride = -1
                 c.rode = false
                 c.t = 0

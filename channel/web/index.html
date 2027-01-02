@@ -80,7 +80,7 @@
   <h2>On screen while audio plays</h2>
   <div class='row pick' id='looks'><button class='b alt' data-look='mix'>Take turns</button><button class='b alt' data-look='fire'>Fireside</button><button class='b alt' data-look='dial'>Dial glow</button><button class='b alt' data-look='radio'>Radio</button></div>
   <h2>Visitors on those screens</h2>
-  <div class='row'><button class='b alt' onclick='callOn("tommy")'>Call Tommy</button><button class='b alt' onclick='callOn("supper")'>Feed Tommy</button><button class='b alt' onclick='callOn("vesalius")'>Call Vesalius</button><button class='b alt' onclick='callOn("ghost")'>Send a ghost</button><button class='b alt' id='guestBtn' onclick='guests()'>Visitors: on</button></div>
+  <div class='row'><button class='b alt' onclick='callOn("tommy")'>Call Tommy</button><button class='b alt' onclick='callOn("supper")'>Feed Tommy</button><button class='b alt' onclick='callOn("yin")'>Call Princess Pretty Paws</button><button class='b alt' onclick='callOn("vesalius")'>Call Vesalius</button><button class='b alt' onclick='callOn("ghost")'>Send a ghost</button><button class='b alt' id='guestBtn' onclick='guests()'>Visitors: on</button></div>
   <h2>Pick up where you left off</h2>
   <div id='hrecent' class='list'></div>
   <h2>Favorites</h2>
@@ -752,7 +752,7 @@ async function newer(path, said, need) {
 async function callOn(w) {
   const s = await status();
   if (s && !/playing|buffering|paused/.test(s.state)) { log('They only turn up while radio or a book is playing.'); return; }
-  newer('/call?v=' + w, w === 'ghost' ? 'Somebody is on the way.' : w === 'tommy' ? 'Tommy has heard you.' : w === 'supper' ? (s && s.look === 'fire' ? 'Supper for Tommy 2 Bites.' : 'His dish is by the fire. If nothing happens, switch to Fireside.') : 'Vesalius has heard you. He may take his time.', 16);
+  newer('/call?v=' + w, w === 'ghost' ? 'Somebody is on the way.' : w === 'tommy' ? 'Tommy has heard you.' : w === 'yin' ? 'Her Highness has been informed.' : w === 'supper' ? (s && s.look === 'fire' ? 'Supper for Tommy 2 Bites.' : 'His dish is by the fire. If nothing happens, switch to Fireside.') : 'Vesalius has heard you. He may take his time.', 17);
 }
 function guests() { newer('/guests?v=' + (guestsOn ? 'off' : 'on'), guestsOn ? 'No more visitors.' : 'Visitors welcome.'); }
 function game(v) { newer('/game?v=' + v, v === 'on' ? 'Look at the TV. Left and right choose your ghost.' : 'Put away.'); }
@@ -800,7 +800,7 @@ async function look() {
   $('sleepLeft').textContent = s && s.sleepat > s.t ? 'Stops in ' + Math.ceil((s.sleepat - s.t) / 60) + ' min' : '';
   document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', !!s && s.look === b.dataset.look));
   if (s) { guestsOn = s.guests !== false; $('guestBtn').textContent = 'Visitors: ' + (guestsOn ? 'on' : 'off'); }
-  if (s && !(+s.build >= 16)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for Tommy, Vesalius, the cartoons and the game.';
+  if (s && !(+s.build >= 17)) $('npSub').textContent = 'The channel on your Roku is an older version. Install the new one for Tommy, Princess Pretty Paws, Vesalius, the cartoons and the game.';
   if (s) peeking = setTimeout(look, 6000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
